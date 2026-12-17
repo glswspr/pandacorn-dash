@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "template": "collector",
+  "title": "Pandacorn Dash",
+  "slots": {
+    "hero": {
+      "file": "assets/hero.svg",
+      "label": "Pandacorn",
+      "size": [256, 256],
+      "transparent": true
+    },
+    "pickup": {
+      "file": "assets/pickup.svg",
+      "label": "Sushi",
+      "size": [128, 128],
+      "transparent": true
+    },
+    "background": {
+      "file": "assets/background.svg",
+      "label": "Scrapbook Paper",
+      "size": [512, 512],
+      "transparent": false,
+      "tile": true
+    },
+    "fly": {
+      "file": "assets/fly.svg",
+      "label": "Fly Friend",
+      "size": [128, 128],
+      "transparent": true
+    },
+    "pineapple": {
+      "file": "assets/pineapple.svg",
+      "label": "Pineapple",
+      "size": [128, 128],
+      "transparent": true
+    },
+    "block": {
+      "file": "assets/block.svg",
+      "label": "Paper Block",
+      "size": [128, 128],
+      "transparent": true
+    },
+    "slice": {
+      "file": "assets/slice.svg",
+      "label": "Pineapple Slice",
+      "size": [128, 128],
+      "transparent": true
+    },
+    "wand": {
+      "file": "assets/wand.svg",
+      "label": "Magic Wand",
+      "size": [128, 128],
+      "transparent": true
+    },
+    "star": {
+      "file": "assets/star.svg",
+      "label": "Unicorn Star",
+      "size": [128, 128],
+      "transparent": true
+    },
+    "die": {
+      "file": "assets/die.svg",
+      "label": "Game Die",
+      "size": [128, 128],
+      "transparent": true
+    },
+    "sax": {
+      "file": "assets/sax.svg",
+      "label": "Saxophone",
+      "size": [128, 128],
+      "transparent": true
+    }
+  },
+  "rules": {
+    "duration": 60,
+    "hearts": 2,
+    "speedStart": 360,
+    "speedEnd": 560,
+    "gravity": 2200,
+    "jumpVelocity": 830,
+    "doubleJumpVelocity": 720,
+    "shieldSeconds": 4,
+    "sushiPoints": 1,
+    "pineapplePoints": 3,
+    "flyPoints": 2,
+    "heroSize": 84,
+    "heroHalfWidth": 22,
+    "heroHalfHeight": 26,
+    "blockSize": 64,
+    "spikeSize": 48,
+    "pickupSize": 44
+  },
+  "style": "bright paper-cut cartoon, thick clean outlines, playful warm colors",
+  "orientation": "landscape"
+}
