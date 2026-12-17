@@ -587,7 +587,8 @@
       levelPick: "LEVEL {n} OF {total}",
       chooseLevel: "\u2190 \u2192 choose an unlocked level",
       startHint: "Space or tap to start  \u00b7  jump, then jump again to flip",
-      pauseMusicCustomize: "P pause  \u00b7  M music  \u00b7  C customize",
+      pauseMusicCustomize:
+        "P pause  \u00b7  M music  \u00b7  C customize  \u00b7  X dash",
       perksPrefix: "Perks: ",
       unlockFirst: "Clear Level 1 to unlock: {perk}",
       levelComplete: "Level {n} Complete!",
@@ -797,6 +798,9 @@
       resumePad: "Press A to resume",
       pauseAria: "Pause",
       musicAria: "Music",
+      dashAria: "Dash",
+      menuAria: "Back to menu",
+      pauseMenuHint: "Esc = menu",
       raceButton: "\ud83c\udfc1 Race",
       raceTitle: "Race",
       raceClose: "Close",
@@ -855,7 +859,8 @@
       chooseLevel: "با \u2190 \u2192 یک مرحله بازشده را انتخاب کن",
       startHint:
         "برای شروع Space یا لمس کن  \u00b7  بپر، دوباره بپر تا چرخ بزنی",
-      pauseMusicCustomize: "P توقف  \u00b7  M موسیقی  \u00b7  C طراحی",
+      pauseMusicCustomize:
+        "P توقف  \u00b7  M موسیقی  \u00b7  C طراحی  \u00b7  X جهش",
       perksPrefix: "قابلیت‌ها: ",
       unlockFirst: "مرحله ۱ را تمام کن تا {perk} باز شود",
       levelComplete: "مرحله {n} تمام شد!",
@@ -1065,6 +1070,9 @@
       resumePad: "برای ادامه A را بزن",
       pauseAria: "توقف",
       musicAria: "موسیقی",
+      dashAria: "جهش سریع",
+      menuAria: "بازگشت به منو",
+      pauseMenuHint: "Esc = منو",
       raceButton: "\ud83c\udfc1 مسابقه",
       raceTitle: "مسابقه",
       raceClose: "بستن",
@@ -1124,7 +1132,8 @@
       chooseLevel: "\u2190 \u2192 level-e baz shode ra entekhab kon",
       startHint:
         "Baraye shoru Space ya tap kon  \u00b7  bepar, dobare bepar ta flip bezani",
-      pauseMusicCustomize: "P tavaqof  \u00b7  M musiqi  \u00b7  C tarahi",
+      pauseMusicCustomize:
+        "P tavaqof  \u00b7  M musiqi  \u00b7  C tarahi  \u00b7  X dash",
       perksPrefix: "Perkha: ",
       unlockFirst: "Level 1 ra tamam kon ta {perk} baz shavad",
       levelComplete: "Level {n} Tamam Shod!",
@@ -1334,6 +1343,9 @@
       resumePad: "Baraye edame A bezan",
       pauseAria: "Tavaqof",
       musicAria: "Musiqi",
+      dashAria: "Dash",
+      menuAria: "Bazgasht be menu",
+      pauseMenuHint: "Esc = menu",
       raceButton: "\ud83c\udfc1 Race",
       raceTitle: "Race",
       raceClose: "Bastan",
@@ -2347,7 +2359,7 @@
         ".pd-chip{border:2.5px solid #2b2340;border-radius:999px;padding:6px 10px;font:800 12px system-ui,'Segoe UI',Tahoma,sans-serif;cursor:pointer;background:#ffe08a;color:#2b2340}",
         ".pd-chip.is-on{box-shadow:0 0 0 3px #ff8fb8}",
         ".pd-langrow{display:flex;gap:6px;flex-wrap:wrap}",
-        ".pd-lang{position:fixed;left:22px;bottom:22px;z-index:45;display:none;gap:6px;align-items:center;padding:6px;border-radius:999px;border:4px solid #2b2340;background:rgba(255,250,242,.95);box-shadow:0 5px 0 #2b2340}",
+        ".pd-lang{position:fixed;right:22px;top:22px;z-index:45;display:none;gap:6px;align-items:center;padding:6px;border-radius:999px;border:4px solid #2b2340;background:rgba(255,250,242,.95);box-shadow:0 5px 0 #2b2340}",
         ".pd-langbtn{border:2.5px solid #2b2340;border-radius:999px;padding:6px 12px;font:800 13px system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#fff;color:#2b2340;cursor:pointer}",
         ".pd-langbtn.is-on{background:linear-gradient(135deg,#ffe08a,#ffb3d9)}",
         ".pd-btn,.pd-iconbtn,.pd-tab,.pd-chip,.pd-langbtn{transition:transform .12s ease,box-shadow .12s ease,background .16s ease,color .16s ease}",
@@ -3577,8 +3589,9 @@
     var right = btn(15);
     var up = btn(12);
     var down = btn(13);
+    var dash = btn(2);
     if (
-      (a || start || left || right || up || down) &&
+      (a || start || left || right || up || down || dash) &&
       inputState.last !== "gamepad"
     ) {
       noteInput("gamepad");
@@ -3589,6 +3602,9 @@
     }
     if (start && !gamepadPrev.start) gamepadPause();
     if (a && !gamepadPrev.a) gamepadAction();
+    if (dash && !gamepadPrev.dash && phase === "playing" && !paused) {
+      tryDash();
+    }
     if (
       phase === "title" &&
       !designOpen &&
@@ -3619,6 +3635,7 @@
     gamepadPrev.right = right;
     gamepadPrev.up = up;
     gamepadPrev.down = down;
+    gamepadPrev.dash = dash;
   }
   function gamepadPause() {
     if (finishFxTimer > 0 || designOpen || racePanelOpen) return;
@@ -3661,6 +3678,13 @@
   var PAD_LAUNCH = 1150;
   var shield = 0; // seconds of sparkle shield remaining
   var invuln = 0; // seconds of post-hit invulnerability
+  var dashTimer = 0; // seconds remaining in the current dash
+  var dashCharges = 2; // dashes available
+  var dashMax = 2;
+  var dashRecharge = 0; // seconds until the next charge
+  var DASH_DUR = 0.26;
+  var DASH_MULT = 3.1;
+  var DASH_RECHARGE = 3.5;
   var raceActive = false; // true during an online race run
   var raceTrack = 0; // race distance in world pixels
   var raceSeed = 0; // shared deterministic course seed
@@ -3935,6 +3959,13 @@
     },
     lose: function () {
       tone(300, 0.3, "sawtooth", 0.08, 90);
+    },
+    dash: function () {
+      tone(880, 0.09, "sine", 0.05, 1650);
+      tone(1320, 0.12, "sine", 0.04, 1900, 0.05);
+    },
+    dashReady: function () {
+      tone(1200, 0.06, "sine", 0.03, 1400);
     },
   };
 
@@ -4257,6 +4288,47 @@
     }
   }
 
+  function tryDash() {
+    if (phase !== "playing" || paused || raceActive) return;
+    if (dashCharges <= 0 || dashTimer > 0) return;
+    dashCharges--;
+    dashRecharge = DASH_RECHARGE;
+    dashTimer = DASH_DUR;
+    invuln = Math.max(invuln, DASH_DUR + 0.12);
+    hero.sx = 1.5;
+    hero.sy = 0.72;
+    cameraRoll = -0.02;
+    zoomPulse = Math.max(zoomPulse, 0.03);
+    slowmo = Math.max(slowmo, 0.08);
+    addRing(hero.x, hero.y, "#9fe8ff", 10, 150, 0.32, 6);
+    addParticles(hero.x, hero.y, "#9fe8ff", 16, { speed: 340, shape: "spark" });
+    flashCol = "#c9f1ff";
+    flash = Math.max(flash, 0.08);
+    if (sfx.dash) sfx.dash();
+  }
+  function dashPuff() {
+    // Streak particles while the dash runs.
+    particles.push({
+      x: hero.x - rand(10, 40),
+      y: hero.y + rand(-30, 30),
+      vx: rand(-900, -500),
+      vy: rand(-40, 40),
+      life: rand(0.18, 0.3),
+      age: 0,
+      color: Math.random() < 0.5 ? "#9fe8ff" : "#ffffff",
+      r: rand(2.5, 5),
+      shape: "spark",
+      rot: 0,
+      spin: 0,
+      grav: 0,
+    });
+  }
+  function dashChargeFx() {
+    // A soft chime when a dash refills.
+    addRing(hero.x, hero.y, "#9fe8ff", 4, 40, 0.24, 3);
+    if (sfx.dashReady) sfx.dashReady();
+  }
+
   document.addEventListener("keydown", function (e) {
     ensureAudio();
     noteInput("keyboard");
@@ -4381,6 +4453,10 @@
         startLevel(levelIdx);
         return;
       }
+      if (lower === "escape") {
+        goToTitle();
+        return;
+      }
       if (lower === " " || lower === "spacebar" || lower === "enter") {
         if (levelIdx < LEVELS.length - 1) startLevel(levelIdx + 1);
         else startLevel(0);
@@ -4389,6 +4465,10 @@
     }
     if (phase === "lost") {
       if (restartGuard > 0) return;
+      if (lower === "escape") {
+        goToTitle();
+        return;
+      }
       if (
         lower === " " ||
         lower === "spacebar" ||
@@ -4400,17 +4480,16 @@
       return;
     }
     if ((lower === "p" || lower === "escape") && phase === "playing") {
-      if (!raceActive) paused = !paused;
+      if (raceActive) return;
+      if (lower === "escape" && paused) {
+        goToTitle();
+        return;
+      }
+      paused = !paused;
       return;
     }
     if (paused) {
-      if (
-        lower === "p" ||
-        lower === "escape" ||
-        lower === " " ||
-        lower === "enter"
-      )
-        paused = false;
+      if (lower === "p" || lower === " " || lower === "enter") paused = false;
       return;
     }
 
@@ -4422,6 +4501,10 @@
       lower === "enter"
     ) {
       pressJump();
+      return;
+    }
+    if (lower === "x" || lower === "shift" || lower === "k") {
+      tryDash();
     }
   });
   document.addEventListener("keyup", function (e) {
@@ -4465,6 +4548,9 @@
     newlyUnlocked = -1;
     shield = 0;
     invuln = 0;
+    dashTimer = 0;
+    dashCharges = dashMax;
+    dashRecharge = 0;
     shake = 0;
     flash = 0;
     flashCol = "#ffd66b";
@@ -4559,6 +4645,31 @@
     } else {
       sfx.lose();
     }
+    emitPhase();
+  }
+
+  function goToTitle() {
+    // Leave any online race cleanly, then land back on the title screen.
+    if (raceActive || raceLocalFinished || raceNet.room) {
+      if (raceNet.room) raceSend({ type: "leave" });
+      raceResetClient();
+      raceNet.room = null;
+    }
+    raceActive = false;
+    raceLocalFinished = false;
+    raceStun = 0;
+    raceTrack = 0;
+    racePanelOpen = false;
+    designOpen = false;
+    if (designUI) designUI.root.hidden = true;
+    dashTimer = 0;
+    phase = "title";
+    paused = false;
+    jumpHeld = false;
+    musicStop();
+    syncDesignChrome();
+    syncRaceChrome();
+    syncTouchControls();
     emitPhase();
   }
 
@@ -5964,7 +6075,20 @@
     var d = currentProgress();
     speed = lerp(lv.speedStart, lv.speedEnd, d);
     var jf = juiceFactor();
-    var scroll = speed * dt;
+    // Dash: a short invulnerable burst that rushes the world past the hero.
+    if (dashTimer > 0) {
+      dashTimer -= dt;
+      dashPuff();
+    } else if (dashCharges < dashMax && !raceActive) {
+      dashRecharge -= dt;
+      if (dashRecharge <= 0) {
+        dashCharges++;
+        dashRecharge = dashCharges < dashMax ? DASH_RECHARGE : 0;
+        dashChargeFx();
+      }
+    }
+    var dashMult = dashTimer > 0 && !raceActive ? DASH_MULT : 1;
+    var scroll = speed * dashMult * dt;
     if (raceActive) {
       if (raceStun > 0) scroll = 0;
       time = Math.max(0, (raceTrack - dist) / Math.max(1, speed));
@@ -6091,7 +6215,7 @@
         } else {
           hero.y = sb.y - R.heroHalfHeight;
         }
-      } else if (overPit(hero.x)) {
+      } else if (dashTimer <= 0 && overPit(hero.x)) {
         // The ground fell away underfoot: start falling into the pit.
         hero.grounded = false;
         hero.vy = 0;
@@ -6121,8 +6245,13 @@
 
     // Vertical motion and air animation.
     if (!hero.grounded) {
-      hero.vy += R.gravity * dt;
-      if (hero.vy > 1500) hero.vy = 1500;
+      if (dashTimer > 0) {
+        // Dash: glide flat and level so it clears pits, ignoring gravity.
+        hero.vy = 0;
+      } else {
+        hero.vy += R.gravity * dt;
+        if (hero.vy > 1500) hero.vy = 1500;
+      }
       // Unicorn Glide perk: holding jump while falling slows the fall.
       hero.gliding = false;
       if (perkOn(3) && jumpHeld && hero.vy > 0) {
@@ -9698,6 +9827,27 @@
       ctx.restore();
     }
 
+    // Dash charges: two lightning bolts that refill as they recharge.
+    if (!raceActive) {
+      var dx0 = starX + 3 * 27 * s + 12 * s;
+      for (var di = 0; di < dashMax; di++) {
+        var ready = di < dashCharges;
+        var blinking = dashTimer > 0 && di === dashCharges;
+        ctx.save();
+        ctx.translate(dx0 + di * 26 * s, hy);
+        var dpulse = ready ? 1 + Math.sin(anim * 6 + di) * 0.08 : 1;
+        ctx.scale(dpulse, dpulse);
+        drawLightning(
+          0,
+          0,
+          9 * s,
+          ready || blinking ? "#9fe8ff" : "rgba(255,255,255,0.3)",
+          "#2b2340",
+        );
+        ctx.restore();
+      }
+    }
+
     // Timer (right).
     ctx.textAlign = "right";
     var tx = cssW - pad;
@@ -9915,6 +10065,26 @@
     ctx.moveTo(0, r * 0.35);
     ctx.bezierCurveTo(r * 1.1, -r * 0.6, r * 0.6, -r * 1.15, 0, -r * 0.4);
     ctx.bezierCurveTo(-r * 0.6, -r * 1.15, -r * 1.1, -r * 0.6, 0, r * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawLightning(x, y, r, fill, stroke) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(1.5, r * 0.18);
+    ctx.beginPath();
+    ctx.moveTo(r * 0.25, -r);
+    ctx.lineTo(-r * 0.45, r * 0.12);
+    ctx.lineTo(-r * 0.02, r * 0.12);
+    ctx.lineTo(-r * 0.2, r);
+    ctx.lineTo(r * 0.5, -r * 0.12);
+    ctx.lineTo(r * 0.02, -r * 0.12);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -10160,6 +10330,18 @@
       ctx.fillText(pillText, 0, 1.5 * s);
       ctx.restore();
 
+      // Shortcut line under the play pill (keyboard only).
+      var shortHint = titleShortcutHint();
+      if (shortHint) {
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "rgba(43,35,64,0.7)";
+        ctx.lineWidth = 3.5;
+        fitFont(shortHint, 15 * s, maxW);
+        var shortY = promptY + pillH * 0.5 + 20 * s;
+        ctx.strokeText(shortHint, cssW / 2, shortY);
+        ctx.fillText(shortHint, cssW / 2, shortY);
+      }
+
       ctx.restore();
       ctx.textAlign = "left";
     } else if (phase === "won") {
@@ -10376,6 +10558,13 @@
       fitFont(resumeText, 20 * s, maxW);
       ctx.strokeText(resumeText, cssW / 2, cssH * 0.58);
       ctx.fillText(resumeText, cssW / 2, cssH * 0.58);
+      // Menu hint under the resume line.
+      ctx.fillStyle = "#ffffff";
+      ctx.lineWidth = 4;
+      var menuText = T("pauseMenuHint");
+      fitFont(menuText, 16 * s, maxW);
+      ctx.strokeText(menuText, cssW / 2, cssH * 0.655);
+      ctx.fillText(menuText, cssW / 2, cssH * 0.655);
       ctx.restore();
       ctx.textAlign = "left";
     }
@@ -11533,12 +11722,12 @@
         ".pd-touchbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b2340}",
         ".dev-phone .pd-fab{right:12px;bottom:12px;font-size:15px;padding:10px 15px}",
         ".dev-phone .pd-racebtn{right:12px;bottom:62px;font-size:15px;padding:10px 15px}",
-        ".dev-phone .pd-lang{left:12px;top:12px;bottom:auto;padding:4px;gap:4px}",
+        ".dev-phone .pd-lang{right:10px;top:10px;padding:4px;gap:4px}",
         ".dev-phone .pd-langbtn{font-size:11px;padding:5px 8px}",
         ".dev-phone .pd-panel{font-size:13px}",
         ".dev-tablet .pd-fab,.dev-tablet .pd-racebtn{font-size:21px;padding:14px 22px}",
         ".dev-tablet .pd-racebtn{bottom:94px}",
-        ".dev-tablet .pd-lang{left:20px;bottom:20px;padding:6px}",
+        ".dev-tablet .pd-lang{right:20px;top:20px;padding:6px}",
         ".dev-tablet .pd-langbtn{font-size:15px;padding:8px 14px}",
         ".dev-phone.ar-portrait .pd-panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:62vh;border-radius:22px}",
         ".dev-phone.ar-landscape .pd-panel{top:6px;bottom:6px;left:auto;right:6px;width:min(420px,62vw);height:auto;border-radius:20px}",
@@ -11564,8 +11753,18 @@
       musicBtn.type = "button";
       musicBtn.className = "pd-touchbtn";
       musicBtn.textContent = "\ud83d\udd0a";
+      var dashBtn = document.createElement("button");
+      dashBtn.type = "button";
+      dashBtn.className = "pd-touchbtn pd-dashbtn";
+      dashBtn.textContent = "\u26a1";
+      var homeBtn = document.createElement("button");
+      homeBtn.type = "button";
+      homeBtn.className = "pd-touchbtn pd-homebtn";
+      homeBtn.textContent = "\ud83c\udfe0";
       root.appendChild(pauseBtn);
+      root.appendChild(dashBtn);
       root.appendChild(musicBtn);
+      root.appendChild(homeBtn);
       document.body.appendChild(root);
       pauseBtn.addEventListener("click", function () {
         if (phase === "playing" && !raceActive) paused = !paused;
@@ -11576,7 +11775,20 @@
         muted = !muted;
         syncTouchControls();
       });
-      deviceUI = { root: root, pause: pauseBtn, music: musicBtn };
+      dashBtn.addEventListener("click", function () {
+        tryDash();
+        syncTouchControls();
+      });
+      homeBtn.addEventListener("click", function () {
+        goToTitle();
+      });
+      deviceUI = {
+        root: root,
+        pause: pauseBtn,
+        music: musicBtn,
+        dash: dashBtn,
+        home: homeBtn,
+      };
       syncTouchControls();
     } catch (e) {
       deviceUI = null;
@@ -11600,9 +11812,15 @@
       if (deviceUI.pause.textContent !== pt) deviceUI.pause.textContent = pt;
       var mt = muted ? "\ud83d\udd07" : "\ud83d\udd0a";
       if (deviceUI.music.textContent !== mt) deviceUI.music.textContent = mt;
+      // Dash button dims when out of charges.
+      var dashReady = dashCharges > 0 && dashTimer <= 0;
+      deviceUI.dash.style.opacity = dashReady ? "1" : "0.35";
+      deviceUI.dash.disabled = !dashReady;
     }
     deviceUI.pause.setAttribute("aria-label", T("pauseAria"));
     deviceUI.music.setAttribute("aria-label", T("musicAria"));
+    deviceUI.dash.setAttribute("aria-label", T("dashAria"));
+    deviceUI.home.setAttribute("aria-label", T("menuAria"));
   }
 
   /* 10. MAIN LOOP */
