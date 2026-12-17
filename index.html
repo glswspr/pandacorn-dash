@@ -478,6 +478,7 @@
   var SAVE_KEY = "pandacorn-progress-v1";
   var cleared = 0; // number of distinct levels cleared, 0..LEVELS.length
   var bestStars = new Array(LEVELS.length).fill(0);
+  var tutorialDone = false; // true once the tutorial run is completed
   // The six perks unlock as the player clears the milestone level.
   var PERK_AT = [1, 10, 25, 50, 100, TOTAL_LEVELS];
 
@@ -488,6 +489,7 @@
       var data = JSON.parse(raw);
       var n = Number(data && data.cleared);
       if (isFinite(n)) cleared = clamp(Math.floor(n), 0, LEVELS.length);
+      tutorialDone = !!(data && data.tutorialDone);
       if (data && data.stars && data.stars.length) {
         for (var i = 0; i < bestStars.length; i++) {
           var sv = Number(data.stars[i]);
@@ -502,11 +504,23 @@
     try {
       window.localStorage.setItem(
         SAVE_KEY,
-        JSON.stringify({ cleared: cleared, stars: bestStars }),
+        JSON.stringify({
+          cleared: cleared,
+          stars: bestStars,
+          tutorialDone: tutorialDone,
+        }),
       );
     } catch (e) {
       /* ignore */
     }
+  }
+  function resetProgress() {
+    cleared = 0;
+    for (var i = 0; i < bestStars.length; i++) bestStars[i] = 0;
+    tutorialDone = false;
+    pickedLevel = 0;
+    levelIdx = 0;
+    saveProgress();
   }
   function perkOn(i) {
     if (raceActive && i !== 5) return false;
@@ -526,7 +540,111 @@
     return i <= cleared && i < LEVELS.length;
   }
   function currentLevel() {
+    if (tutorialActive) return TUTORIAL;
     return LEVELS[phase === "title" ? pickedLevel : levelIdx] || LEVELS[0];
+  }
+  /* 1b. TUTORIAL — a fixed, deterministic run before Level 1 that teaches the
+   * moves (short hop, held jump, flip, dash) and hazards (spike, block, pit,
+   * saw), then a short combined run. Distances are in world pixels at the
+   * fixed tutorial speed; x = hero.x + distance. */
+  var TUTORIAL_SPEED = 300;
+  var TUTORIAL = (function () {
+    var th = THEMES[0];
+    return {
+      name: "Tutorial",
+      theme: th.theme,
+      speedStart: TUTORIAL_SPEED,
+      speedEnd: TUTORIAL_SPEED,
+      duration: 27,
+      pickup: th.pickup,
+      pickupSize: th.pickupSize,
+      propKinds: th.propKinds,
+      starAt: [],
+      sections: [{ at: 0, name: "Tutorial", patterns: [] }],
+      music: th.music,
+      palette: th.palette,
+      // Each beat: prompt shows from `from`, the move is asked around `act`.
+      // want: jump | hold | flip | dash | auto
+      beats: [
+        {
+          id: "hop",
+          from: 280,
+          act: 760,
+          want: "jump",
+          prompt: "tutHop",
+          icon: "\u2191",
+        },
+        {
+          id: "hold",
+          from: 1150,
+          act: 1680,
+          want: "hold",
+          prompt: "tutHold",
+          icon: "\u21e7",
+        },
+        {
+          id: "flip",
+          from: 2160,
+          act: 2740,
+          want: "flip",
+          prompt: "tutFlip",
+          icon: "\u21bb",
+        },
+        {
+          id: "dash",
+          from: 3420,
+          act: 3860,
+          want: "dash",
+          prompt: "tutDash",
+          icon: "\u26a1",
+        },
+        {
+          id: "saw",
+          from: 4330,
+          act: 4880,
+          want: "hold",
+          prompt: "tutSaw",
+          icon: "\u21e7",
+        },
+        {
+          id: "combo",
+          from: 5260,
+          act: 5860,
+          want: "auto",
+          prompt: "tutCombo",
+          icon: "\u2605",
+        },
+      ],
+      // Obstacles in hero-relative distance. bh: block height, sh: spike height.
+      items: [
+        { type: "spike", at: 760, w: 46, h: 42 }, // hop
+        { type: "block", at: 1680, w: 64, h: 92 }, // hold: higher than a tap
+        { type: "block", at: 2740, w: 64, h: 176 }, // flip: higher than a full jump
+        { type: "pit", at: 3860, w: 110 }, // dash across
+        { type: "saw", at: 4880, r: 32, above: 26 }, // saw (hold jump clears it)
+        { type: "spike", at: 5860, w: 46, h: 42 }, // combo
+        { type: "block", at: 6400, w: 64, h: 92 },
+        { type: "pit", at: 6960, w: 90 },
+      ],
+      props: [
+        380, 960, 1420, 2050, 2400, 3150, 3620, 4230, 4640, 5160, 5650, 6200,
+        6740, 7330,
+      ],
+    };
+  })();
+
+  function tutorialPromptText(beat) {
+    var p = inputPrimary();
+    var key = beat.prompt;
+    if (p === "touch" && TX.en[key + "Touch"] !== undefined)
+      key = key + "Touch";
+    else if (p === "mouse" && TX.en[key + "Mouse"] !== undefined)
+      key = key + "Mouse";
+    return T(key);
+  }
+  // True on a fresh profile so the title offers the tutorial first.
+  function titleOffersTutorial() {
+    return !tutorialDone && cleared === 0;
   }
   function sectionFor(lv, d) {
     var secs = lv.sections || [];
@@ -588,7 +706,7 @@
       chooseLevel: "\u2190 \u2192 choose an unlocked level",
       startHint: "Space or tap to start  \u00b7  jump, then jump again to flip",
       pauseMusicCustomize:
-        "P pause  \u00b7  M music  \u00b7  C customize  \u00b7  X dash",
+        "P pause  \u00b7  M music  \u00b7  C customize  \u00b7  X dash  \u00b7  T tutorial",
       perksPrefix: "Perks: ",
       unlockFirst: "Clear Level 1 to unlock: {perk}",
       levelComplete: "Level {n} Complete!",
@@ -850,6 +968,29 @@
       raceErrorConn: "Connection lost",
       raceErrorBadCode: "Enter a 4-letter code",
       raceEnterHint: "Press Enter to start",
+      tutorial: "Tutorial",
+      tutHop: "Tap SPACE to jump",
+      tutHopMouse: "Click to jump",
+      tutHopTouch: "Tap to jump",
+      tutHold: "Hold SPACE to jump higher",
+      tutHoldMouse: "Hold click to jump higher",
+      tutHoldTouch: "Hold to jump higher",
+      tutFlip: "Tap SPACE again in mid-air to flip",
+      tutFlipMouse: "Click again in mid-air to flip",
+      tutFlipTouch: "Tap again in mid-air to flip",
+      tutDash: "Press X to dash",
+      tutDashMouse: "Right-click to dash",
+      tutDashTouch: "Tap \u26a1 to dash",
+      tutSaw: "Hold SPACE to jump over the saw",
+      tutSawMouse: "Hold click to jump over the saw",
+      tutSawTouch: "Hold to jump over the saw",
+      tutCombo: "Now put it together!",
+      tutNice: "Nice!",
+      tutDone: "Tutorial complete!",
+      tutDoneSub: "You know the moves. Level 1 is next!",
+      tutStartLevel: "\u25b6 Start Level 1",
+      resetProgress: "Reset progress",
+      resetArmed: "Tap again to reset",
     },
     fa: {
       gameTitleDefault: "پاندکورن دَش",
@@ -861,7 +1002,7 @@
       startHint:
         "برای شروع Space یا لمس کن  \u00b7  بپر، دوباره بپر تا چرخ بزنی",
       pauseMusicCustomize:
-        "P توقف  \u00b7  M موسیقی  \u00b7  C طراحی  \u00b7  X جهش",
+        "P توقف  \u00b7  M موسیقی  \u00b7  C طراحی  \u00b7  X جهش  \u00b7  T آموزش",
       perksPrefix: "قابلیت‌ها: ",
       unlockFirst: "مرحله ۱ را تمام کن تا {perk} باز شود",
       levelComplete: "مرحله {n} تمام شد!",
@@ -1124,6 +1265,29 @@
       raceErrorConn: "اتصال قطع شد",
       raceErrorBadCode: "کد ۴ حرفی وارد کن",
       raceEnterHint: "برای شروع Enter را بزن",
+      tutorial: "آموزش",
+      tutHop: "برای پرش Space را بزن",
+      tutHopMouse: "برای پرش کلیک کن",
+      tutHopTouch: "برای پرش لمس کن",
+      tutHold: "Space را نگه دار تا بالاتر بپری",
+      tutHoldMouse: "کلیک را نگه دار تا بالاتر بپری",
+      tutHoldTouch: "نگه دار تا بالاتر بپری",
+      tutFlip: "در هوا دوباره Space را بزن تا چرخ بزنی",
+      tutFlipMouse: "در هوا دوباره کلیک کن تا چرخ بزنی",
+      tutFlipTouch: "در هوا دوباره لمس کن تا چرخ بزنی",
+      tutDash: "برای جهش X را بزن",
+      tutDashMouse: "برای جهش راست‌کلیک کن",
+      tutDashTouch: "برای جهش ⚡ را لمس کن",
+      tutSaw: "برای پریدن از اره Space را نگه دار",
+      tutSawMouse: "برای پریدن از اره کلیک را نگه دار",
+      tutSawTouch: "برای پریدن از اره نگه دار",
+      tutCombo: "حالا همه را با هم!",
+      tutNice: "آفرین!",
+      tutDone: "آموزش تمام شد!",
+      tutDoneSub: "حرکت‌ها را یاد گرفتی. حالا مرحله ۱!",
+      tutStartLevel: "▶ شروع مرحله ۱",
+      resetProgress: "پاک کردن پیشرفت",
+      resetArmed: "برای پاک کردن دوباره بزن",
     },
     fi: {
       gameTitleDefault: "Pandakorn Dash",
@@ -1135,7 +1299,7 @@
       startHint:
         "Baraye shoru Space ya tap kon  \u00b7  bepar, dobare bepar ta flip bezani",
       pauseMusicCustomize:
-        "P tavaqof  \u00b7  M musiqi  \u00b7  C tarahi  \u00b7  X dash",
+        "P tavaqof  \u00b7  M musiqi  \u00b7  C tarahi  \u00b7  X dash  \u00b7  T âmuzesh",
       perksPrefix: "Perkha: ",
       unlockFirst: "Level 1 ra tamam kon ta {perk} baz shavad",
       levelComplete: "Level {n} Tamam Shod!",
@@ -1398,6 +1562,29 @@
       raceErrorConn: "Ettesal ghat shod",
       raceErrorBadCode: "Yek kod-e 4 harfi",
       raceEnterHint: "Baraye shoru Enter ra bezan",
+      tutorial: "Âmuzesh",
+      tutHop: "Baraye paridan Space ra bezan",
+      tutHopMouse: "Baraye paridan click kon",
+      tutHopTouch: "Baraye paridan tap kon",
+      tutHold: "Space ra negah dar ta balatar bepari",
+      tutHoldMouse: "Click ra negah dar ta balatar bepari",
+      tutHoldTouch: "Negah dar ta balatar bepari",
+      tutFlip: "To hava dobare Space ra bezan ta flip bezani",
+      tutFlipMouse: "To hava dobare click kon ta flip bezani",
+      tutFlipTouch: "To hava dobare tap kon ta flip bezani",
+      tutDash: "Baraye dash X ra bezan",
+      tutDashMouse: "Baraye dash right-click kon",
+      tutDashTouch: "Baraye dash \u26a1 ra tap kon",
+      tutSaw: "Baraye paridan az arre Space ra negah dar",
+      tutSawMouse: "Baraye paridan az arre click ra negah dar",
+      tutSawTouch: "Baraye paridan az arre negah dar",
+      tutCombo: "Hala hame ra ba ham!",
+      tutNice: "Âfarin!",
+      tutDone: "Âmuzesh tamam shod!",
+      tutDoneSub: "Harakat ra yad gerefti. Hala Level 1!",
+      tutStartLevel: "\u25b6 Shoru-ye Level 1",
+      resetProgress: "Pak kardan-e pishraft",
+      resetArmed: "Baraye pak kardan dobare bezan",
     },
   };
   function curLang() {
@@ -2497,6 +2684,7 @@
         updateLangBar();
       }
       refreshRaceUI();
+      refreshTitleChrome(true);
     } catch (e) {
       /* ignore */
     }
@@ -2712,6 +2900,7 @@
   function syncDesignChrome() {
     syncRaceChrome();
     syncTouchControls();
+    refreshTitleChrome();
     if (!designUI) return;
     var showFab = phase === "title" && !designOpen && !racePanelOpen;
     var state = showFab ? "fab" : "hidden";
@@ -3881,11 +4070,10 @@
     if (finishFxTimer > 0 || designOpen || racePanelOpen) return;
     if (raceNet.pending && !raceNet.startFired) return;
     if (phase === "title") {
-      startLevel(pickedLevel);
+      startFromTitle();
     } else if (phase === "won") {
       if (raceActive || restartGuard > 0) return;
-      if (levelIdx < LEVELS.length - 1) startLevel(levelIdx + 1);
-      else startLevel(0);
+      advanceFromWon();
     } else if (phase === "lost") {
       if (restartGuard > 0) return;
       startLevel(levelIdx);
@@ -3919,6 +4107,15 @@
   var DASH_DUR = 0.26;
   var DASH_MULT = 3.1;
   var DASH_RECHARGE = 3.5;
+  // Tutorial run state.
+  var tutorialActive = false; // true while the tutorial course runs
+  var tutorialComplete = false; // won overlay after finishing the tutorial
+  var tutorialStep = -1; // index of the current tutorial beat
+  var tutorialDoneFlags = []; // one flag per beat: move performed
+  var tutorialStepPop = 0; // prompt pop animation
+  var tutorialJumping = false; // a grounded jump is in flight (hold watch)
+  var tutorialJumpHeldFor = 0; // seconds the jump has been held
+
   // Jump feel: snappier fall, a beat of hang at the apex, short hops on tap.
   var JUMP_GRAV_UP = 1.0; // gravity multiplier while rising (snappy, no float)
   var JUMP_GRAV_DOWN = 1.55; // gravity multiplier while falling (fast landing)
@@ -4495,6 +4692,9 @@
       hero.flip = 0;
       hero.sx = 0.84;
       hero.sy = 1.18;
+      tutorialJumping = tutorialActive;
+      tutorialJumpHeldFor = 0;
+      tutorialNoteAction("jump");
       var jf = juiceFactor();
       puff(
         hero.x,
@@ -4546,6 +4746,7 @@
       cameraRoll = 0.012;
       flashCol = css(PAL.accent);
       flash = Math.max(flash, 0.05);
+      tutorialNoteAction("flip");
       sfx.djump();
     } else {
       // No jumps left and still airborne: arm a buffered jump so a press just
@@ -4570,6 +4771,7 @@
     addParticles(hero.x, hero.y, "#9fe8ff", 16, { speed: 340, shape: "spark" });
     flashCol = "#c9f1ff";
     flash = Math.max(flash, 0.08);
+    tutorialNoteAction("dash");
     if (sfx.dash) sfx.dash();
   }
   function dashPuff() {
@@ -4727,15 +4929,20 @@
         }
         return;
       }
+      if (lower === "t") {
+        startTutorial();
+        return;
+      }
       if (lower === " " || lower === "spacebar" || lower === "enter") {
-        startLevel(pickedLevel);
+        startFromTitle();
       }
       return;
     }
     if (phase === "won") {
       if (restartGuard > 0) return;
       if (lower === "r") {
-        startLevel(levelIdx);
+        if (tutorialComplete) advanceFromWon();
+        else startLevel(levelIdx);
         return;
       }
       if (lower === "escape") {
@@ -4743,8 +4950,7 @@
         return;
       }
       if (lower === " " || lower === "spacebar" || lower === "enter") {
-        if (levelIdx < LEVELS.length - 1) startLevel(levelIdx + 1);
-        else startLevel(0);
+        advanceFromWon();
       }
       return;
     }
@@ -4808,6 +5014,8 @@
   function startLevel(idx, opts) {
     ensureAudio();
     if (designOpen) closeDesign();
+    tutorialActive = false;
+    tutorialComplete = false;
     levelIdx = clamp(Math.round(idx), 0, LEVELS.length - 1);
     var lv = LEVELS[levelIdx];
     var raceStart = !!(opts && opts.race);
@@ -4908,6 +5116,164 @@
     startLevel(levelIdx);
   }
 
+  /* Tutorial run: reuses the level reset, then lays out the fixed course. */
+  function startTutorial() {
+    startLevel(0);
+    tutorialActive = true;
+    tutorialComplete = false;
+    tutorialStep = -1;
+    tutorialDoneFlags = [];
+    tutorialStepPop = 0;
+    tutorialJumping = false;
+    tutorialJumpHeldFor = 0;
+    levelIdx = 0;
+    phase = "playing";
+    time = TUTORIAL.duration;
+    speed = TUTORIAL.speedStart;
+    dist = 0;
+    nextChunkDist = Infinity; // no random chunks
+    obstacles.length = 0;
+    pickups.length = 0;
+    props.length = 0;
+    levelStarsCollected = 0;
+    starMark = 0;
+    bannerText = T("tutorial");
+    bannerSub = "";
+    bannerTimer = 2.3;
+    bannerElapsed = 0;
+    spawnTutorialCourse();
+    emitPhase();
+  }
+  function spawnTutorialCourse() {
+    var i;
+    for (i = 0; i < TUTORIAL.items.length; i++) {
+      var it = TUTORIAL.items[i];
+      var x = hero.x + it.at;
+      if (it.type === "spike") {
+        obstacles.push({
+          type: "spike",
+          pat: "tutorial",
+          x: x,
+          y: GY - it.h,
+          w: it.w,
+          h: it.h,
+        });
+      } else if (it.type === "block") {
+        obstacles.push({
+          type: "block",
+          pat: "tutorial",
+          x: x,
+          y: GY - it.h,
+          w: it.w,
+          h: it.h,
+        });
+      } else if (it.type === "pit") {
+        obstacles.push({
+          type: "pit",
+          pat: "tutorial",
+          x: x,
+          y: GY,
+          w: it.w,
+          h: 96,
+        });
+      } else if (it.type === "saw") {
+        obstacles.push({
+          type: "saw",
+          pat: "tutorial",
+          x: x,
+          y: GY - it.above - it.r,
+          w: it.r * 2,
+          h: it.r * 2,
+          r: it.r,
+        });
+      }
+    }
+    for (i = 0; i < TUTORIAL.props.length; i++) {
+      spawnProp(hero.x + TUTORIAL.props[i]);
+    }
+  }
+  // Called from tryJump / tryDash to tick off the current beat's move.
+  function tutorialNoteAction(kind) {
+    if (!tutorialActive || phase !== "playing") return;
+    var step = tutorialStep;
+    if (step < 0 || step >= TUTORIAL.beats.length) return;
+    var beat = TUTORIAL.beats[step];
+    var ok = beat.want === kind || (beat.want === "jump" && kind === "hold");
+    if (!ok || tutorialDoneFlags[step]) return;
+    tutorialDoneFlags[step] = true;
+    tutorialStepPop = 1;
+    addFloater(hero.x, hero.y - 92, T("tutNice"), "#9fe8ff");
+    burstStars(hero.x, hero.y - 60, 10);
+    sfx.sushi();
+  }
+  function updateTutorial(dt) {
+    var beats = TUTORIAL.beats;
+    var step = -1;
+    for (var i = 0; i < beats.length; i++) {
+      if (dist >= beats[i].from) step = i;
+    }
+    if (step !== tutorialStep) {
+      tutorialStep = step;
+      tutorialStepPop = 1;
+    }
+    if (tutorialStepPop > 0)
+      tutorialStepPop = Math.max(0, tutorialStepPop - dt * 4);
+    // Hold detection: a grounded jump still held after a short beat counts as
+    // a held (full height) jump.
+    if (tutorialJumping) {
+      if (hero.grounded || !jumpHeld || dashTimer > 0) {
+        tutorialJumping = false;
+      } else {
+        tutorialJumpHeldFor += dt;
+        if (tutorialJumpHeldFor >= 0.16) {
+          tutorialJumping = false;
+          tutorialNoteAction("hold");
+        }
+      }
+    }
+    // The combined beat ticks off once the gauntlet has been passed.
+    if (step >= 0) {
+      var b = beats[step];
+      if (
+        b.want === "auto" &&
+        dist >= TUTORIAL.duration * TUTORIAL_SPEED - 340 &&
+        !tutorialDoneFlags[step]
+      ) {
+        tutorialDoneFlags[step] = true;
+        tutorialStepPop = 1;
+      }
+    }
+  }
+  function completeTutorial() {
+    tutorialActive = false;
+    tutorialComplete = true;
+    tutorialDone = true;
+    saveProgress();
+    phase = "won";
+    paused = false;
+    jumpHeld = false;
+    restartGuard = 0.55;
+    musicStop();
+    celebrateWin();
+    sfx.win();
+    emitPhase();
+  }
+  // After a win screen: tutorial goes straight to Level 1, levels go to next.
+  function advanceFromWon() {
+    if (tutorialComplete) {
+      tutorialComplete = false;
+      startLevel(0);
+      return;
+    }
+    if (levelIdx < LEVELS.length - 1) startLevel(levelIdx + 1);
+    else startLevel(0);
+  }
+  // Start the tutorial when the title is on a fresh profile, else the level.
+  function startFromTitle() {
+    if (titleOffersTutorial()) startTutorial();
+    else startLevel(pickedLevel);
+  }
+
   function endGame(won) {
     phase = won ? "won" : "lost";
     paused = false;
@@ -4951,6 +5317,9 @@
     if (designUI) designUI.root.hidden = true;
     dashTimer = 0;
     jumpBuffer = 0;
+    tutorialActive = false;
+    tutorialComplete = false;
+    finishFxTimer = 0;
     phase = "title";
     paused = false;
     jumpHeld = false;
@@ -5044,6 +5413,8 @@
       sfx.win();
       emitPhase();
       openRaceResultsPanel();
+    } else if (mode === "tutorial") {
+      completeTutorial();
     } else {
       endGame(true);
     }
@@ -6148,7 +6519,7 @@
       guardianSave();
       return;
     }
-    hearts--;
+    if (!tutorialActive) hearts--; // tutorial is forgiving: no hearts lost
     heartJiggle = 0.6;
     combo = 0;
     comboTimer = 0;
@@ -6183,7 +6554,10 @@
     }
     if (hearts <= 0) {
       hearts = 0;
-      if (raceActive) {
+      if (tutorialActive) {
+        hearts = maxHearts; // forgiving: bounce back and keep going
+        invuln = Math.max(invuln, 1.5);
+      } else if (raceActive) {
         raceWipeouts++;
         hearts = maxHearts;
         raceStun = Math.max(raceStun, 1.25);
@@ -6244,7 +6618,7 @@
       if (guardian.active) {
         guardianSave();
       } else {
-        hearts--;
+        if (!tutorialActive) hearts--; // tutorial is forgiving: no hearts lost
         heartJiggle = 0.6;
         combo = 0;
         comboTimer = 0;
@@ -6264,7 +6638,10 @@
         addParticles(hero.x, GY + 20, "#8fd9ff", 30, { speed: 340, grav: 300 });
         if (hearts <= 0) {
           hearts = 0;
-          if (raceActive) {
+          if (tutorialActive) {
+            hearts = maxHearts; // forgiving: splash back out and keep going
+            invuln = Math.max(invuln, 1.5);
+          } else if (raceActive) {
             raceWipeouts++;
             hearts = maxHearts;
             raceStun = Math.max(raceStun, 1.25);
@@ -6354,10 +6731,11 @@
       elapsed += dt;
       if (time <= 0) {
         time = 0;
-        beginFinishSequence("solo");
+        beginFinishSequence(tutorialActive ? "tutorial" : "solo");
         return;
       }
     }
+    if (tutorialActive) updateTutorial(dt);
 
     var lv = currentLevel();
     var d = currentProgress();
@@ -6467,9 +6845,9 @@
       }
     }
 
-    // Spawn ahead of the hero.
+    // Spawn ahead of the hero (the tutorial course is fixed, so no random spawns).
     var guard = 0;
-    while (dist >= nextChunkDist && guard < 3) {
+    while (!tutorialActive && dist >= nextChunkDist && guard < 3) {
       spawnChunk();
       guard++;
     }
@@ -7071,7 +7449,11 @@
         var rw = ctx.measureText(rh).width;
         var pw = rw + 56;
         var ph = 34;
+        // Keep clear of the title pills (bottom corners) and the touch
+        // controls (bottom right) on portrait screens.
         var py = ch - 24 - ph / 2;
+        if (phase === "title") py = Math.min(py, ch * 0.8);
+        else if (phase === "playing" && inputState.touch) py -= 62;
         ctx.fillStyle = "rgba(43,35,64,0.78)";
         roundRectPath(cw / 2 - pw / 2, py - ph / 2, pw, ph, ph / 2);
         ctx.fill();
@@ -10142,21 +10524,46 @@
       ctx.restore();
     }
 
-    // Dash charges: two lightning bolts that refill as they recharge.
+    // Dash charges: two lightning bolts. While a charge refills, its bolt
+    // gets a ring that fills as the cooldown ticks down.
     if (!raceActive) {
       var dx0 = starX + 3 * 27 * s + 12 * s;
+      var boltGap = 30 * s;
+      var ringR = 14 * s;
       for (var di = 0; di < dashMax; di++) {
         var ready = di < dashCharges;
         var blinking = dashTimer > 0 && di === dashCharges;
+        var charging =
+          !ready && !blinking && di === dashCharges && dashRecharge > 0;
+        var fill = charging ? clamp(1 - dashRecharge / DASH_RECHARGE, 0, 1) : 0;
         ctx.save();
-        ctx.translate(dx0 + di * 26 * s, hy);
+        ctx.translate(dx0 + di * boltGap, hy);
+        if (charging) {
+          ctx.beginPath();
+          ctx.arc(0, 0, ringR, 0, TAU);
+          ctx.strokeStyle = "rgba(43,35,64,0.35)";
+          ctx.lineWidth = 3.2 * s;
+          ctx.stroke();
+          if (fill > 0.001) {
+            ctx.beginPath();
+            ctx.arc(0, 0, ringR, -Math.PI / 2, -Math.PI / 2 + fill * TAU);
+            ctx.strokeStyle = "#9fe8ff";
+            ctx.lineWidth = 3.6 * s;
+            ctx.lineCap = "round";
+            ctx.stroke();
+          }
+        }
         var dpulse = ready ? 1 + Math.sin(anim * 6 + di) * 0.08 : 1;
         ctx.scale(dpulse, dpulse);
         drawLightning(
           0,
           0,
           9 * s,
-          ready || blinking ? "#9fe8ff" : "rgba(255,255,255,0.3)",
+          ready || blinking
+            ? "#9fe8ff"
+            : charging
+              ? "rgba(255,255,255,0.55)"
+              : "rgba(255,255,255,0.3)",
           "#2b2340",
         );
         ctx.restore();
@@ -10185,12 +10592,24 @@
         "bold " + fontSize + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
     }
 
-    // Progress bar: below the top row on narrow or portrait screens.
+    // Progress bar: below the top row on narrow or portrait screens. On wide
+    // screens it sits in the middle, shifted clear of the left HUD cluster and
+    // the timer so dash bolts and the bar never overlap.
+    var bh = (hudNarrow ? 10 : 12) * s;
     var bw = hudNarrow
       ? Math.max(120, cssW - pad * 2)
       : clamp(cssW * 0.3, 140, 380);
-    var bh = (hudNarrow ? 10 : 12) * s;
     var bx = (cssW - bw) / 2;
+    if (!hudNarrow) {
+      var timeW = ctx.measureText(timeText).width;
+      var leftHudEnd = raceActive
+        ? starX + 3 * 27 * s
+        : dx0 + (dashMax - 1) * boltGap + 15 * s;
+      var minBx = leftHudEnd + 14 * s;
+      var maxRight = cssW - pad - timeW - 14 * s;
+      if (bx < minBx) bx = minBx;
+      if (bx + bw > maxRight) bw = Math.max(80 * s, maxRight - bx);
+    }
     var barY = hudNarrow ? hy + fontSize * 1.25 : hy;
     var by = barY - bh / 2;
     var hudLayout = { narrow: hudNarrow, barY: barY, barH: bh };
@@ -10351,7 +10770,111 @@
 
     if (raceActive) drawRaceHUD(cssW, cssH, s, pad, fontSize, hudLayout);
 
+    drawTutorialCoach(cssW, cssH, s);
     ctx.textAlign = "left";
+    ctx.restore();
+  }
+
+  function drawTutorialCoach(cssW, cssH, s) {
+    if (!tutorialActive || phase !== "playing" || paused) return;
+    var beats = TUTORIAL.beats;
+    if (!beats.length || tutorialStep < 0) return;
+    var step = clamp(tutorialStep, 0, beats.length - 1);
+    var beat = beats[step];
+    var hudNarrow = device.portrait || device.phone || cssW < 620;
+    var fontSize = Math.round(22 * s);
+    var pad = 16 * s;
+    var hy = pad + fontSize * 0.5;
+    var barY = hudNarrow ? hy + fontSize * 1.25 : hy;
+    var text = tutorialPromptText(beat);
+    var done = !!tutorialDoneFlags[step];
+    var pop = tutorialStepPop;
+    var fontPx = Math.round((hudNarrow ? 17 : 21) * s);
+    var fontCss =
+      "bold " + fontPx + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.font = fontCss;
+    var tw = ctx.measureText(text).width;
+    var maxTw = cssW - 170 * s;
+    if (tw > maxTw) {
+      fontPx = Math.max(11, Math.round((fontPx * maxTw) / tw));
+      fontCss =
+        "bold " + fontPx + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      ctx.font = fontCss;
+      tw = ctx.measureText(text).width;
+    }
+    var pillH = (hudNarrow ? 44 : 52) * s;
+    var iconR = (hudNarrow ? 15 : 18) * s;
+    var pillW = Math.min(cssW - 20 * s, tw + iconR * 2 + 72 * s);
+    var pillX = cssW / 2 - pillW / 2;
+    // Below the top HUD row and below the level ribbon.
+    var pillY = hudNarrow ? barY + 96 * s + 34 * s : hy + 92 * s;
+    var cx = cssW / 2;
+    var cy = pillY + pillH / 2;
+    // Small pop whenever a beat starts or completes.
+    var scale = 1 + pop * 0.07;
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.translate(-cx, -cy);
+    ctx.fillStyle = "rgba(43,35,64,0.28)";
+    roundRectPath(pillX, pillY + 4 * s, pillW, pillH, pillH / 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,250,242,0.97)";
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = 4 * s;
+    roundRectPath(pillX, pillY, pillW, pillH, pillH / 2);
+    ctx.fill();
+    ctx.stroke();
+    // Icon disc.
+    var ix = pillX + 12 * s + iconR;
+    ctx.beginPath();
+    ctx.arc(ix, cy, iconR, 0, TAU);
+    ctx.fillStyle = css(PAL.accent);
+    ctx.fill();
+    ctx.lineWidth = 3 * s;
+    ctx.strokeStyle = "#2b2340";
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font =
+      "bold " +
+      Math.round(iconR * 1.25) +
+      "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+    ctx.fillText(beat.icon, ix, cy + 1);
+    // Prompt text.
+    ctx.fillStyle = "#2b2340";
+    ctx.font = fontCss;
+    var textL = ix + iconR + 12 * s;
+    var textR = pillX + pillW - (done ? 34 * s : 16 * s);
+    ctx.fillText(text, textL + (textR - textL) / 2, cy + 1.5 * s);
+    if (done) {
+      ctx.fillStyle = "#2f9e6b";
+      ctx.font =
+        "bold " +
+        Math.round(19 * s) +
+        "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      ctx.fillText("\u2713", pillX + pillW - 24 * s, cy + 1);
+    }
+    // Beat dots under the pill: green = done, white = current, dim = ahead.
+    var dotsY = pillY + pillH + 14 * s;
+    var dotR = 5 * s;
+    var dotGap = 16 * s;
+    var total = beats.length;
+    var dx0 = cssW / 2 - ((total - 1) * dotGap) / 2;
+    for (var i = 0; i < total; i++) {
+      var dx = dx0 + i * dotGap;
+      ctx.beginPath();
+      ctx.arc(dx, dotsY, i === step ? dotR * 1.3 : dotR, 0, TAU);
+      ctx.lineWidth = 2.5 * s;
+      ctx.strokeStyle = "rgba(43,35,64,0.85)";
+      if (tutorialDoneFlags[i]) ctx.fillStyle = "#2f9e6b";
+      else if (i === step) ctx.fillStyle = "#ffffff";
+      else ctx.fillStyle = "rgba(255,255,255,0.4)";
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -10459,6 +10982,65 @@
     }
   }
 
+  function drawTutorialComplete(cssW, cssH, s, maxW, enterEase, enter) {
+    ctx.fillStyle = "rgba(43,32,64," + 0.52 * enterEase + ")";
+    ctx.fillRect(0, 0, cssW, cssH);
+    ctx.save();
+    ctx.globalAlpha = enterEase;
+    var sc = 0.9 + 0.1 * enterEase + Math.sin(enter * Math.PI) * 0.025;
+    ctx.translate(cssW / 2, cssH / 2);
+    ctx.scale(sc, sc);
+    ctx.translate(-cssW / 2, -cssH / 2);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = 10 * s;
+    ctx.fillStyle = "#ffe08a";
+    var heading = T("tutDone");
+    fitFont(heading, 46 * s, maxW, "bold");
+    ctx.strokeText(heading, cssW / 2, cssH * 0.26);
+    ctx.fillText(heading, cssW / 2, cssH * 0.26);
+    ctx.lineWidth = 5;
+    ctx.fillStyle = "#ffffff";
+    var sub = T("tutDoneSub");
+    fitFont(sub, 22 * s, maxW, "bold");
+    ctx.strokeText(sub, cssW / 2, cssH * 0.36);
+    ctx.fillText(sub, cssW / 2, cssH * 0.36);
+    // One big pill button: start Level 1.
+    var label = T("tutStartLevel");
+    var fontPx = Math.round(26 * s);
+    ctx.font =
+      "bold " + fontPx + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+    var tw = ctx.measureText(label).width;
+    var bw = Math.max(220 * s, tw + 96 * s);
+    var bh = 62 * s;
+    var by = cssH * 0.56;
+    var pulse = 1 + Math.sin(anim * 3.6) * 0.022 * enterEase;
+    ctx.save();
+    ctx.translate(cssW / 2, by);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = "rgba(43,35,64,0.30)";
+    roundRectPath(-bw / 2, -bh / 2 + 6 * s, bw, bh, bh / 2);
+    ctx.fill();
+    var pg = ctx.createLinearGradient(0, -bh / 2, 0, bh / 2);
+    pg.addColorStop(0, "#ffe08a");
+    pg.addColorStop(1, "#ffb3d9");
+    ctx.fillStyle = pg;
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = 4.5 * s;
+    roundRectPath(-bw / 2, -bh / 2, bw, bh, bh / 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#2b2340";
+    ctx.font =
+      "bold " + fontPx + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+    ctx.fillText(label, 0, 1.5 * s);
+    ctx.restore();
+    ctx.restore();
+    ctx.textAlign = "left";
+  }
+
   function drawOverlay() {
     if (raceActive && (phase === "won" || phase === "lost")) return;
     var cssW = canvas.width / dpr,
@@ -10484,10 +11066,11 @@
 
       var compactTitle = device.compact;
       var gameTitle = displayTitle();
-      var lvDisplayName = levelNameOf(lv);
+      var freshTut = titleOffersTutorial();
+      var lvDisplayName = freshTut ? T("tutorial") : levelNameOf(lv);
       var accent = css(PAL.accent);
       var titleY = compactTitle
-        ? cssH * (device.portrait ? 0.1 : 0.12)
+        ? cssH * (device.portrait ? 0.13 : 0.12)
         : cssH * 0.125;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -10510,7 +11093,7 @@
       ctx.stroke();
 
       // Level name subtitle.
-      var nameY = ulY + (compactTitle ? 15 : 19) * s;
+      var nameY = ulY + (compactTitle ? 22 : 24) * s;
       ctx.lineWidth = 6;
       ctx.strokeStyle = "rgba(43,35,64,0.85)";
       ctx.fillStyle = "#ffffff";
@@ -10522,7 +11105,7 @@
       var cardW = Math.min(cssW - 36 * s, 560 * s);
       var cardH = (compactTitle ? 108 : 138) * s;
       var cardX = cssW / 2 - cardW / 2;
-      var cardY = nameY + (compactTitle ? 12 : 22) * s;
+      var cardY = nameY + (compactTitle ? 22 : 26) * s;
       ctx.fillStyle = "rgba(43,35,64,0.30)";
       roundRectPath(cardX, cardY + 7 * s, cardW, cardH, 22 * s);
       ctx.fill();
@@ -10546,14 +11129,15 @@
       fitFont(countText, (compactTitle ? 16 : 20) * s, cardW - 24 * s, "bold");
       var countY = cardY + (compactTitle ? 21 : 26) * s;
       ctx.fillText(countText, cssW / 2, countY);
-      // A sliding window of up to nine pips centred on the selection.
+      // A sliding window of up to nine pips centred on the selection. Pips
+      // outside the level range (before 1 or after the last) are skipped so
+      // the row never spills past the card.
       var winHalf = compactTitle ? 3 : 4;
-      var winFirst = Math.max(
-        0,
-        Math.min(pickedLevel - winHalf, LEVELS.length - 1 - winHalf * 2),
-      );
-      var winCount = Math.min(LEVELS.length, winHalf * 2 + 1);
-      for (var i = winFirst; i < winFirst + winCount; i++) {
+      for (
+        var i = Math.max(0, pickedLevel - winHalf);
+        i <= Math.min(LEVELS.length - 1, pickedLevel + winHalf);
+        i++
+      ) {
         var px = cssW / 2 + (i - pickedLevel) * pipGap;
         var unlocked = i <= cleared;
         var selected = i === pickedLevel;
@@ -10600,9 +11184,10 @@
         }
       }
 
-      // Visual side arrows, docked to the card edges.
+      // Visual side arrows, just outside the pip row and inside the card.
       for (var ar = -1; ar <= 1; ar += 2) {
-        var ax = cssW / 2 + ar * Math.min(cardW / 2 - 34 * s, 190 * s);
+        var arrowOff = Math.min(cardW / 2 - 34 * s, winHalf * pipGap + 44 * s);
+        var ax = cssW / 2 + ar * arrowOff;
         ctx.save();
         ctx.beginPath();
         ctx.arc(ax, pipY, 19 * s, 0, TAU);
@@ -10636,7 +11221,7 @@
 
       // One prominent play button under the card.
       var playY = cardY + cardH + (compactTitle ? 24 : 42) * s;
-      var pillText = titleStartHint();
+      var pillText = freshTut ? "\u25b6 " + T("tutorial") : titleStartHint();
       var pillFont = Math.round((compactTitle ? 22 : 26) * s);
       ctx.font =
         "bold " + pillFont + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
@@ -10682,6 +11267,10 @@
       ctx.restore();
       ctx.textAlign = "left";
     } else if (phase === "won") {
+      if (tutorialComplete) {
+        drawTutorialComplete(cssW, cssH, s, maxW, enterEase, enter);
+        return;
+      }
       var wonLv = LEVELS[levelIdx];
       var isFinal = levelIdx === LEVELS.length - 1;
       ctx.fillStyle = "rgba(43,32,64," + 0.52 * enterEase + ")";
@@ -12057,6 +12646,11 @@
         ".pd-touchctl{position:fixed;right:14px;bottom:14px;z-index:46;display:none;gap:8px;align-items:center}",
         ".pd-touchbtn{width:48px;height:48px;border-radius:50%;border:3px solid #2b2340;background:rgba(255,250,242,.94);color:#2b2340;font:800 20px/1 system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;box-shadow:0 3px 0 #2b2340;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;padding:0}",
         ".pd-touchbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b2340}",
+        ".pd-dashbtn{position:relative;background:#fffaf2;opacity:1}",
+        ".pd-dashbtn::before{content:'';position:absolute;inset:-6px;border-radius:50%;z-index:-1;background:conic-gradient(#38c6f4 calc(var(--dash-fill,1) * 1turn),rgba(43,35,64,.22) 0)}",
+        ".pd-dashbtn:disabled{opacity:1;color:rgba(43,35,64,.35);box-shadow:none}",
+        ".pd-dashbtn.is-hint{animation:pdDashHint .7s ease-in-out infinite alternate}",
+        "@keyframes pdDashHint{from{box-shadow:0 3px 0 #2b2340}to{box-shadow:0 3px 0 #2b2340,0 0 0 7px rgba(56,198,244,.5);transform:scale(1.14)}}",
         ".dev-phone .pd-fab{right:12px;bottom:12px;font-size:15px;padding:10px 15px}",
         ".dev-phone .pd-racebtn{right:12px;bottom:62px;font-size:15px;padding:10px 15px}",
         ".dev-phone .pd-lang{right:10px;top:10px;padding:4px;gap:4px}",
@@ -12149,15 +12743,110 @@
       if (deviceUI.pause.textContent !== pt) deviceUI.pause.textContent = pt;
       var mt = muted ? "\ud83d\udd07" : "\ud83d\udd0a";
       if (deviceUI.music.textContent !== mt) deviceUI.music.textContent = mt;
-      // Dash button dims when out of charges.
+      // Dash button: its ring fills as the next charge recharges, and the
+      // button stays visible (dimmed) while it is charging.
       var dashReady = dashCharges > 0 && dashTimer <= 0;
-      deviceUI.dash.style.opacity = dashReady ? "1" : "0.35";
-      deviceUI.dash.disabled = !dashReady;
+      var fill =
+        dashCharges >= dashMax
+          ? 1
+          : clamp(1 - dashRecharge / DASH_RECHARGE, 0, 1);
+      deviceUI.dash.style.setProperty("--dash-fill", String(fill));
+      if (deviceUI.dash.disabled === dashReady)
+        deviceUI.dash.disabled = !dashReady;
+      // Tutorial dash beat: let the touch dash button pulse as a pointer.
+      var dashHint = tutorialActive && tutorialStep === 3 && dashReady;
+      if (deviceUI.dash.classList.contains("is-hint") !== dashHint)
+        deviceUI.dash.classList.toggle("is-hint", dashHint);
     }
     deviceUI.pause.setAttribute("aria-label", T("pauseAria"));
     deviceUI.music.setAttribute("aria-label", T("musicAria"));
     deviceUI.dash.setAttribute("aria-label", T("dashAria"));
     deviceUI.home.setAttribute("aria-label", T("menuAria"));
+  }
+
+  /* Title chrome: a Tutorial pill (always) and a two-tap Reset progress. */
+  var titleUI = null;
+  var resetArmedUntil = 0;
+  function initTitleChrome() {
+    titleUI = null;
+    try {
+      if (typeof document === "undefined" || !document.body) return;
+      if (typeof document.body.appendChild !== "function") return;
+      var style = document.createElement("style");
+      style.textContent = [
+        ".pd-titlebar{position:fixed;left:22px;bottom:22px;z-index:45;display:none;flex-direction:column;align-items:flex-start;gap:8px}",
+        ".pd-tutbtn{display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:4px solid #2b2340;background:linear-gradient(135deg,#c9f1ff,#d9ccff);color:#2b2340;font:800 19px/1 system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 5px 0 #2b2340;touch-action:manipulation}",
+        ".pd-tutbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #2b2340}",
+        ".pd-resetbtn{padding:8px 14px;border-radius:999px;border:3px solid rgba(43,35,64,.75);background:rgba(255,250,242,.9);color:#2b2340;font:800 13px/1 system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(43,35,64,.55);touch-action:manipulation}",
+        ".pd-resetbtn.is-armed{background:#ffd6dc;border-color:#a3223f;color:#8e1f3c}",
+        ".pd-resetbtn[hidden]{display:none!important}",
+        ".pd-tutbtn:focus-visible,.pd-resetbtn:focus-visible{outline:3px solid #8f5bff;outline-offset:2px}",
+        "@media (max-width:760px){.pd-titlebar{left:12px;bottom:14px;gap:6px}.pd-tutbtn{font-size:15px;padding:10px 15px}.pd-resetbtn{font-size:11px;padding:6px 10px}}",
+        ".dev-phone .pd-tutbtn{font-size:15px;padding:9px 14px}",
+        ".dev-phone .pd-resetbtn{font-size:11px;padding:6px 10px}",
+        ".dev-tablet .pd-tutbtn{font-size:21px;padding:14px 22px}",
+      ].join("\n");
+      (document.head || document.documentElement).appendChild(style);
+      var bar = document.createElement("div");
+      bar.className = "pd-titlebar";
+      var tut = document.createElement("button");
+      tut.type = "button";
+      tut.className = "pd-tutbtn";
+      tut.addEventListener("click", function () {
+        ensureAudio();
+        startTutorial();
+      });
+      var reset = document.createElement("button");
+      reset.type = "button";
+      reset.className = "pd-resetbtn";
+      reset.addEventListener("click", function () {
+        if (resetArmedUntil > Date.now()) {
+          resetArmedUntil = 0;
+          resetProgress();
+          sfx.sushi();
+          refreshTitleChrome(true);
+          return;
+        }
+        resetArmedUntil = Date.now() + 3500;
+        refreshTitleChrome(true);
+      });
+      bar.appendChild(tut);
+      bar.appendChild(reset);
+      document.body.appendChild(bar);
+      titleUI = { bar: bar, tut: tut, reset: reset };
+      refreshTitleChrome(true);
+    } catch (e) {
+      titleUI = null;
+    }
+  }
+  function refreshTitleChrome(force) {
+    if (!titleUI) return;
+    var show =
+      phase === "title" &&
+      !designOpen &&
+      !racePanelOpen &&
+      !(raceNet.pending && !raceNet.startFired);
+    var disp = show ? "flex" : "none";
+    if (force || titleUI.bar.style.display !== disp)
+      titleUI.bar.style.display = disp;
+    var tutText = "\u25b6 " + T("tutorial");
+    if (force || titleUI.tut.textContent !== tutText)
+      titleUI.tut.textContent = tutText;
+    var hasProgress = cleared > 0 || tutorialDone;
+    var armed = resetArmedUntil > Date.now();
+    if (
+      armed === false &&
+      resetArmedUntil !== 0 &&
+      resetArmedUntil < Date.now()
+    )
+      resetArmedUntil = 0;
+    if (force || titleUI.reset.hidden === hasProgress)
+      titleUI.reset.hidden = !hasProgress;
+    var resetText = armed ? T("resetArmed") : T("resetProgress");
+    if (force || titleUI.reset.textContent !== resetText)
+      titleUI.reset.textContent = resetText;
+    if (force || titleUI.reset.classList.contains("is-armed") !== armed)
+      titleUI.reset.classList.toggle("is-armed", armed);
   }
 
   /* 10. MAIN LOOP */
@@ -12188,6 +12877,7 @@
       }
       update(udt);
     }
+    if (deviceUI) syncTouchControls();
     if (
       raceActive &&
       phase === "playing" &&
@@ -12329,6 +13019,15 @@
       world: { w: round(world.w), h: round(world.h) },
       fps: round(fps),
       finishFx: { active: finishFxTimer > 0, timer: round(finishFxTimer) },
+      tutorial: {
+        active: tutorialActive,
+        done: tutorialDone,
+        complete: tutorialComplete,
+        step: tutorialStep,
+        steps: tutorialDoneFlags.slice(),
+        dist: round(dist),
+        offer: titleOffersTutorial(),
+      },
       race: {
         active: raceActive,
         track: round(raceTrack),
@@ -12356,6 +13055,13 @@
   };
   window.__closeDesign = function () {
     closeDesign();
+  };
+  window.__startTutorial = function () {
+    startTutorial();
+  };
+  window.__resetProgress = function () {
+    resetProgress();
+    return { cleared: cleared, tutorialDone: tutorialDone };
   };
   window.__raceState = function () {
     return {
@@ -12581,13 +13287,12 @@
         sfx.sushi();
         return;
       }
-      startLevel(pickedLevel);
+      startFromTitle();
       return;
     }
     if (phase === "won") {
       if (restartGuard > 0) return;
-      if (levelIdx < LEVELS.length - 1) startLevel(levelIdx + 1);
-      else startLevel(0);
+      advanceFromWon();
       return;
     }
     if (phase === "lost") {
@@ -12600,16 +13305,22 @@
       return;
     }
     if (phase === "playing") {
-      pressJump();
+      // Left/tap jumps; right-click dashes for mouse-only players.
+      if (e.button === 2) tryDash();
+      else pressJump();
       e.preventDefault();
     }
   });
-  function releasePointer() {
+  function releasePointer(e) {
+    if (e && e.button === 2) return;
     releaseJump();
   }
   canvas.addEventListener("pointerup", releasePointer);
   canvas.addEventListener("pointercancel", releasePointer);
   canvas.addEventListener("pointerleave", releasePointer);
+  canvas.addEventListener("contextmenu", function (e) {
+    e.preventDefault();
+  });
 
   window.addEventListener("blur", function () {
     keys = Object.create(null);
@@ -12632,6 +13343,7 @@
   initDesignUI();
   initRaceUI();
   initTouchUI();
+  initTitleChrome();
   pickedLevel = Math.min(LEVELS.length - 1, cleared);
   loadImage("hero", ASSETS.hero);
   loadImage("pickup", ASSETS.pickup);
