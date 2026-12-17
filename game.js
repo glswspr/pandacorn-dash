@@ -11967,6 +11967,9 @@
       maxHearts: round(maxHearts),
       shield: round(shield),
       guardian: guardian.active,
+      dashCharges: dashCharges,
+      dashTimer: round(dashTimer * 100) / 100,
+      dashRecharge: round(dashRecharge * 100) / 100,
       flyNames: trailFlies.map(function (f) {
         return f.name || "";
       }),
