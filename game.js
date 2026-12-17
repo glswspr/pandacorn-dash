@@ -2705,13 +2705,13 @@
       if (typeof document.body.appendChild !== "function") return;
       var style = document.createElement("style");
       style.textContent = [
-        ".pd-fab{position:fixed;right:22px;bottom:22px;z-index:45;display:none;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:4px solid #2b2340;background:linear-gradient(135deg,#ffe08a,#ffb3d9);color:#2b2340;font:800 19px/1 system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 5px 0 #2b2340;touch-action:manipulation;animation:pdFabFloat 2.8s ease-in-out infinite}",
+        ".pd-fab{position:fixed;right:22px;bottom:22px;z-index:45;display:none;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:4px solid #2b2340;background:linear-gradient(135deg,#ffe08a,#ffb3d9);color:#2b2340;font:800 19px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 5px 0 #2b2340;touch-action:manipulation;animation:pdFabFloat 2.8s ease-in-out infinite}",
         ".pd-fab:active{transform:translateY(3px);box-shadow:0 2px 0 #2b2340}",
         "@keyframes pdFabFloat{0%,100%{box-shadow:0 5px 0 #2b2340}50%{box-shadow:0 7px 0 #2b2340,0 0 0 7px rgba(255,179,217,.28)}}",
         "@keyframes pdPanelIn{from{opacity:0;transform:translateX(34px) scale(.97)}to{opacity:1;transform:none}}",
         "@keyframes pdPanelMobileIn{from{opacity:0;transform:translateY(30px) scale(.98)}to{opacity:1;transform:none}}",
         "@keyframes pdTabIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}",
-        ".pd-design{position:fixed;inset:0;z-index:50;pointer-events:none;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}",
+        ".pd-design{position:fixed;inset:0;z-index:50;pointer-events:none;font-family:Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}",
         ".pd-design[hidden]{display:none!important}",
         ".pd-panel{position:absolute;top:12px;right:12px;bottom:12px;width:min(420px,44vw);pointer-events:auto;display:flex;flex-direction:column;background:rgba(255,250,242,.97);border:5px solid #2b2340;border-radius:26px;box-shadow:0 10px 0 rgba(43,35,64,.25);overflow:hidden;color:#2b2340;animation:pdPanelIn .34s cubic-bezier(.2,.9,.25,1.08) both}",
         ".pd-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px 12px;background:linear-gradient(135deg,#ffe08a,#ffd0e4);border-bottom:4px solid #2b2340}",
@@ -2749,7 +2749,7 @@
         ".pd-thumb.is-on{box-shadow:0 0 0 3px #ff8fb8,0 3px 0 #2b2340}",
         ".pd-thumb:focus-visible{outline:3px solid #8f5bff;outline-offset:2px}",
         ".pd-lang{position:fixed;right:22px;top:22px;z-index:45;display:none;gap:6px;align-items:center;padding:6px;border-radius:999px;border:4px solid #2b2340;background:rgba(255,250,242,.95);box-shadow:0 5px 0 #2b2340}",
-        ".pd-langbtn{border:2.5px solid #2b2340;border-radius:999px;padding:6px 12px;font:800 13px system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#fff;color:#2b2340;cursor:pointer}",
+        ".pd-langbtn{border:2.5px solid #2b2340;border-radius:999px;padding:6px 12px;font:800 13px Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#fff;color:#2b2340;cursor:pointer}",
         ".pd-langbtn.is-on{background:linear-gradient(135deg,#ffe08a,#ffb3d9)}",
         ".pd-btn,.pd-iconbtn,.pd-tab,.pd-chip,.pd-langbtn{transition:transform .12s ease,box-shadow .12s ease,background .16s ease,color .16s ease}",
         ".pd-btn:hover,.pd-iconbtn:hover,.pd-chip:hover,.pd-langbtn:hover{transform:translateY(-2px)}",
@@ -3199,18 +3199,18 @@
     // Markings.
     if (o.pattern === "panda") {
       g.save();
-      g.translate(101, 132);
-      g.rotate(-0.26);
+      g.translate(100, 133);
+      g.rotate(-0.3);
       g.beginPath();
-      g.ellipse(0, 0, 22, 28, 0, 0, TAU);
+      g.ellipse(0, 0, 23.5, 29.5, 0, 0, TAU);
       g.fillStyle = patch;
       g.fill();
       g.restore();
       g.save();
-      g.translate(155, 132);
-      g.rotate(0.26);
+      g.translate(156, 133);
+      g.rotate(0.3);
       g.beginPath();
-      g.ellipse(0, 0, 22, 28, 0, 0, TAU);
+      g.ellipse(0, 0, 23.5, 29.5, 0, 0, TAU);
       g.fillStyle = patch;
       g.fill();
       g.restore();
@@ -3259,15 +3259,15 @@
     g.stroke();
 
     // Cheeks and freckles.
-    g.fillStyle = colorCss(cheek, 0.88);
+    g.fillStyle = colorCss(cheek, 0.86);
     g.beginPath();
-    g.arc(76, 166, 12, 0, TAU);
-    g.arc(180, 166, 12, 0, TAU);
+    g.arc(74, 167, 13.5, 0, TAU);
+    g.arc(182, 167, 13.5, 0, TAU);
     g.fill();
-    g.fillStyle = "rgba(255,255,255,0.55)";
+    g.fillStyle = "rgba(255,255,255,0.6)";
     g.beginPath();
-    g.arc(71, 162, 3.5, 0, TAU);
-    g.arc(175, 162, 3.5, 0, TAU);
+    g.arc(69, 162.5, 3.8, 0, TAU);
+    g.arc(177, 162.5, 3.8, 0, TAU);
     g.fill();
     if (o.pattern === "none" || o.pattern === "stripes") {
       g.fillStyle = colorCss(patch, 0.55);
@@ -3292,23 +3292,27 @@
           g.strokeStyle = "#ffffff";
           g.lineWidth = 5;
           g.beginPath();
-          g.arc(pxx - pe * 2, 123, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+          g.arc(pxx - pe * 2, 122, 10, 0.15 * Math.PI, 0.85 * Math.PI);
           g.stroke();
         } else {
+          // Big glossy kawaii eyes: large white, big iris, two highlights.
           g.beginPath();
-          g.arc(pxx - pe * 2, 127, 9.5, 0, TAU);
+          g.ellipse(pxx - pe * 2, 126, 11.5, 13, 0, 0, TAU);
           g.fillStyle = "#ffffff";
           g.fill();
           g.strokeStyle = "rgba(43,35,64,0.35)";
           g.lineWidth = 2.5;
           g.stroke();
           g.beginPath();
-          g.arc(pxx + pe * 1, 129, 5, 0, TAU);
+          g.arc(pxx + pe * 1, 128.5, 7.2, 0, TAU);
           g.fillStyle = eyeCol;
           g.fill();
           g.beginPath();
-          g.arc(pxx + pe * 1 - 2, 127, 1.7, 0, TAU);
+          g.arc(pxx + pe * 1 - 2.4, 125.5, 2.6, 0, TAU);
           g.fillStyle = "#ffffff";
+          g.fill();
+          g.beginPath();
+          g.arc(pxx + pe * 1 + 2.2, 131.5, 1.3, 0, TAU);
           g.fill();
         }
       }
@@ -3344,29 +3348,29 @@
     // Eyelashes.
     if (!blink) {
       g.strokeStyle = ink;
-      g.lineWidth = 4;
+      g.lineWidth = 3.5;
       g.beginPath();
-      g.moveTo(89, 118);
-      g.lineTo(81, 109);
-      g.moveTo(167, 118);
-      g.lineTo(175, 109);
+      g.moveTo(88, 117);
+      g.lineTo(80, 109);
+      g.moveTo(168, 117);
+      g.lineTo(176, 109);
       g.stroke();
     }
 
     // Nose, mouth and expression.
     g.beginPath();
-    g.ellipse(128, 150, 9, 6.5, 0, 0, TAU);
+    g.ellipse(128, 147, 7.5, 5.6, 0, 0, TAU);
     g.fillStyle = ink;
     g.fill();
-    g.fillStyle = "rgba(255,255,255,0.4)";
+    g.fillStyle = "rgba(255,255,255,0.45)";
     g.beginPath();
-    g.ellipse(125, 148, 3, 1.8, -0.3, 0, TAU);
+    g.ellipse(125.5, 145.4, 2.6, 1.6, -0.3, 0, TAU);
     g.fill();
     if (airBorne) {
       // Surprised, joyful open mouth in the air.
       var openH = fallSpeed < -120 ? 9 : 12;
       g.beginPath();
-      g.ellipse(128, 168, 9.5, openH, 0, 0, TAU);
+      g.ellipse(128, 167, 9.5, openH, 0, 0, TAU);
       g.fillStyle = "#6d2947";
       g.fill();
       g.strokeStyle = ink;
@@ -3374,24 +3378,21 @@
       g.stroke();
       g.fillStyle = "#ff8fa8";
       g.beginPath();
-      g.ellipse(128, 172, 5.5, Math.max(3, openH * 0.45), 0, 0, TAU);
+      g.ellipse(128, 171, 5.5, Math.max(3, openH * 0.45), 0, 0, TAU);
       g.fill();
     } else {
+      // Cat-smile "w" mouth: a little stem and two soft arcs.
       g.strokeStyle = ink;
-      g.lineWidth = 5;
+      g.lineWidth = 4.5;
       g.beginPath();
-      g.moveTo(118, 163);
-      g.quadraticCurveTo(128, 174, 138, 163);
+      g.moveTo(128, 152.5);
+      g.lineTo(128, 158);
       g.stroke();
-      g.fillStyle = "#ffffff";
       g.beginPath();
-      g.moveTo(122, 166);
-      g.lineTo(134, 166);
-      g.lineTo(128, 175);
-      g.closePath();
-      g.fill();
-      g.strokeStyle = "rgba(43,35,64,0.45)";
-      g.lineWidth = 2.5;
+      g.arc(120.5, 158, 7.5, 0.08 * Math.PI, 0.92 * Math.PI);
+      g.stroke();
+      g.beginPath();
+      g.arc(135.5, 158, 7.5, 0.08 * Math.PI, 0.92 * Math.PI);
       g.stroke();
     }
 
@@ -7465,7 +7466,7 @@
     drawFlyFriend(flyX, flyY, 58, Math.sin(anim * 9) * 0.12, 1);
     var firstName = flyNames()[0] || "Parde";
     ctx.save();
-    ctx.font = "bold 16px system-ui, 'Segoe UI', Tahoma, sans-serif";
+    ctx.font = "bold 16px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
@@ -7507,7 +7508,7 @@
 
     // Name banner above the hero.
     ctx.save();
-    ctx.font = "900 30px system-ui, 'Segoe UI', Tahoma, sans-serif";
+    ctx.font = "900 30px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
@@ -7620,7 +7621,9 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font =
-          "bold " + rhFont + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+          "bold " +
+          rhFont +
+          "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
         var rw = ctx.measureText(rh).width;
         var pw = rw + 56;
         var ph = 34;
@@ -9975,7 +9978,7 @@
       ctx.restore();
       // Name tag so every fly friend is known by name.
       ctx.save();
-      ctx.font = "bold 14px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      ctx.font = "bold 14px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.strokeStyle = "rgba(43,35,64,0.85)";
@@ -10601,7 +10604,7 @@
       ctx.globalAlpha = Math.max(0, a);
       ctx.translate(f.x, f.y);
       ctx.scale(pop, pop);
-      ctx.font = "bold 28px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      ctx.font = "bold 28px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
       ctx.strokeStyle = "rgba(43,35,64,0.85)";
       ctx.lineWidth = 7;
       ctx.strokeText(f.text, 0, 0);
@@ -10632,7 +10635,9 @@
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
     ctx.font =
-      "bold " + fontSize + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      "bold " +
+      fontSize +
+      "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
 
     // Hearts (race only: solo play has no lives, hits throw you back) + score.
     var hx = pad + (raceActive ? fontSize * 0.55 : 0);
@@ -10674,7 +10679,7 @@
       ctx.font =
         "bold " +
         Math.round(fontSize * 0.7) +
-        "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
       var ctxt =
         T("combo") +
         " " +
@@ -10761,14 +10766,16 @@
       ctx.font =
         "bold " +
         Math.round(fontSize * 0.72) +
-        "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
       var shText = T("shieldTime", { n: Math.ceil(shield) });
       ctx.strokeText(shText, tx, hy + fontSize * 1.15);
       ctx.fillStyle = "#ffe08a";
       ctx.fillText(shText, tx, hy + fontSize * 1.15);
       ctx.fillStyle = "#ffffff";
       ctx.font =
-        "bold " + fontSize + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+        "bold " +
+        fontSize +
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
     }
 
     // Progress bar: below the top row on narrow or portrait screens. On wide
@@ -10866,7 +10873,9 @@
       ctx.save();
       var bannerFontPx = Math.round(22 * s);
       ctx.font =
-        "bold " + bannerFontPx + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+        "bold " +
+        bannerFontPx +
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
       var tw = ctx.measureText(bannerText).width;
       var rw = tw + 86 * s;
       var maxBannerW = cssW - 24 * s;
@@ -10876,7 +10885,7 @@
         ctx.font =
           "bold " +
           bannerFontPx +
-          "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+          "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
         tw = ctx.measureText(bannerText).width;
         rw = tw + 86 * s;
       }
@@ -10970,7 +10979,9 @@
     var pop = tutorialStepPop;
     var fontPx = Math.round((hudNarrow ? 17 : 21) * s);
     var fontCss =
-      "bold " + fontPx + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      "bold " +
+      fontPx +
+      "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -10981,7 +10992,9 @@
     if (tw > maxTw) {
       fontPx = Math.max(11, Math.round((fontPx * maxTw) / tw));
       fontCss =
-        "bold " + fontPx + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+        "bold " +
+        fontPx +
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
       ctx.font = fontCss;
       tw = ctx.measureText(text).width;
     }
@@ -11020,7 +11033,7 @@
     ctx.font =
       "bold " +
       Math.round(iconR * 1.25) +
-      "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
     ctx.fillText(beat.icon, ix, cy + 1);
     // Prompt text.
     ctx.fillStyle = "#2b2340";
@@ -11033,7 +11046,7 @@
       ctx.font =
         "bold " +
         Math.round(19 * s) +
-        "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
       ctx.fillText("\u2713", pillX + pillW - 24 * s, cy + 1);
     }
     // Beat dots under the pill: green = done, white = current, dim = ahead.
@@ -11119,14 +11132,17 @@
     var s = size;
     var w = weight || "normal";
     ctx.font =
-      w + " " + Math.round(s) + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      w +
+      " " +
+      Math.round(s) +
+      "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
     while (s > 8 && ctx.measureText(text).width > maxWidth) {
       s -= 1;
       ctx.font =
         w +
         " " +
         Math.round(s) +
-        "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
     }
   }
 
@@ -11190,7 +11206,9 @@
     var label = T("tutStartLevel");
     var fontPx = Math.round(26 * s);
     ctx.font =
-      "bold " + fontPx + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      "bold " +
+      fontPx +
+      "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
     var tw = ctx.measureText(label).width;
     var bw = Math.max(220 * s, tw + 96 * s);
     var bh = 62 * s;
@@ -11213,7 +11231,9 @@
     ctx.stroke();
     ctx.fillStyle = "#2b2340";
     ctx.font =
-      "bold " + fontPx + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      "bold " +
+      fontPx +
+      "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
     ctx.fillText(label, 0, 1.5 * s);
     ctx.restore();
     ctx.restore();
@@ -11342,7 +11362,7 @@
           ctx.font =
             "bold " +
             Math.round(16 * s) +
-            "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+            "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
           ctx.fillText(String(i + 1), px, pipY + 1);
         } else {
           ctx.fillStyle = "rgba(43,35,64,0.10)";
@@ -11403,7 +11423,9 @@
       var pillText = freshTut ? "\u25b6 " + T("tutorial") : titleStartHint();
       var pillFont = Math.round((compactTitle ? 22 : 26) * s);
       ctx.font =
-        "bold " + pillFont + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+        "bold " +
+        pillFont +
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
       var pillTw = ctx.measureText(pillText).width;
       var btnW = Math.max(180 * s, pillTw + 84 * s);
       var btnH = (compactTitle ? 52 : 62) * s;
@@ -11425,7 +11447,9 @@
       ctx.stroke();
       ctx.fillStyle = "#2b2340";
       ctx.font =
-        "bold " + pillFont + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+        "bold " +
+        pillFont +
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(pillText, 0, 1.5 * s);
@@ -12177,7 +12201,7 @@
       ctx.restore();
       var label = g.name || "Racer";
       ctx.save();
-      ctx.font = "bold 14px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      ctx.font = "bold 14px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
@@ -12221,7 +12245,7 @@
     ctx.font =
       "bold " +
       Math.round(20 * s) +
-      "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+      "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("#" + N(rank), bx + bw / 2, by + bh / 2 + 1);
@@ -12676,10 +12700,10 @@
       if (typeof document.body.appendChild !== "function") return;
       var style = document.createElement("style");
       style.textContent = [
-        ".pd-racebtn{position:fixed;right:22px;bottom:88px;z-index:45;display:none;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:4px solid #2b2340;background:linear-gradient(135deg,#9ee8c4,#8fd9ff);color:#2b2340;font:800 19px/1 system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 5px 0 #2b2340;touch-action:manipulation;animation:pdRaceBtnPulse 2.8s ease-in-out infinite}",
+        ".pd-racebtn{position:fixed;right:22px;bottom:88px;z-index:45;display:none;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:4px solid #2b2340;background:linear-gradient(135deg,#9ee8c4,#8fd9ff);color:#2b2340;font:800 19px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 5px 0 #2b2340;touch-action:manipulation;animation:pdRaceBtnPulse 2.8s ease-in-out infinite}",
         ".pd-racebtn:active{transform:translateY(3px);box-shadow:0 2px 0 #2b2340}",
         "@keyframes pdRaceBtnPulse{0%,100%{box-shadow:0 5px 0 #2b2340}50%{box-shadow:0 7px 0 #2b2340,0 0 0 7px rgba(158,232,196,.28)}}",
-        ".pd-race{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(43,32,64,.46);font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}",
+        ".pd-race{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(43,32,64,.46);font-family:Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}",
         ".pd-race[hidden]{display:none!important}",
         ".pd-racepanel{width:min(390px,94vw);max-height:92vh;overflow-y:auto;background:rgba(255,250,242,.98);border:5px solid #2b2340;border-radius:26px;box-shadow:0 10px 0 rgba(43,35,64,.25);padding:14px 16px 16px;color:#2b2340;animation:pdRaceIn .28s cubic-bezier(.2,.9,.25,1.08) both}",
         "@keyframes pdRaceIn{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}",
@@ -12717,7 +12741,7 @@
         ".pd-rp-medal{font-size:18px;min-width:26px;text-align:center}",
         ".pd-rp-rtime{font:900 15px ui-monospace,Consolas,monospace;white-space:nowrap}",
         ".pd-rp-empty{font-size:14px;font-weight:800;color:#8a7f92;padding:8px 0;text-align:center}",
-        ".pd-countdown{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:radial-gradient(circle at center,rgba(43,32,64,.34),rgba(43,32,64,.12))}",
+        ".pd-countdown{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:radial-gradient(circle at center,rgba(43,32,64,.34),rgba(43,32,64,.12))}",
         ".pd-countdown[hidden]{display:none!important}",
         ".pd-cd-num{font-weight:900;font-size:min(30vw,230px);line-height:1;color:#ffe08a;-webkit-text-stroke:12px #2b2340;paint-order:stroke fill;text-shadow:0 10px 0 rgba(43,35,64,.35)}",
         ".pd-cd-num.pd-cd-pop{animation:pdCdPop .55s cubic-bezier(.2,1.5,.4,1) both}",
@@ -12830,7 +12854,7 @@
       style.textContent = [
         ".pd-panel,.pd-racepanel{box-sizing:border-box}",
         ".pd-touchctl{position:fixed;right:14px;bottom:14px;z-index:46;display:none;gap:8px;align-items:center}",
-        ".pd-touchbtn{width:48px;height:48px;border-radius:50%;border:3px solid #2b2340;background:rgba(255,250,242,.94);color:#2b2340;font:800 20px/1 system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;box-shadow:0 3px 0 #2b2340;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;padding:0}",
+        ".pd-touchbtn{width:48px;height:48px;border-radius:50%;border:3px solid #2b2340;background:rgba(255,250,242,.94);color:#2b2340;font:800 20px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;box-shadow:0 3px 0 #2b2340;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;padding:0}",
         ".pd-touchbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b2340}",
         ".pd-dashbtn{position:relative;background:#fffaf2;opacity:1;width:68px;height:68px;font-size:32px}",
         ".pd-dashbtn::before{content:'';position:absolute;inset:-6px;border-radius:50%;z-index:-1;background:conic-gradient(#38c6f4 calc(var(--dash-fill,1) * 1turn),rgba(43,35,64,.22) 0)}",
@@ -12994,9 +13018,9 @@
       var style = document.createElement("style");
       style.textContent = [
         ".pd-titlebar{position:fixed;left:22px;bottom:22px;z-index:45;display:none;flex-direction:column;align-items:flex-start;gap:8px}",
-        ".pd-tutbtn{display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:4px solid #2b2340;background:linear-gradient(135deg,#c9f1ff,#d9ccff);color:#2b2340;font:800 19px/1 system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 5px 0 #2b2340;touch-action:manipulation}",
+        ".pd-tutbtn{display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:4px solid #2b2340;background:linear-gradient(135deg,#c9f1ff,#d9ccff);color:#2b2340;font:800 19px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 5px 0 #2b2340;touch-action:manipulation}",
         ".pd-tutbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #2b2340}",
-        ".pd-resetbtn{padding:8px 14px;border-radius:999px;border:3px solid rgba(43,35,64,.75);background:rgba(255,250,242,.9);color:#2b2340;font:800 13px/1 system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(43,35,64,.55);touch-action:manipulation}",
+        ".pd-resetbtn{padding:8px 14px;border-radius:999px;border:3px solid rgba(43,35,64,.75);background:rgba(255,250,242,.9);color:#2b2340;font:800 13px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(43,35,64,.55);touch-action:manipulation}",
         ".pd-resetbtn.is-armed{background:#ffd6dc;border-color:#a3223f;color:#8e1f3c}",
         ".pd-resetbtn[hidden]{display:none!important}",
         ".pd-tutbtn:focus-visible,.pd-resetbtn:focus-visible{outline:3px solid #8f5bff;outline-offset:2px}",
@@ -13574,6 +13598,15 @@
   // Boot
   loadProgress();
   loadCustom();
+  // Warm the embedded display fonts so canvas text uses them right away.
+  try {
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load("700 20px Fredoka");
+      document.fonts.load("700 20px Vazirmatn", "\u0627");
+    }
+  } catch (e) {
+    /* ignore */
+  }
   initDeviceDetection();
   initDesignUI();
   initRaceUI();
