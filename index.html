@@ -791,6 +791,7 @@
       hintPlayMouse: "▶ Click",
       hintPlayTouch: "▶ Tap",
       hintPlayPad: "▶ A",
+      rotateHint: "Rotate to landscape for the best view",
       lostRetryTouch: "Tap to try again",
       lostRetryKey: "Press Space to try again",
       lostRetryPad: "Press A to try again",
@@ -1063,6 +1064,7 @@
       hintPlayMouse: "▶ کلیک",
       hintPlayTouch: "▶ لمس",
       hintPlayPad: "▶ A",
+      rotateHint: "برای بهترین نمایش، افقی بچرخان",
       lostRetryTouch: "برای تلاش دوباره لمس کن",
       lostRetryKey: "برای تلاش دوباره Space را بزن",
       lostRetryPad: "برای تلاش دوباره A را بزن",
@@ -1336,6 +1338,7 @@
       hintPlayMouse: "▶ Click",
       hintPlayTouch: "▶ Tap",
       hintPlayPad: "▶ A",
+      rotateHint: "Baraye behtarin did, landscape kon",
       lostRetryTouch: "Baraye dobare tap kon",
       lostRetryKey: "Baraye dobare Space bezan",
       lostRetryPad: "Baraye dobare A bezan",
@@ -7055,6 +7058,32 @@
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, cw, ch);
     }
+    // Portrait: the play field is letterboxed, so nudge toward landscape.
+    if (device.portrait && !designOpen) {
+      var rh = T("rotateHint");
+      if (rh) {
+        var rhFont = Math.round(15 * clamp(Math.min(cw, ch) / 520, 0.85, 1.6));
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font =
+          "bold " + rhFont + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
+        var rw = ctx.measureText(rh).width;
+        var pw = rw + 56;
+        var ph = 34;
+        var py = ch - 24 - ph / 2;
+        ctx.fillStyle = "rgba(43,35,64,0.78)";
+        roundRectPath(cw / 2 - pw / 2, py - ph / 2, pw, ph, ph / 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
+        ctx.lineWidth = 2.5;
+        roundRectPath(cw / 2 - pw / 2, py - ph / 2, pw, ph, ph / 2);
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText("\u21bb " + rh, cw / 2, py + 1);
+        ctx.restore();
+      }
+    }
     drawHUD();
     drawOverlay();
   }
@@ -12498,13 +12527,11 @@
       oldGY = GY;
     var landscape = cssW >= cssH;
     var aspect = cssW / cssH;
-    if (landscape) {
-      world.h = 720;
-      world.w = Math.round(clamp(720 * aspect, 960, 1440));
-    } else {
-      world.w = 720;
-      world.h = Math.round(clamp(720 / aspect, 1000, 1600));
-    }
+    // Keep the play field landscape in both orientations: a portrait screen
+    // letterboxes the same wide world instead of stretching it tall, so the
+    // road, timing and jump arcs never change or get cropped.
+    world.h = 720;
+    world.w = Math.round(clamp(720 * Math.max(aspect, 0.75), 960, 1440));
     GY = world.h - 120;
 
     if (GY !== oldGY) {
@@ -12578,7 +12605,7 @@
     }
   });
   function releasePointer() {
-    jumpHeld = false;
+    releaseJump();
   }
   canvas.addEventListener("pointerup", releasePointer);
   canvas.addEventListener("pointercancel", releasePointer);
