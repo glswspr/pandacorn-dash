@@ -85,25 +85,39 @@
     block: 0,
     spikes2: 0,
     spikes3: 0.05,
+    doubleBlock: 0.08,
     zigzag: 0.1,
     blockRow: 0.15,
     blockSpike: 0.2,
+    tripleBlock: 0.22,
     padJump: 0.25,
     floating: 0.26,
+    spikeRun: 0.3,
     spikeWave: 0.32,
     pitSingle: 0.35,
     sawSingle: 0.35,
     stairs: 0.38,
     tallSpikes: 0.4,
+    blockPit: 0.4,
+    spikePit: 0.42,
     plateau: 0.45,
     pitWide: 0.45,
+    pitSpike: 0.48,
     padPit: 0.5,
     sawPair: 0.5,
+    sawPit: 0.5,
     islands: 0.52,
     sawBlock: 0.55,
+    sawRun: 0.55,
+    blockSaw: 0.58,
     twinTower: 0.6,
+    doublePit: 0.6,
+    bounceGap: 0.62,
     sawTall: 0.65,
+    floatingSaw: 0.66,
     spikeBlock: 0.68,
+    spikeTower: 0.7,
+    gauntlet: 0.75,
   };
   var THEMES = [
     {
@@ -350,17 +364,23 @@
   var SECTION_NAMES = ["Opening", "Rising", "Peak", "Finale"];
   var TOTAL_LEVELS = 500;
 
-  function patternsUpTo(gate) {
-    var out = [];
+  function patternsFor(target) {
+    // A difficulty band keeps each section varied without skipping the ramp:
+    // patterns near the section's target difficulty, falling back to easier
+    // ones only when the band is too thin.
+    var lo = target - 0.32;
+    var hi = target + 0.14;
+    var band = [];
+    var easy = [];
+    var all = [];
     for (var pname in PATTERN_MIN_D) {
-      if (
-        Object.prototype.hasOwnProperty.call(PATTERN_MIN_D, pname) &&
-        PATTERN_MIN_D[pname] <= gate
-      ) {
-        out.push(pname);
-      }
+      if (!Object.prototype.hasOwnProperty.call(PATTERN_MIN_D, pname)) continue;
+      var md = PATTERN_MIN_D[pname];
+      all.push(pname);
+      if (md <= target) easy.push(pname);
+      if (md >= lo && md <= hi) band.push(pname);
     }
-    return out;
+    return band.length >= 3 ? band : easy.length >= 3 ? easy : all;
   }
 
   function buildLevels() {
@@ -376,13 +396,14 @@
       var gapStart = Math.round(lerp(1.45, 0.9, t) * 100) / 100;
       var gapEnd = Math.round(lerp(1.12, 0.74, t) * 100) / 100;
       var ats = [0, 0.24, 0.5, 0.74];
+      var base = [0.03, 0.14, 0.26, 0.38];
       var sections = [];
       for (var sn = 0; sn < SECTION_NAMES.length; sn++) {
-        var gate = Math.min(0.7, 0.1 + sn * 0.14 + t * 0.32);
+        var target = Math.min(0.78, base[sn] + t * 0.42);
         sections.push({
           at: ats[sn],
           name: SECTION_NAMES[sn],
-          patterns: patternsUpTo(gate),
+          patterns: patternsFor(target),
         });
       }
       out.push({
@@ -3691,6 +3712,7 @@
   var nextChunkDist = 0;
   var gapCount = 0;
   var lastPattern = "";
+  var recentPatterns = [];
   var bannerText = "";
   var bannerSub = "";
   var bannerTimer = 0;
@@ -4456,6 +4478,7 @@
     nextChunkDist = 320;
     gapCount = 0;
     lastPattern = "";
+    recentPatterns = [];
     bannerText = T("bannerLevel", {
       n: levelIdx + 1,
       name: levelNameOf(lv),
@@ -4807,23 +4830,41 @@
   }
 
   // --- Level patterns: each returns obstacles and pickups relative to a start x ---
+  // --- Level patterns: each returns obstacles and pickups relative to a start x.
+  // Geometry is parameterized by layoutRandom() so one pattern type produces
+  // many layouts: heights, counts and spacing all vary per spawn.
   function buildPatterns() {
     var bs = R.blockSize;
     var sh = R.spikeSize;
+    function R0() {
+      return layoutRandom();
+    }
+    function rint(a, b) {
+      return a + Math.floor(R0() * (b - a + 1));
+    }
+    function sp(dx, h) {
+      return { dx: dx, w: sh, h: h };
+    }
+    function bk(dx, above, h) {
+      return { dx: dx, above: above, h: h || bs };
+    }
+    function sw(dx, above, r) {
+      return { dx: dx, above: above, r: r };
+    }
+    function pu(dx, dy) {
+      return { dx: dx, dy: dy, kind: "sushi" };
+    }
     return [
       {
         name: "block",
         minD: 0,
         build: function () {
+          var h = R0() < 0.35 ? bs : bs * 2;
           return {
-            w: 130,
-            blocks: [{ dx: 40, above: 0, h: bs }],
+            w: 160,
+            blocks: [bk(40, 0, h)],
             spikes: [],
-            pickups: [
-              { dx: 52, dy: 126, kind: "sushi" },
-              { dx: 72, dy: 158, kind: "sushi" },
-              { dx: 92, dy: 126, kind: "sushi" },
-            ],
+            pickups: [pu(70, 120), pu(104, 164)],
           };
         },
       },
@@ -4834,15 +4875,8 @@
           return {
             w: 160,
             blocks: [],
-            spikes: [
-              { dx: 28, w: sh, h: sh - 2 },
-              { dx: 76, w: sh, h: sh - 2 },
-            ],
-            pickups: [
-              { dx: 50, dy: 122, kind: "sushi" },
-              { dx: 76, dy: 154, kind: "sushi" },
-              { dx: 102, dy: 122, kind: "sushi" },
-            ],
+            spikes: [sp(28, sh - 2), sp(76, sh - 2)],
+            pickups: [pu(52, 124), pu(76, 156), pu(102, 124)],
           };
         },
       },
@@ -4850,20 +4884,27 @@
         name: "spikes3",
         minD: 0.05,
         build: function () {
+          var h0 = rint(40, 52);
+          var h1 = rint(40, 52);
+          var h2 = rint(40, 52);
           return {
             w: 205,
             blocks: [],
-            spikes: [
-              { dx: 26, w: sh, h: sh - 4 },
-              { dx: 74, w: sh, h: sh - 2 },
-              { dx: 122, w: sh, h: sh - 4 },
-            ],
-            pickups: [
-              { dx: 50, dy: 126, kind: "sushi" },
-              { dx: 80, dy: 158, kind: "sushi" },
-              { dx: 110, dy: 158, kind: "sushi" },
-              { dx: 140, dy: 126, kind: "sushi" },
-            ],
+            spikes: [sp(26, h0), sp(74, h1), sp(122, h2)],
+            pickups: [pu(50, 126), pu(80, 158), pu(110, 158), pu(140, 126)],
+          };
+        },
+      },
+      {
+        name: "doubleBlock",
+        minD: 0.08,
+        build: function () {
+          var gap = rint(70, 96);
+          return {
+            w: 60 + gap + 70,
+            blocks: [bk(24, 0, bs), bk(24 + gap, 0, bs)],
+            spikes: [],
+            pickups: [pu(56, 108), pu(56 + gap, 108)],
           };
         },
       },
@@ -4871,19 +4912,16 @@
         name: "zigzag",
         minD: 0.1,
         build: function () {
+          var tall = R0() < 0.5;
           return {
             w: 235,
             blocks: [
-              { dx: 18, above: 0, h: bs },
-              { dx: 82, above: 0, h: bs * 2 },
-              { dx: 146, above: 0, h: bs },
+              bk(18, 0, bs),
+              bk(82, 0, tall ? bs * 2 : bs),
+              bk(146, 0, bs),
             ],
             spikes: [],
-            pickups: [
-              { dx: 50, dy: 112, kind: "sushi" },
-              { dx: 114, dy: 178, kind: "sushi" },
-              { dx: 178, dy: 112, kind: "sushi" },
-            ],
+            pickups: [pu(50, 112), pu(114, tall ? 178 : 112), pu(178, 112)],
           };
         },
       },
@@ -4891,17 +4929,12 @@
         name: "blockRow",
         minD: 0.15,
         build: function () {
+          var gap = rint(96, 128);
           return {
-            w: 220,
-            blocks: [
-              { dx: 28, above: 0, h: bs },
-              { dx: 92, above: 0, h: bs },
-            ],
+            w: 40 + gap + 60,
+            blocks: [bk(24, 0, bs), bk(24 + gap, 0, bs)],
             spikes: [],
-            pickups: [
-              { dx: 56, dy: 108, kind: "sushi" },
-              { dx: 112, dy: 108, kind: "sushi" },
-            ],
+            pickups: [pu(56, 108), pu(56 + gap, 108)],
           };
         },
       },
@@ -4911,12 +4944,42 @@
         build: function () {
           return {
             w: 190,
-            blocks: [{ dx: 22, above: 0, h: bs }],
-            spikes: [{ dx: 106, w: sh, h: sh - 2 }],
+            blocks: [bk(22, 0, bs)],
+            spikes: [sp(106, sh - 2)],
+            pickups: [pu(40, 130), pu(86, 160), pu(130, 126)],
+          };
+        },
+      },
+      {
+        name: "tripleBlock",
+        minD: 0.22,
+        build: function () {
+          return {
+            w: 240,
+            blocks: [bk(20, 0, bs), bk(84, 0, bs * 2), bk(148, 0, bs)],
+            spikes: [],
+            pickups: [pu(52, 108), pu(116, 176), pu(180, 108)],
+          };
+        },
+      },
+      {
+        name: "padJump",
+        minD: 0.25,
+        build: function () {
+          var n = rint(2, 3);
+          var spikes = [];
+          for (var i = 0; i < n; i++) spikes.push(sp(250 + i * 44, sh - 2));
+          return {
+            w: 380,
+            blocks: [],
+            spikes: spikes,
+            pads: [{ dx: 40, w: 76 }],
             pickups: [
-              { dx: 40, dy: 130, kind: "sushi" },
-              { dx: 86, dy: 160, kind: "sushi" },
-              { dx: 130, dy: 126, kind: "sushi" },
+              pu(140, 222),
+              pu(195, 298),
+              pu(250, 326),
+              pu(305, 300),
+              pu(355, 222),
             ],
           };
         },
@@ -4925,14 +4988,28 @@
         name: "floating",
         minD: 0.26,
         build: function () {
+          var above = rint(80, 104);
           return {
             w: 200,
-            blocks: [{ dx: 40, above: 88, h: bs }],
+            blocks: [bk(40, above, bs)],
             spikes: [],
-            pickups: [
-              { dx: 72, dy: 190, kind: "sushi" },
-              { dx: 126, dy: 186, kind: "sushi" },
-            ],
+            pickups: [pu(72, 190), pu(126, 186)],
+          };
+        },
+      },
+      {
+        name: "spikeRun",
+        minD: 0.3,
+        build: function () {
+          var n = rint(4, 5);
+          var spikes = [];
+          for (var i = 0; i < n; i++)
+            spikes.push(sp(24 + i * 44, rint(38, 52)));
+          return {
+            w: 24 + n * 44 + 30,
+            blocks: [],
+            spikes: spikes,
+            pickups: [pu(24 + n * 22, 150)],
           };
         },
       },
@@ -4940,22 +5017,43 @@
         name: "spikeWave",
         minD: 0.32,
         build: function () {
+          var n = rint(4, 6);
+          var spikes = [];
+          for (var i = 0; i < n; i++)
+            spikes.push(sp(24 + i * 44, rint(36, 50)));
           return {
-            w: 250,
+            w: 24 + n * 44 + 30,
             blocks: [],
-            spikes: [
-              { dx: 26, w: 42, h: 36 },
-              { dx: 68, w: 42, h: 46 },
-              { dx: 110, w: 42, h: 36 },
-              { dx: 152, w: 42, h: 46 },
-              { dx: 194, w: 42, h: 36 },
-            ],
-            pickups: [
-              { dx: 56, dy: 128, kind: "sushi" },
-              { dx: 110, dy: 160, kind: "sushi" },
-              { dx: 168, dy: 156, kind: "sushi" },
-              { dx: 214, dy: 126, kind: "sushi" },
-            ],
+            spikes: spikes,
+            pickups: [pu(24 + n * 22, 152)],
+          };
+        },
+      },
+      {
+        name: "pitSingle",
+        minD: 0.35,
+        build: function () {
+          var w = rint(110, 150);
+          return {
+            w: w + 70,
+            blocks: [],
+            spikes: [],
+            pits: [{ dx: 30, w: w }],
+            pickups: [pu(30 + w * 0.5, 120)],
+          };
+        },
+      },
+      {
+        name: "sawSingle",
+        minD: 0.35,
+        build: function () {
+          var above = rint(28, 40);
+          return {
+            w: 170,
+            blocks: [],
+            spikes: [],
+            saws: [sw(48, above, 34)],
+            pickups: [pu(56, 122), pu(82, 154), pu(108, 122)],
           };
         },
       },
@@ -4965,89 +5063,9 @@
         build: function () {
           return {
             w: 215,
-            blocks: [
-              { dx: 24, above: 0, h: bs },
-              { dx: 88, above: 0, h: bs },
-              { dx: 88, above: bs, h: bs },
-            ],
+            blocks: [bk(24, 0, bs), bk(88, 0, bs), bk(88, bs, bs)],
             spikes: [],
-            pickups: [
-              { dx: 56, dy: 108, kind: "sushi" },
-              { dx: 120, dy: 170, kind: "sushi" },
-            ],
-          };
-        },
-      },
-      {
-        name: "plateau",
-        minD: 0.45,
-        build: function () {
-          return {
-            w: 285,
-            blocks: [
-              { dx: 20, above: 0, h: bs },
-              { dx: 84, above: 0, h: bs },
-              { dx: 148, above: 0, h: bs },
-            ],
-            spikes: [],
-            pickups: [
-              { dx: 52, dy: 108, kind: "sushi" },
-              { dx: 116, dy: 108, kind: "sushi" },
-              { dx: 180, dy: 108, kind: "sushi" },
-            ],
-          };
-        },
-      },
-      {
-        name: "islands",
-        minD: 0.52,
-        build: function () {
-          return {
-            w: 240,
-            blocks: [
-              { dx: 20, above: 88, h: bs },
-              { dx: 118, above: 120, h: bs },
-            ],
-            spikes: [],
-            pickups: [
-              { dx: 52, dy: 190, kind: "sushi" },
-              { dx: 150, dy: 222, kind: "sushi" },
-              { dx: 206, dy: 74, kind: "sushi" },
-            ],
-          };
-        },
-      },
-      {
-        name: "twinTower",
-        minD: 0.6,
-        build: function () {
-          return {
-            w: 175,
-            blocks: [
-              { dx: 36, above: 0, h: bs },
-              { dx: 36, above: bs - 16, h: bs },
-            ],
-            spikes: [],
-            pickups: [
-              { dx: 68, dy: 172, kind: "sushi" },
-              { dx: 132, dy: 126, kind: "sushi" },
-            ],
-          };
-        },
-      },
-      {
-        name: "spikeBlock",
-        minD: 0.68,
-        build: function () {
-          return {
-            w: 190,
-            blocks: [{ dx: 100, above: 0, h: bs }],
-            spikes: [{ dx: 16, w: sh, h: sh - 4 }],
-            pickups: [
-              { dx: 42, dy: 126, kind: "sushi" },
-              { dx: 80, dy: 164, kind: "sushi" },
-              { dx: 132, dy: 128, kind: "sushi" },
-            ],
+            pickups: [pu(56, 108), pu(120, 170)],
           };
         },
       },
@@ -5055,79 +5073,58 @@
         name: "tallSpikes",
         minD: 0.4,
         build: function () {
+          var n = rint(2, 3);
+          var spikes = [];
+          for (var i = 0; i < n; i++)
+            spikes.push(sp(24 + i * 50, rint(64, 84)));
           return {
-            w: 200,
+            w: 24 + n * 50 + 30,
             blocks: [],
-            spikes: [
-              { dx: 24, w: sh, h: 68 },
-              { dx: 74, w: sh, h: 82 },
-              { dx: 124, w: sh, h: 64 },
-            ],
-            pickups: [
-              { dx: 48, dy: 132, kind: "sushi" },
-              { dx: 86, dy: 168, kind: "sushi" },
-              { dx: 118, dy: 160, kind: "sushi" },
-              { dx: 150, dy: 128, kind: "sushi" },
-            ],
+            spikes: spikes,
+            pickups: [pu(24 + n * 25, 150)],
           };
         },
       },
       {
-        name: "padJump",
-        minD: 0.25,
+        name: "blockPit",
+        minD: 0.4,
         build: function () {
+          var pw = rint(120, 160);
           return {
-            w: 420,
-            blocks: [],
-            spikes: [
-              { dx: 250, w: sh, h: sh - 2 },
-              { dx: 294, w: sh, h: sh - 2 },
-              { dx: 338, w: sh, h: sh - 2 },
-            ],
-            pads: [{ dx: 40, w: 76 }],
-            pickups: [
-              { dx: 140, dy: 222, kind: "sushi" },
-              { dx: 195, dy: 298, kind: "sushi" },
-              { dx: 250, dy: 326, kind: "sushi" },
-              { dx: 305, dy: 300, kind: "sushi" },
-              { dx: 355, dy: 222, kind: "sushi" },
-            ],
-          };
-        },
-      },
-      {
-        name: "padPit",
-        minD: 0.5,
-        build: function () {
-          return {
-            w: 430,
-            blocks: [],
+            w: 60 + 120 + pw + 40,
+            blocks: [bk(20, 0, bs)],
             spikes: [],
-            pads: [{ dx: 40, w: 76 }],
-            pits: [{ dx: 230, w: 150 }],
-            pickups: [
-              { dx: 140, dy: 222, kind: "sushi" },
-              { dx: 220, dy: 318, kind: "sushi" },
-              { dx: 300, dy: 312, kind: "sushi" },
-              { dx: 360, dy: 226, kind: "sushi" },
-            ],
+            pits: [{ dx: 180, w: pw }],
+            pickups: [pu(52, 108), pu(180 + pw * 0.5, 140)],
           };
         },
       },
       {
-        name: "pitSingle",
-        minD: 0.35,
+        name: "spikePit",
+        minD: 0.42,
         build: function () {
+          var pw = rint(120, 160);
           return {
-            w: 200,
+            w: 40 + 120 + pw + 40,
             blocks: [],
+            spikes: [sp(20, sh - 2)],
+            pits: [{ dx: 160, w: pw }],
+            pickups: [pu(44, 128), pu(160 + pw * 0.5, 140)],
+          };
+        },
+      },
+      {
+        name: "plateau",
+        minD: 0.45,
+        build: function () {
+          var n = rint(3, 4);
+          var blocks = [];
+          for (var i = 0; i < n; i++) blocks.push(bk(20 + i * 64, 0, bs));
+          return {
+            w: 20 + n * 64 + 40,
+            blocks: blocks,
             spikes: [],
-            pits: [{ dx: 30, w: 130 }],
-            pickups: [
-              { dx: 58, dy: 112, kind: "sushi" },
-              { dx: 96, dy: 152, kind: "sushi" },
-              { dx: 134, dy: 112, kind: "sushi" },
-            ],
+            pickups: [pu(20 + n * 32, 108)],
           };
         },
       },
@@ -5135,34 +5132,42 @@
         name: "pitWide",
         minD: 0.45,
         build: function () {
+          var pw = rint(150, 190);
           return {
-            w: 230,
+            w: pw + 70,
             blocks: [],
             spikes: [],
-            pits: [{ dx: 24, w: 150 }],
-            pickups: [
-              { dx: 46, dy: 124, kind: "sushi" },
-              { dx: 78, dy: 160, kind: "sushi" },
-              { dx: 110, dy: 160, kind: "sushi" },
-              { dx: 142, dy: 124, kind: "sushi" },
-            ],
+            pits: [{ dx: 24, w: pw }],
+            pickups: [pu(24 + pw * 0.5, 130)],
           };
         },
       },
       {
-        name: "sawSingle",
-        minD: 0.35,
+        name: "pitSpike",
+        minD: 0.48,
         build: function () {
+          var pw = rint(130, 170);
           return {
-            w: 160,
+            w: pw + 90,
+            blocks: [],
+            spikes: [sp(pw + 30, sh - 2)],
+            pits: [{ dx: 24, w: pw }],
+            pickups: [pu(24 + pw * 0.5, 136), pu(pw + 52, 120)],
+          };
+        },
+      },
+      {
+        name: "padPit",
+        minD: 0.5,
+        build: function () {
+          var pw = rint(150, 190);
+          return {
+            w: 120 + pw + 60,
             blocks: [],
             spikes: [],
-            saws: [{ dx: 48, above: 34, r: 34 }],
-            pickups: [
-              { dx: 56, dy: 122, kind: "sushi" },
-              { dx: 82, dy: 154, kind: "sushi" },
-              { dx: 108, dy: 122, kind: "sushi" },
-            ],
+            pads: [{ dx: 40, w: 76 }],
+            pits: [{ dx: 190, w: pw }],
+            pickups: [pu(140, 222), pu(190 + pw * 0.5, 300)],
           };
         },
       },
@@ -5170,20 +5175,43 @@
         name: "sawPair",
         minD: 0.5,
         build: function () {
+          var a0 = rint(28, 36);
+          var a1 = rint(28, 36);
           return {
-            w: 220,
+            w: 240,
             blocks: [],
             spikes: [],
-            saws: [
-              { dx: 28, above: 32, r: 32 },
-              { dx: 116, above: 32, r: 32 },
-            ],
-            pickups: [
-              { dx: 24, dy: 124, kind: "sushi" },
-              { dx: 70, dy: 166, kind: "sushi" },
-              { dx: 120, dy: 166, kind: "sushi" },
-              { dx: 160, dy: 124, kind: "sushi" },
-            ],
+            saws: [sw(28, a0, 32), sw(116, a1, 32)],
+            pickups: [pu(24, 124), pu(70, 166), pu(120, 166), pu(160, 124)],
+          };
+        },
+      },
+      {
+        name: "sawPit",
+        minD: 0.5,
+        build: function () {
+          var pw = rint(130, 170);
+          return {
+            w: 90 + pw + 60,
+            blocks: [],
+            spikes: [],
+            saws: [sw(30, 32, 32)],
+            pits: [{ dx: 150, w: pw }],
+            pickups: [pu(56, 150), pu(150 + pw * 0.5, 150)],
+          };
+        },
+      },
+      {
+        name: "islands",
+        minD: 0.52,
+        build: function () {
+          var a0 = rint(80, 96);
+          var a1 = rint(112, 128);
+          return {
+            w: 250,
+            blocks: [bk(20, a0, bs), bk(118, a1, bs)],
+            spikes: [],
+            pickups: [pu(52, a0 + 100), pu(150, a1 + 100)],
           };
         },
       },
@@ -5193,14 +5221,86 @@
         build: function () {
           return {
             w: 240,
-            blocks: [{ dx: 126, above: 0, h: bs }],
+            blocks: [bk(126, 0, bs)],
             spikes: [],
-            saws: [{ dx: 24, above: 34, r: 34 }],
-            pickups: [
-              { dx: 40, dy: 140, kind: "sushi" },
-              { dx: 95, dy: 176, kind: "sushi" },
-              { dx: 158, dy: 108, kind: "sushi" },
+            saws: [sw(24, 34, 34)],
+            pickups: [pu(40, 140), pu(95, 176), pu(158, 108)],
+          };
+        },
+      },
+      {
+        name: "sawRun",
+        minD: 0.55,
+        build: function () {
+          var n = rint(2, 3);
+          var saws = [];
+          for (var i = 0; i < n; i++)
+            saws.push(sw(20 + i * 66, rint(28, 40), 30));
+          return {
+            w: 20 + n * 66 + 40,
+            blocks: [],
+            spikes: [],
+            saws: saws,
+            pickups: [pu(20 + n * 33, 150)],
+          };
+        },
+      },
+      {
+        name: "blockSaw",
+        minD: 0.58,
+        build: function () {
+          return {
+            w: 250,
+            blocks: [bk(20, 0, bs * 2)],
+            spikes: [],
+            saws: [sw(150, 32, 32)],
+            pickups: [pu(56, 176), pu(180, 150)],
+          };
+        },
+      },
+      {
+        name: "twinTower",
+        minD: 0.6,
+        build: function () {
+          var top = R0() < 0.5;
+          return {
+            w: 175,
+            blocks: [bk(36, 0, bs), bk(36, bs - 16, top ? bs : bs * 0.75)],
+            spikes: [],
+            pickups: [pu(68, 172), pu(132, 126)],
+          };
+        },
+      },
+      {
+        name: "doublePit",
+        minD: 0.6,
+        build: function () {
+          var w0 = rint(110, 140);
+          var w1 = rint(110, 140);
+          return {
+            w: 30 + w0 + 90 + w1 + 40,
+            blocks: [],
+            spikes: [],
+            pits: [
+              { dx: 30, w: w0 },
+              { dx: 30 + w0 + 90, w: w1 },
             ],
+            pickups: [pu(30 + w0 * 0.5, 130), pu(30 + w0 + 90 + w1 * 0.5, 130)],
+          };
+        },
+      },
+      {
+        name: "bounceGap",
+        minD: 0.62,
+        build: function () {
+          var pw = rint(190, 240);
+          return {
+            w: 120 + pw + 60,
+            blocks: [],
+            spikes: [],
+            pads: [{ dx: 40, w: 76 }],
+            pits: [{ dx: 170, w: pw }],
+            pickups: [pu(130, 210), pu(170 + pw * 0.5, 320)],
           };
         },
       },
@@ -5208,25 +5308,92 @@
         name: "sawTall",
         minD: 0.65,
         build: function () {
+          var above = rint(40, 52);
           return {
-            w: 170,
+            w: 180,
             blocks: [],
             spikes: [],
-            saws: [{ dx: 40, above: 48, r: 48 }],
-            pickups: [
-              { dx: 58, dy: 142, kind: "sushi" },
-              { dx: 88, dy: 184, kind: "sushi" },
-              { dx: 118, dy: 142, kind: "sushi" },
-            ],
+            saws: [sw(40, above, 48)],
+            pickups: [pu(58, 142), pu(88, 184), pu(118, 142)],
+          };
+        },
+      },
+      {
+        name: "floatingSaw",
+        minD: 0.66,
+        build: function () {
+          return {
+            w: 240,
+            blocks: [bk(120, 92, bs)],
+            spikes: [],
+            saws: [sw(30, 26, 30)],
+            pickups: [pu(60, 150), pu(160, 190)],
+          };
+        },
+      },
+      {
+        name: "spikeBlock",
+        minD: 0.68,
+        build: function () {
+          return {
+            w: 200,
+            blocks: [bk(100, 0, bs)],
+            spikes: [sp(16, sh - 4)],
+            pickups: [pu(42, 126), pu(80, 164), pu(132, 128)],
+          };
+        },
+      },
+      {
+        name: "spikeTower",
+        minD: 0.7,
+        build: function () {
+          return {
+            w: 240,
+            blocks: [bk(150, 0, bs * 2)],
+            spikes: [sp(20, 66), sp(70, 78)],
+            pickups: [pu(44, 150), pu(90, 166), pu(186, 176)],
+          };
+        },
+      },
+      {
+        name: "gauntlet",
+        minD: 0.75,
+        build: function () {
+          return {
+            w: 330,
+            blocks: [bk(16, 0, bs)],
+            spikes: [sp(120, sh - 2)],
+            saws: [sw(230, 34, 34)],
+            pickups: [pu(48, 120), pu(150, 140), pu(260, 150)],
           };
         },
       },
     ];
   }
+
   var PATTERNS = buildPatterns();
   var PATTERN_MAP = {};
   for (var pi = 0; pi < PATTERNS.length; pi++)
     PATTERN_MAP[PATTERNS[pi].name] = PATTERNS[pi];
+  // Guard: pattern names and difficulty must match the level generator's table.
+  var minDNames = 0;
+  for (var pk1 in PATTERN_MIN_D) {
+    if (Object.prototype.hasOwnProperty.call(PATTERN_MIN_D, pk1)) {
+      minDNames++;
+      if (!PATTERN_MAP[pk1]) throw new Error("pattern not built: " + pk1);
+    }
+  }
+  for (var pi2 = 0; pi2 < PATTERNS.length; pi2++) {
+    var pspec = PATTERNS[pi2];
+    if (!(pspec.name in PATTERN_MIN_D))
+      throw new Error("pattern missing from PATTERN_MIN_D: " + pspec.name);
+    if (PATTERN_MIN_D[pspec.name] !== pspec.minD)
+      throw new Error("minD drift for " + pspec.name);
+  }
+  if (minDNames !== PATTERNS.length)
+    throw new Error(
+      "pattern count drift: " + minDNames + " vs " + PATTERNS.length,
+    );
 
   function spawnProp(x) {
     var kinds = currentLevel().propKinds;
@@ -5247,15 +5414,26 @@
     var secInfo = sectionFor(lv, d);
     var pool = secInfo.section.patterns;
     var options = [];
+    // A short "no repeat" bag keeps the last few patterns out of the draw so a
+    // run never settles into a loop of the same two hazards.
     for (var ai = 0; ai < pool.length; ai++) {
       var p = PATTERN_MAP[pool[ai]];
-      if (p && p.name !== lastPattern) options.push(p);
+      if (p && recentPatterns.indexOf(p.name) < 0) options.push(p);
     }
     if (!options.length) {
       for (var bi = 0; bi < pool.length; bi++) {
         var bp = PATTERN_MAP[pool[bi]];
-        if (bp) {
+        if (bp && recentPatterns.indexOf(bp.name) < 0) {
           options.push(bp);
+          break;
+        }
+      }
+    }
+    if (!options.length) {
+      for (var ci = 0; ci < pool.length; ci++) {
+        var cp = PATTERN_MAP[pool[ci]];
+        if (cp) {
+          options.push(cp);
           break;
         }
       }
@@ -5278,6 +5456,8 @@
       }
     }
     lastPattern = pat.name;
+    recentPatterns.push(pat.name);
+    while (recentPatterns.length > 6) recentPatterns.shift();
     var layout = pat.build();
     // Fixed lead from the hero keeps obstacle timing identical on every screen.
     var spawnX = 1360;
