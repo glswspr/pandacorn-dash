@@ -11625,9 +11625,17 @@
     raceNet.connecting = new Promise(function (resolve) {
       var proto = window.location.protocol === "https:" ? "wss://" : "ws://";
       var host = window.location.host || "127.0.0.1:8777";
+      // When hosted under /pandacorn/ (studio.b3z.tech) the race socket goes
+      // through the same-host Pages Function proxy at /pandacorn/ws.
+      var wsPath = "/ws";
+      if (
+        typeof window.location.pathname === "string" &&
+        window.location.pathname.indexOf("/pandacorn/") === 0
+      )
+        wsPath = "/pandacorn/ws";
       var ws;
       try {
-        ws = new WebSocket(proto + host + "/ws");
+        ws = new WebSocket(proto + host + wsPath);
       } catch (e) {
         raceNet.connecting = null;
         raceNet.error = T("raceOffline");
@@ -12712,6 +12720,12 @@
         ".pd-dashbtn:disabled{opacity:1;color:rgba(43,35,64,.35);box-shadow:none}",
         ".pd-dashbtn.is-hint{animation:pdDashHint .7s ease-in-out infinite alternate}",
         "@keyframes pdDashHint{from{box-shadow:0 3px 0 #2b2340}to{box-shadow:0 3px 0 #2b2340,0 0 0 7px rgba(56,198,244,.5);transform:scale(1.14)}}",
+        ".pd-bigdash{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:47;display:none;width:124px;height:124px;border-radius:50%;border:6px solid #2b2340;background:radial-gradient(circle at 34% 28%,#ffffff 0%,#c9f1ff 42%,#7ad9f7 100%);color:#2b2340;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:manipulation;box-shadow:0 8px 0 #2b2340,0 0 0 10px rgba(159,232,255,.5);animation:pdBigDash .62s ease-in-out infinite alternate}",
+        ".pd-bigdash svg{width:62%;height:62%;display:block;pointer-events:none}",
+        ".pd-bigdash:active{box-shadow:0 4px 0 #2b2340,0 0 0 10px rgba(159,232,255,.5)}",
+        "@keyframes pdBigDash{from{box-shadow:0 8px 0 #2b2340,0 0 0 6px rgba(159,232,255,.45);transform:translateY(-50%) scale(1)}to{box-shadow:0 8px 0 #2b2340,0 0 0 18px rgba(159,232,255,.3),0 0 0 32px rgba(159,232,255,.12);transform:translateY(-50%) scale(1.07)}}",
+        ".dev-phone .pd-bigdash{right:12px;width:104px;height:104px;border-width:5px}",
+        "@media (prefers-reduced-motion:reduce){.pd-bigdash{animation:none}}",
         ".dev-phone .pd-fab{right:12px;bottom:12px;font-size:15px;padding:10px 15px}",
         ".dev-phone .pd-racebtn{right:12px;bottom:62px;font-size:15px;padding:10px 15px}",
         ".dev-phone .pd-lang{right:10px;top:10px;padding:4px;gap:4px}",
@@ -12758,6 +12772,19 @@
       root.appendChild(musicBtn);
       root.appendChild(homeBtn);
       document.body.appendChild(root);
+      // Big obvious dash button shown on the right during the tutorial's
+      // dash beat (works by tap or click for any input type).
+      var bigDash = document.createElement("button");
+      bigDash.type = "button";
+      bigDash.className = "pd-bigdash";
+      bigDash.setAttribute("aria-label", T("dashAria"));
+      bigDash.innerHTML =
+        '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M27.5 3.5 L10.5 27.5 H21.5 L18.5 44.5 L38.5 19.5 H26.5 Z" fill="#2b2340" stroke="#2b2340" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+      bigDash.addEventListener("click", function () {
+        tryDash();
+        syncTouchControls();
+      });
+      document.body.appendChild(bigDash);
       pauseBtn.addEventListener("click", function () {
         if (phase === "playing" && !raceActive) paused = !paused;
         syncTouchControls();
@@ -12780,6 +12807,7 @@
         music: musicBtn,
         dash: dashBtn,
         home: homeBtn,
+        bigDash: bigDash,
       };
       syncTouchControls();
     } catch (e) {
@@ -12819,6 +12847,19 @@
       if (deviceUI.dash.classList.contains("is-hint") !== dashHint)
         deviceUI.dash.classList.toggle("is-hint", dashHint);
     }
+    // Tutorial dash beat: a big obvious dash button on the right, for every
+    // input type (tap it, click it, or use the usual dash key).
+    var bigShow =
+      tutorialActive &&
+      phase === "playing" &&
+      !paused &&
+      tutorialStep === 3 &&
+      finishFxTimer <= 0 &&
+      !designOpen &&
+      !racePanelOpen;
+    var bigDisp = bigShow ? "flex" : "none";
+    if (deviceUI.bigDash.style.display !== bigDisp)
+      deviceUI.bigDash.style.display = bigDisp;
     deviceUI.pause.setAttribute("aria-label", T("pauseAria"));
     deviceUI.music.setAttribute("aria-label", T("musicAria"));
     deviceUI.dash.setAttribute("aria-label", T("dashAria"));
