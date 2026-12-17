@@ -3591,7 +3591,7 @@
     }
     if (phase === "playing" && !paused && !raceActive) {
       if (a) jumpHeld = true;
-      else if (gamepadPrev.a) jumpHeld = false;
+      else if (gamepadPrev.a) releaseJump();
     }
     if (start && !gamepadPrev.start) gamepadPause();
     if (a && !gamepadPrev.a) gamepadAction();
@@ -3678,6 +3678,16 @@
   var DASH_DUR = 0.26;
   var DASH_MULT = 3.1;
   var DASH_RECHARGE = 3.5;
+  // Jump feel: snappier fall, a beat of hang at the apex, short hops on tap.
+  var JUMP_GRAV_UP = 1.0; // gravity multiplier while rising (snappy, no float)
+  var JUMP_GRAV_DOWN = 1.55; // gravity multiplier while falling (fast landing)
+  var JUMP_APEX_GRAV = 0.5; // gravity multiplier inside the apex band
+  var JUMP_APEX_BAND = 90; // |vy| below this counts as "at the peak"
+  var JUMP_CUT = 0.6; // upward velocity kept when the button is released early
+  var JUMP_COYOTE = 0.1; // seconds a jump still works after leaving a ledge
+  var JUMP_BUFFER_TIME = 0.1; // seconds a jump press stays armed before landing
+  var jumpBuffer = 0; // seconds left on a buffered jump
+  var lastFallVy = 0; // fall speed at the last landing, for juice scaling
   var raceActive = false; // true during an online race run
   var raceTrack = 0; // race distance in world pixels
   var raceSeed = 0; // shared deterministic course seed
@@ -3911,7 +3921,9 @@
   }
   var sfx = {
     jump: function () {
-      tone(520, 0.12, "square", 0.045, 860);
+      // Snappy upward whoosh: a fast low-to-high sweep.
+      tone(380, 0.09, "triangle", 0.055, 1080);
+      tone(520, 0.06, "sine", 0.03, 1420, 0.02);
     },
     djump: function () {
       tone(740, 0.14, "triangle", 0.06, 1280);
@@ -3959,6 +3971,13 @@
     },
     dashReady: function () {
       tone(1200, 0.06, "sine", 0.03, 1400);
+    },
+    landSoft: function () {
+      tone(180, 0.07, "sine", 0.05, 90);
+    },
+    landHard: function () {
+      tone(140, 0.1, "sine", 0.08, 70);
+      tone(320, 0.05, "triangle", 0.05, 0, 0.02);
     },
   };
 
@@ -4214,6 +4233,14 @@
     jumpHeld = true;
     tryJump();
   }
+  function releaseJump() {
+    jumpHeld = false;
+    // Variable jump height: releasing early cuts the upward velocity so a
+    // tap is a short hop and a full hold is a full leap.
+    if (!hero.grounded && hero.vy < 0 && dashTimer <= 0) {
+      hero.vy *= JUMP_CUT;
+    }
+  }
   function tryJump() {
     if (phase !== "playing" || paused) return;
     if (hero.grounded || hero.coyote > 0) {
@@ -4222,6 +4249,7 @@
       hero.support = null;
       hero.jumpsUsed = 1;
       hero.coyote = 0;
+      jumpBuffer = 0;
       hero.rot = 0;
       hero.flip = 0;
       hero.sx = 0.84;
@@ -4278,6 +4306,10 @@
       flashCol = css(PAL.accent);
       flash = Math.max(flash, 0.05);
       sfx.djump();
+    } else {
+      // No jumps left and still airborne: arm a buffered jump so a press just
+      // before landing fires the instant the hero touches down.
+      jumpBuffer = JUMP_BUFFER_TIME;
     }
   }
 
@@ -4320,6 +4352,25 @@
     // A soft chime when a dash refills.
     addRing(hero.x, hero.y, "#9fe8ff", 4, 40, 0.24, 3);
     if (sfx.dashReady) sfx.dashReady();
+  }
+
+  function landFeel(fallVy) {
+    // Landing feel scales with how hard the hero hit the ground: squash,
+    // a camera dip, dust and a thud all grow with fall speed.
+    lastFallVy = fallVy;
+    var impact = clamp(fallVy / 1400, 0.15, 1);
+    hero.sx = 1 + 0.3 * impact;
+    hero.sy = 1 - 0.26 * impact;
+    zoomPulse = Math.max(zoomPulse, 0.004 + impact * 0.007);
+    cameraRoll = Math.max(cameraRoll, 0.003 + impact * 0.007);
+    hudShake = Math.max(hudShake, impact * 0.14);
+    if (impact > 0.55) sfx.landHard();
+    else sfx.landSoft();
+    // A buffered jump fires the instant the hero touches down.
+    if (jumpBuffer > 0) {
+      jumpBuffer = 0;
+      tryJump();
+    }
   }
 
   document.addEventListener("keydown", function (e) {
@@ -4509,7 +4560,7 @@
       lower === "w" ||
       lower === "enter"
     ) {
-      jumpHeld = false;
+      releaseJump();
     }
   });
 
@@ -4544,6 +4595,8 @@
     dashTimer = 0;
     dashCharges = dashMax;
     dashRecharge = 0;
+    jumpBuffer = 0;
+    lastFallVy = 0;
     shake = 0;
     flash = 0;
     flashCol = "#ffd66b";
@@ -4656,6 +4709,7 @@
     designOpen = false;
     if (designUI) designUI.root.hidden = true;
     dashTimer = 0;
+    jumpBuffer = 0;
     phase = "title";
     paused = false;
     jumpHeld = false;
@@ -6114,6 +6168,7 @@
     if (invuln > 0) invuln -= dt;
     if (shake > 0) shake -= dt;
     if (shield > 0) shield = Math.max(0, shield - dt);
+    if (jumpBuffer > 0) jumpBuffer -= dt;
 
     // Rainbow trail behind Pandacorn, thicker and brighter with juice.
     hero.trailTick -= dt;
@@ -6204,7 +6259,7 @@
         if (hero.x < sb.x - 10 || hero.x > sb.x + sb.w + 10) {
           hero.grounded = false;
           hero.support = null;
-          hero.coyote = 0.09;
+          hero.coyote = JUMP_COYOTE;
         } else {
           hero.y = sb.y - R.heroHalfHeight;
         }
@@ -6242,7 +6297,11 @@
         // Dash: glide flat and level so it clears pits, ignoring gravity.
         hero.vy = 0;
       } else {
-        hero.vy += R.gravity * dt;
+        // Asymmetric gravity: lighter rise, a beat of hang at the peak,
+        // then a snappy fall.
+        var gmul = hero.vy < 0 ? JUMP_GRAV_UP : JUMP_GRAV_DOWN;
+        if (Math.abs(hero.vy) < JUMP_APEX_BAND) gmul = JUMP_APEX_GRAV;
+        hero.vy += R.gravity * gmul * dt;
         if (hero.vy > 1500) hero.vy = 1500;
       }
       // Unicorn Glide perk: holding jump while falling slows the fall.
@@ -6291,6 +6350,7 @@
             hero.x + R.heroHalfWidth > blk.x + 2 &&
             hero.x - R.heroHalfWidth < blk.x + blk.w - 2
           ) {
+            var fallVy = hero.vy;
             hero.y = blk.y - R.heroHalfHeight;
             hero.vy = 0;
             hero.grounded = true;
@@ -6298,8 +6358,6 @@
             hero.jumpsUsed = 0;
             hero.rot = 0;
             hero.flip = 0;
-            hero.sx = 1.24;
-            hero.sy = 0.78;
             puff(
               hero.x,
               hero.y + R.heroHalfHeight,
@@ -6316,13 +6374,13 @@
               6,
             );
             burstStars(hero.x, hero.y + 10, Math.round(4 + jf * 1.2));
-            zoomPulse = Math.max(zoomPulse, 0.006 + jf * 0.002);
-            cameraRoll = 0.006;
+            landFeel(fallVy);
             landed = true;
             break;
           }
         }
         if (!landed && feet >= GY && !overPit(hero.x)) {
+          var gFallVy = hero.vy;
           hero.y = GY - R.heroHalfHeight;
           hero.vy = 0;
           hero.grounded = true;
@@ -6330,8 +6388,6 @@
           hero.jumpsUsed = 0;
           hero.rot = 0;
           hero.flip = 0;
-          hero.sx = 1.24;
-          hero.sy = 0.78;
           puff(
             hero.x,
             hero.y + R.heroHalfHeight,
@@ -6341,8 +6397,7 @@
           addRing(hero.x, GY - 2, css(PAL.accent), 12, 90 + jf * 14, 0.36, 6);
           addRing(hero.x, GY - 2, "#ffffff", 4, 58 + jf * 8, 0.26, 3);
           burstStars(hero.x, GY - 8, Math.round(5 + jf * 1.4));
-          zoomPulse = Math.max(zoomPulse, 0.006 + jf * 0.002);
-          cameraRoll = 0.006;
+          landFeel(gFallVy);
           // Bigger landing stars with more juice.
           if (jf > 0.5) {
             addParticles(
