@@ -4320,6 +4320,7 @@
     playing: false,
     nextTime: 0,
     step: 0,
+    scene: null,
     noise: null,
   };
   var MUSIC_VOLUME = 0.6;
@@ -4426,8 +4427,10 @@
     },
   };
 
-  /* 5b. MUSIC — a bouncy 8-bar chiptune loop, tempo rises with the run.
-   * The melody sits in C major over C - Am - F - G. */
+  /* 5b. MUSIC — two tracks. Gameplay runs a bouncy 8-bar chiptune in C over
+   * C - Am - F - G, and its tempo rises with the run. Menus run a separate
+   * slow loop in F, so the title, the design panel and the race lobby never
+   * sound like the middle of a run. */
   function setMusicGain(v) {
     if (!audio || !music.master) return;
     try {
@@ -4582,6 +4585,109 @@
     [77, 81, 84, 86, 84, 81, 79, 81],
     [74, 79, 83, 86, 88, 86, 83, 79],
   ];
+
+  /* The menu track: 84 BPM in F, half-note bass, a warm pad and rests in the
+   * melody. It shares the scheduler with gameplay but none of the material. */
+  var MENU_TEMPO = 84;
+  var MENU_ROOTS = [41, 45, 46, 48, 50, 46, 41, 48];
+  var MENU_CHORDS = [
+    [65, 69, 72, 76], // Fmaj7
+    [57, 60, 64, 67], // Am7
+    [58, 62, 65, 69], // Bbmaj7
+    [60, 64, 67, 74], // Cadd9
+    [62, 65, 69, 72], // Dm7
+    [58, 62, 65, 69], // Bbmaj7
+    [65, 69, 72, 76], // Fmaj7
+    [60, 64, 67, 74], // Cadd9
+  ];
+  var MENU_MELODY = [
+    [null, 76, null, 81, null, 79, null, null],
+    [null, 84, null, 81, null, 76, null, null],
+    [null, 77, null, 81, null, 84, null, 79],
+    [null, 76, null, 79, null, 74, null, null],
+    [null, 74, null, 77, null, 81, null, null],
+    [null, 77, null, 81, null, 84, null, 86],
+    [null, 84, null, 81, null, 79, null, 76],
+    [null, 74, null, 79, null, 84, null, null],
+  ];
+  function musicPadNote(freq, t, dur, vol) {
+    try {
+      var osc = audio.createOscillator();
+      var osc2 = audio.createOscillator();
+      var filter = audio.createBiquadFilter();
+      var gain = audio.createGain();
+      osc.type = "triangle";
+      osc2.type = "sine";
+      osc.frequency.setValueAtTime(freq, t);
+      osc2.frequency.setValueAtTime(freq, t);
+      osc2.detune.setValueAtTime(9, t);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1400, t);
+      filter.Q.value = 0.6;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.35);
+      gain.gain.setValueAtTime(vol, t + dur * 0.72);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(music.master);
+      osc.start(t);
+      osc2.start(t);
+      osc.stop(t + dur + 0.05);
+      osc2.stop(t + dur + 0.05);
+    } catch (e) {
+      /* never throw */
+    }
+  }
+  function scheduleMenuStep(step, t, stepDur) {
+    var bar = Math.floor(step / 16) % 8;
+    var s = step % 16;
+    var chord = MENU_CHORDS[bar];
+    var barDur = stepDur * 16;
+    var ci;
+    // Pad: the whole chord, swelling under the bar.
+    if (s === 0) {
+      for (ci = 0; ci < chord.length; ci++)
+        musicPadNote(mtof(chord[ci]), t, barDur * 0.98, 0.014);
+    }
+    // Bass: one long root per bar, a fifth lifting late in the bar.
+    if (s === 0)
+      musicNote(mtof(MENU_ROOTS[bar]), t, stepDur * 11, "triangle", 0.075, 0);
+    if (s === 12)
+      musicNote(mtof(MENU_ROOTS[bar] + 7), t, stepDur * 3, "triangle", 0.05, 0);
+    // Soft arpeggio, wider than the pad.
+    if (s % 4 === 2)
+      musicNote(
+        mtof(chord[(s / 2) % chord.length]),
+        t,
+        0.32,
+        "sine",
+        0.018,
+        -0.22,
+      );
+    // Melody: sparse, with real rests, and a bell an octave above.
+    if (s % 2 === 0) {
+      var lm = MENU_MELODY[bar][s / 2];
+      if (lm) {
+        var useLead =
+          cust.musicLead && cust.musicLead !== "auto" ? cust.musicLead : "sine";
+        if (useLead === "sax") {
+          musicSaxNote(mtof(lm), t, 0.42, 0.026, 0.16);
+        } else {
+          var leadVol = 0.05;
+          if (useLead === "square") leadVol = 0.032;
+          else if (useLead === "triangle") leadVol = 0.045;
+          musicNote(mtof(lm), t, 0.5, useLead, leadVol, 0.16);
+        }
+        musicNote(mtof(lm + 12), t + 0.02, 0.6, "sine", 0.011, -0.1);
+      }
+    }
+    // One soft kick per bar, a shaker on the offbeat, a woodblock tick.
+    if (s === 0) musicKick(t, 0.07);
+    if (s % 4 === 2) musicNoise(t, 0.05, 0.014, "bandpass", 5200, 0.8);
+    if (s === 6) musicNoise(t, 0.03, 0.024, "bandpass", 2400, 3);
+  }
   function scheduleMusicStep(step, t) {
     var cfg = currentLevel().music;
     var tr = cfg.trans;
@@ -4628,6 +4734,9 @@
     }
     if (li >= 4 && s === 14) musicKick(t, 0.07);
   }
+  function musicScene() {
+    return phase === "playing" ? "game" : "menu";
+  }
   function musicTick() {
     if (!audio || !music.master) return;
     var now = audio.currentTime;
@@ -4648,13 +4757,27 @@
       return;
     }
     if (music.nextTime < now) music.nextTime = now + 0.05;
-    var mcfg = currentLevel().music;
-    var tempo =
-      lerp(mcfg.tempoStart, mcfg.tempoEnd, currentProgress()) *
-      clamp(num(cust.musicTempo, 1), 0.7, 1.4);
+    var scene = musicScene();
+    if (scene !== music.scene) {
+      // A track change restarts its loop so the first bar lands cleanly.
+      music.scene = scene;
+      music.step = 0;
+      music.nextTime = now + 0.06;
+    }
+    var tempoScale = clamp(num(cust.musicTempo, 1), 0.7, 1.4);
+    var tempo;
+    if (scene === "menu") {
+      tempo = MENU_TEMPO * tempoScale;
+    } else {
+      var mcfg = currentLevel().music;
+      tempo =
+        lerp(mcfg.tempoStart, mcfg.tempoEnd, currentProgress()) * tempoScale;
+    }
     var stepDur = 60 / tempo / 4;
     while (music.nextTime < now + 0.14) {
-      scheduleMusicStep(music.step, music.nextTime);
+      if (scene === "menu")
+        scheduleMenuStep(music.step, music.nextTime, stepDur);
+      else scheduleMusicStep(music.step, music.nextTime);
       music.nextTime += stepDur;
       music.step = (music.step + 1) % 128;
     }
@@ -4664,6 +4787,7 @@
     if (!audio) return;
     music.playing = true;
     music.step = 0;
+    music.scene = null;
     music.nextTime = audio.currentTime + 0.09;
     if (!music.timer) music.timer = setInterval(musicTick, 30);
   }
@@ -12981,7 +13105,7 @@
     }
     if (deviceUI) syncTouchControls();
     // Menu music: once audio exists (after the first tap or key), the title
-    // screen plays the selected level's theme.
+    // screen and the race lobby play the menu track.
     if (
       phase === "title" &&
       audio &&
