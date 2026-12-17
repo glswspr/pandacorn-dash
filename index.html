@@ -83,56 +83,42 @@
     return a + (b - a) * t;
   };
 
-  /* Five long levels, one theme each. Each level is split into named sections
-   * with their own obstacle pools, mechanics, speed ramp, and hidden stars. */
-  var LEVELS = [
+  /* 500 levels, generated from six theme templates. Each level uses one of
+   * the six themes with a difficulty that ramps smoothly from level 1 to 500.
+   * A section's obstacle pool is gated by a difficulty threshold, so early
+   * levels only draw easy patterns and later levels unlock saws, pits and
+   * towers. Levels are deterministic: every player sees the same courses. */
+  var PATTERN_MIN_D = {
+    block: 0,
+    spikes2: 0,
+    spikes3: 0.05,
+    zigzag: 0.1,
+    blockRow: 0.15,
+    blockSpike: 0.2,
+    padJump: 0.25,
+    floating: 0.26,
+    spikeWave: 0.32,
+    pitSingle: 0.35,
+    sawSingle: 0.35,
+    stairs: 0.38,
+    tallSpikes: 0.4,
+    plateau: 0.45,
+    pitWide: 0.45,
+    padPit: 0.5,
+    sawPair: 0.5,
+    islands: 0.52,
+    sawBlock: 0.55,
+    twinTower: 0.6,
+    sawTall: 0.65,
+    spikeBlock: 0.68,
+  };
+  var THEMES = [
     {
       name: "Pineapple Party",
       theme: "pineapple",
-      duration: 62,
-      speedStart: 330,
-      speedEnd: 480,
-      gapStart: 1.42,
-      gapEnd: 1.12,
       pickup: "slice",
       pickupSize: 52,
       propKinds: ["flower", "lollipop", "pinwheel"],
-      sections: [
-        {
-          at: 0,
-          name: "Beach Warm-Up",
-          patterns: ["block", "spikes2", "blockRow"],
-        },
-        {
-          at: 0.24,
-          name: "Bounce Bay",
-          patterns: ["padJump", "spikes3", "blockSpike", "padJump"],
-        },
-        {
-          at: 0.5,
-          name: "Palm Grove",
-          patterns: [
-            "zigzag",
-            "floating",
-            "blockRow",
-            "spikeWave",
-            "blockSpike",
-          ],
-        },
-        {
-          at: 0.76,
-          name: "Pineapple Peak",
-          patterns: [
-            "padPit",
-            "padJump",
-            "spikeWave",
-            "stairs",
-            "blockSpike",
-            "spikes3",
-          ],
-        },
-      ],
-      starAt: [0.26, 0.53, 0.8],
       music: {
         trans: 0,
         tempoStart: 108,
@@ -170,50 +156,9 @@
     {
       name: "Wizard Academy",
       theme: "wizard",
-      duration: 70,
-      speedStart: 380,
-      speedEnd: 545,
-      gapStart: 1.28,
-      gapEnd: 1.04,
       pickup: "wand",
       pickupSize: 52,
       propKinds: ["candle", "lollipop", "pinwheel"],
-      sections: [
-        {
-          at: 0,
-          name: "First Spells",
-          patterns: ["block", "spikes2", "spikes3", "blockSpike"],
-        },
-        {
-          at: 0.22,
-          name: "Floating Candles",
-          patterns: ["floating", "zigzag", "blockRow", "stairs"],
-        },
-        {
-          at: 0.46,
-          name: "Room of Wands",
-          patterns: [
-            "spikeWave",
-            "tallSpikes",
-            "sawSingle",
-            "blockSpike",
-            "stairs",
-          ],
-        },
-        {
-          at: 0.72,
-          name: "Midnight Rush",
-          patterns: [
-            "padJump",
-            "sawPair",
-            "pitSingle",
-            "tallSpikes",
-            "spikeBlock",
-            "plateau",
-          ],
-        },
-      ],
-      starAt: [0.24, 0.5, 0.76],
       music: {
         trans: -2,
         tempoStart: 112,
@@ -251,51 +196,9 @@
     {
       name: "Sushi Cafe",
       theme: "sushi",
-      duration: 76,
-      speedStart: 430,
-      speedEnd: 605,
-      gapStart: 1.18,
-      gapEnd: 0.96,
       pickup: "pickup",
       pickupSize: 52,
       propKinds: ["flower", "lollipop", "pinwheel"],
-      sections: [
-        {
-          at: 0,
-          name: "Opening Bells",
-          patterns: ["block", "spikes2", "blockRow", "zigzag"],
-        },
-        {
-          at: 0.22,
-          name: "Sliding Trays",
-          patterns: ["floating", "plateau", "blockSpike", "sawSingle"],
-        },
-        {
-          at: 0.46,
-          name: "Wasabi Waves",
-          patterns: [
-            "spikeWave",
-            "tallSpikes",
-            "sawPair",
-            "stairs",
-            "pitSingle",
-          ],
-        },
-        {
-          at: 0.7,
-          name: "Boba Rush",
-          patterns: [
-            "padJump",
-            "padPit",
-            "pitWide",
-            "sawBlock",
-            "spikeBlock",
-            "twinTower",
-            "spikeWave",
-          ],
-        },
-      ],
-      starAt: [0.24, 0.5, 0.74],
       music: {
         trans: 2,
         tempoStart: 116,
@@ -333,63 +236,9 @@
     {
       name: "Unicorn Kingdom",
       theme: "unicorn",
-      duration: 84,
-      speedStart: 480,
-      speedEnd: 655,
-      gapStart: 1.08,
-      gapEnd: 0.89,
       pickup: "star",
       pickupSize: 52,
       propKinds: ["flower", "pinwheel", "lollipop"],
-      sections: [
-        {
-          at: 0,
-          name: "Rainbow Road",
-          patterns: ["zigzag", "floating", "blockRow", "stairs"],
-        },
-        {
-          at: 0.19,
-          name: "Cloud Hops",
-          patterns: ["pitSingle", "pitWide", "islands", "plateau", "padJump"],
-        },
-        {
-          at: 0.38,
-          name: "Starlight Steps",
-          patterns: [
-            "stairs",
-            "twinTower",
-            "spikeBlock",
-            "tallSpikes",
-            "sawSingle",
-          ],
-        },
-        {
-          at: 0.58,
-          name: "Thunder Saws",
-          patterns: [
-            "sawPair",
-            "sawBlock",
-            "sawTall",
-            "spikeWave",
-            "padJump",
-            "blockSpike",
-          ],
-        },
-        {
-          at: 0.78,
-          name: "Unicorn Finale",
-          patterns: [
-            "pitWide",
-            "padPit",
-            "sawPair",
-            "stairs",
-            "twinTower",
-            "spikeBlock",
-            "spikeWave",
-          ],
-        },
-      ],
-      starAt: [0.2, 0.45, 0.7],
       music: {
         trans: 4,
         tempoStart: 120,
@@ -427,72 +276,9 @@
     {
       name: "Game Night",
       theme: "boardgame",
-      duration: 94,
-      speedStart: 540,
-      speedEnd: 740,
-      gapStart: 0.99,
-      gapEnd: 0.83,
       pickup: "die",
       pickupSize: 52,
       propKinds: ["lollipop", "pinwheel", "mushroom"],
-      sections: [
-        {
-          at: 0,
-          name: "Rules Recap",
-          patterns: ["blockRow", "zigzag", "spikes3", "blockSpike", "floating"],
-        },
-        {
-          at: 0.18,
-          name: "Jenga Tower",
-          patterns: [
-            "twinTower",
-            "stairs",
-            "plateau",
-            "sawSingle",
-            "spikeWave",
-          ],
-        },
-        {
-          at: 0.36,
-          name: "Missing Tiles",
-          patterns: [
-            "pitSingle",
-            "pitWide",
-            "plateau",
-            "islands",
-            "padJump",
-            "padPit",
-          ],
-        },
-        {
-          at: 0.55,
-          name: "Pencil & Saw",
-          patterns: [
-            "sawPair",
-            "sawBlock",
-            "sawTall",
-            "tallSpikes",
-            "spikeWave",
-            "spikeBlock",
-            "stairs",
-          ],
-        },
-        {
-          at: 0.74,
-          name: "Final Boss Rush",
-          patterns: [
-            "padPit",
-            "padJump",
-            "pitWide",
-            "sawPair",
-            "twinTower",
-            "spikeBlock",
-            "sawBlock",
-            "spikeWave",
-          ],
-        },
-      ],
-      starAt: [0.2, 0.45, 0.72],
       music: {
         trans: 5,
         tempoStart: 124,
@@ -530,64 +316,9 @@
     {
       name: "Saxophone Stage",
       theme: "jazz",
-      duration: 100,
-      speedStart: 580,
-      speedEnd: 760,
-      gapStart: 0.95,
-      gapEnd: 0.8,
       pickup: "sax",
       pickupSize: 54,
       propKinds: ["note", "lollipop", "pinwheel"],
-      sections: [
-        {
-          at: 0,
-          name: "Sound Check",
-          patterns: ["block", "spikes2", "blockRow", "zigzag"],
-        },
-        {
-          at: 0.18,
-          name: "Melody Run",
-          patterns: [
-            "floating",
-            "blockSpike",
-            "stairs",
-            "tallSpikes",
-            "sawSingle",
-          ],
-        },
-        {
-          at: 0.36,
-          name: "Syncopation",
-          patterns: ["spikeWave", "sawPair", "pitSingle", "plateau", "padJump"],
-        },
-        {
-          at: 0.54,
-          name: "Sax Solo",
-          patterns: [
-            "sawBlock",
-            "sawTall",
-            "twinTower",
-            "padPit",
-            "pitWide",
-            "spikeBlock",
-          ],
-        },
-        {
-          at: 0.74,
-          name: "Grand Finale",
-          patterns: [
-            "padPit",
-            "padJump",
-            "sawPair",
-            "sawTall",
-            "twinTower",
-            "spikeBlock",
-            "spikeWave",
-            "pitWide",
-          ],
-        },
-      ],
-      starAt: [0.22, 0.5, 0.78],
       music: {
         trans: -3,
         tempoStart: 126,
@@ -623,6 +354,73 @@
       },
     },
   ];
+  var SECTION_NAMES = ["Opening", "Rising", "Peak", "Finale"];
+  var TOTAL_LEVELS = 500;
+
+  function patternsUpTo(gate) {
+    var out = [];
+    for (var pname in PATTERN_MIN_D) {
+      if (
+        Object.prototype.hasOwnProperty.call(PATTERN_MIN_D, pname) &&
+        PATTERN_MIN_D[pname] <= gate
+      ) {
+        out.push(pname);
+      }
+    }
+    return out;
+  }
+
+  function buildLevels() {
+    var out = [];
+    var total = TOTAL_LEVELS;
+    for (var i = 0; i < total; i++) {
+      var th = THEMES[i % THEMES.length];
+      var world = Math.floor(i / THEMES.length) + 1;
+      var t = total === 1 ? 0 : i / (total - 1);
+      var duration = Math.round(lerp(55, 100, t));
+      var speedStart = Math.round(lerp(320, 660, t));
+      var speedEnd = Math.round(lerp(470, 830, t));
+      var gapStart = Math.round(lerp(1.45, 0.9, t) * 100) / 100;
+      var gapEnd = Math.round(lerp(1.12, 0.74, t) * 100) / 100;
+      var ats = [0, 0.24, 0.5, 0.74];
+      var sections = [];
+      for (var sn = 0; sn < SECTION_NAMES.length; sn++) {
+        var gate = Math.min(0.7, 0.1 + sn * 0.14 + t * 0.32);
+        sections.push({
+          at: ats[sn],
+          name: SECTION_NAMES[sn],
+          patterns: patternsUpTo(gate),
+        });
+      }
+      out.push({
+        name: th.name + " " + world,
+        theme: th.theme,
+        duration: duration,
+        speedStart: speedStart,
+        speedEnd: speedEnd,
+        gapStart: gapStart,
+        gapEnd: gapEnd,
+        pickup: th.pickup,
+        pickupSize: th.pickupSize,
+        propKinds: th.propKinds,
+        sections: sections,
+        starAt: [0.24, 0.5, 0.76],
+        music: {
+          trans: th.music.trans,
+          tempoStart: th.music.tempoStart + Math.round(t * 8),
+          tempoEnd: th.music.tempoEnd + Math.round(t * 8),
+          lead: th.music.lead,
+          leadVol: th.music.leadVol,
+          arp: th.music.arp,
+          arpVol: th.music.arpVol,
+        },
+        palette: th.palette,
+      });
+    }
+    return out;
+  }
+
+  var LEVELS = buildLevels();
   var PERKS = [
     {
       name: "Pineapple Shield",
@@ -658,7 +456,9 @@
 
   var SAVE_KEY = "pandacorn-progress-v1";
   var cleared = 0; // number of distinct levels cleared, 0..LEVELS.length
-  var bestStars = [0, 0, 0, 0, 0, 0];
+  var bestStars = new Array(LEVELS.length).fill(0);
+  // The six perks unlock as the player clears the milestone level.
+  var PERK_AT = [1, 10, 25, 50, 100, TOTAL_LEVELS];
 
   function loadProgress() {
     try {
@@ -689,7 +489,7 @@
   }
   function perkOn(i) {
     if (raceActive && i !== 5) return false;
-    return cleared >= i + 1;
+    return cleared >= PERK_AT[i];
   }
   function raceTrackLength(lv) {
     return lv.duration * ((lv.speedStart + lv.speedEnd) / 2);
@@ -730,7 +530,9 @@
   function juiceFactor() {
     var li = phase === "title" ? pickedLevel : levelIdx;
     var d = phase === "playing" ? currentProgress() : phase === "title" ? 0 : 1;
-    return clamp(li + d, 0, LEVELS.length);
+    // Juice saturates at the original level-6 intensity so 500 levels do not
+    // blow up particle and trail counts.
+    return clamp(Math.min(li, 5) + d, 0, 6);
   }
   function mixColor(a, b, t) {
     return [
@@ -761,6 +563,7 @@
       heroNameDefault: "Pandacorn",
       adventureLine: "{name}'s adventure",
       levelOf: "LEVEL {n} OF {total}  \u00b7  {time}",
+      levelPick: "LEVEL {n} OF {total}",
       chooseLevel: "\u2190 \u2192 choose an unlocked level",
       startHint: "Space or tap to start  \u00b7  jump, then jump again to flip",
       pauseMusicCustomize: "P pause  \u00b7  M music  \u00b7  C customize",
@@ -775,7 +578,7 @@
       moreFriends: "+ more",
       newPerk: "NEW PERK UNLOCKED",
       nextLevel: "Next: Level {n} \u00b7 {name}",
-      finalClear: "Champion Crown earned! All six levels cleared.",
+      finalClear: "Champion Crown earned! All {n} levels cleared.",
       pressSpaceLevel: "Press Space or tap for Level {n}: {name}",
       finalReplay: "Press Space or tap to play Level 1 again",
       pressReplay: "Press R to replay this level",
@@ -937,6 +740,10 @@
         Syncopation: "Syncopation",
         "Sax Solo": "Sax Solo",
         "Grand Finale": "Grand Finale",
+        Opening: "Opening",
+        Rising: "Rising",
+        Peak: "Peak",
+        Finale: "Finale",
       },
       perkNames: [
         "Pineapple Shield",
@@ -1023,6 +830,7 @@
       heroNameDefault: "پاندکورن",
       adventureLine: "ماجراجوییِ {name}",
       levelOf: "مرحله {n} از {total}  \u00b7  {time}",
+      levelPick: "مرحله {n} از {total}",
       chooseLevel: "با \u2190 \u2192 یک مرحله بازشده را انتخاب کن",
       startHint:
         "برای شروع Space یا لمس کن  \u00b7  بپر، دوباره بپر تا چرخ بزنی",
@@ -1038,7 +846,7 @@
       moreFriends: "+ بیشتر",
       newPerk: "قابلیت جدید باز شد",
       nextLevel: "بعدی: مرحله {n} \u00b7 {name}",
-      finalClear: "تاج قهرمان را گرفتی! هر شش مرحله تمام شد.",
+      finalClear: "تاج قهرمان را گرفتی! هر {n} مرحله تمام شد.",
       pressSpaceLevel: "برای مرحله {n}: {name} Space یا لمس کن",
       finalReplay: "برای بازی دوباره مرحله ۱ Space یا لمس کن",
       pressReplay: "R را بزن تا این مرحله دوباره اجرا شود",
@@ -1200,6 +1008,10 @@
         Syncopation: "سینکوپ",
         "Sax Solo": "تکنوازی ساکسوفون",
         "Grand Finale": "فینال بزرگ",
+        Opening: "آغاز",
+        Rising: "پیشروی",
+        Peak: "قله",
+        Finale: "پایان",
       },
       perkNames: [
         "سپر آناناس",
@@ -1287,6 +1099,7 @@
       heroNameDefault: "Pandakorn",
       adventureLine: "Majaraye {name}",
       levelOf: "LEVEL {n} AZ {total}  \u00b7  {time}",
+      levelPick: "LEVEL {n} AZ {total}",
       chooseLevel: "\u2190 \u2192 level-e baz shode ra entekhab kon",
       startHint:
         "Baraye shoru Space ya tap kon  \u00b7  bepar, dobare bepar ta flip bezani",
@@ -1302,7 +1115,7 @@
       moreFriends: "+ bishtar",
       newPerk: "PERK-E JADID BAZ SHOD",
       nextLevel: "Ba'di: Level {n} \u00b7 {name}",
-      finalClear: "Taj-e Ghahreman gerefti! Hame-ye shish level tamam shod.",
+      finalClear: "Taj-e Ghahreman gerefti! Hame-ye {n} level tamam shod.",
       pressSpaceLevel: "Baraye Level {n}: {name} Space ya tap kon",
       finalReplay: "Space ya tap kon ta Level 1 dobare bazi shavad",
       pressReplay: "R ra bezan ta in level dobare bazi shavad",
@@ -1464,6 +1277,10 @@
         Syncopation: "Syncopation",
         "Sax Solo": "Solo-ye Sax",
         "Grand Finale": "Final-e Bozorg",
+        Opening: "Shoru",
+        Rising: "Pishravi",
+        Peak: "Qolle",
+        Finale: "Payan",
       },
       perkNames: [
         "Separ-e Ananas",
@@ -1576,7 +1393,14 @@
   }
   function levelNameOf(lv) {
     var dict = (TX[curLang()] || TX.en).levelNames || {};
-    return localizeDigits(dict[lv.name] || lv.name);
+    var exact = dict[lv.name];
+    if (exact !== undefined) return localizeDigits(exact);
+    // Generated name "Theme Base 7": localize the base, keep the number.
+    var m = /^(.*)\s(\d+)$/.exec(lv.name);
+    if (m && dict[m[1]] !== undefined) {
+      return localizeDigits(dict[m[1]] + " " + m[2]);
+    }
+    return localizeDigits(lv.name);
   }
   function sectionNameOf(sec) {
     if (!sec) return "";
@@ -3730,7 +3554,12 @@
     var start = btn(9);
     var left = btn(14);
     var right = btn(15);
-    if ((a || start || left || right) && inputState.last !== "gamepad") {
+    var up = btn(12);
+    var down = btn(13);
+    if (
+      (a || start || left || right || up || down) &&
+      inputState.last !== "gamepad"
+    ) {
       noteInput("gamepad");
     }
     if (phase === "playing" && !paused && !raceActive) {
@@ -3754,11 +3583,21 @@
         pickedLevel++;
         sfx.sushi();
       }
+      if (up && !gamepadPrev.up && pickedLevel < maxPick) {
+        pickedLevel = Math.min(maxPick, pickedLevel + 6);
+        sfx.sushi();
+      }
+      if (down && !gamepadPrev.down && pickedLevel > 0) {
+        pickedLevel = Math.max(0, pickedLevel - 6);
+        sfx.sushi();
+      }
     }
     gamepadPrev.a = a;
     gamepadPrev.start = start;
     gamepadPrev.left = left;
     gamepadPrev.right = right;
+    gamepadPrev.up = up;
+    gamepadPrev.down = down;
   }
   function gamepadPause() {
     if (finishFxTimer > 0 || designOpen || racePanelOpen) return;
@@ -4494,13 +4333,22 @@
         }
         return;
       }
-      if (
-        lower === " " ||
-        lower === "spacebar" ||
-        lower === "arrowup" ||
-        lower === "w" ||
-        lower === "enter"
-      ) {
+      // Up/down jump a whole world (six levels) for fast travel through 500.
+      if (lower === "arrowup" || lower === "w") {
+        if (pickedLevel < maxPick) {
+          pickedLevel = Math.min(maxPick, pickedLevel + 6);
+          sfx.sushi();
+        }
+        return;
+      }
+      if (lower === "arrowdown" || lower === "s") {
+        if (pickedLevel > 0) {
+          pickedLevel = Math.max(0, pickedLevel - 6);
+          sfx.sushi();
+        }
+        return;
+      }
+      if (lower === " " || lower === "spacebar" || lower === "enter") {
         startLevel(pickedLevel);
       }
       return;
@@ -4654,7 +4502,7 @@
     hero.glideTick = 0;
     jumpHeld = false;
     if (perkOn(4)) shield = Math.max(shield, 5); // Encore Shield
-    zoomPulse = 0.006 + levelIdx * 0.002;
+    zoomPulse = 0.006 + Math.min(levelIdx, 5) * 0.002;
     flashCol = "#fffaf2";
     flash = 0.08;
     musicStart();
@@ -4675,7 +4523,9 @@
       var nc = Math.max(cleared, levelIdx + 1);
       if (nc > cleared) {
         cleared = nc;
-        newlyUnlocked = levelIdx;
+        for (var pi = 0; pi < PERK_AT.length; pi++) {
+          if (PERK_AT[pi] === nc) newlyUnlocked = pi;
+        }
       }
       if (levelStarsCollected > (bestStars[levelIdx] || 0)) {
         bestStars[levelIdx] = levelStarsCollected;
@@ -5421,7 +5271,8 @@
     var totalW = 0;
     var weights = [];
     for (var wi = 0; wi < options.length; wi++) {
-      var w = 1 + (options[wi].minD || 0) * (0.5 + levelIdx * 0.45);
+      var w =
+        1 + (options[wi].minD || 0) * (0.5 + Math.min(levelIdx, 12) * 0.45);
       totalW += w;
       weights.push(totalW);
     }
@@ -5957,7 +5808,7 @@
       addRing(hero.x, hero.y, css(PAL.accent), 14, 180 + jf * 14, 0.55, 8);
       flashCol = css(PAL.accent);
       flash = Math.max(flash, 0.18);
-      zoomPulse = Math.max(zoomPulse, 0.012 + levelIdx * 0.002);
+      zoomPulse = Math.max(zoomPulse, 0.012 + Math.min(levelIdx, 5) * 0.002);
       cameraRoll = 0.012;
       slowmo = Math.max(slowmo, 0.1);
       sfx.sushi();
@@ -5970,7 +5821,7 @@
     // Rainbow trail behind Pandacorn, thicker and brighter with juice.
     hero.trailTick -= dt;
     if (hero.trailTick <= 0) {
-      hero.trailTick = lerp(0.022, 0.013, clamp(jf / LEVELS.length, 0, 1));
+      hero.trailTick = lerp(0.022, 0.013, clamp(jf / 6, 0, 1));
       trail.push({
         x: hero.x - 6 + rand(-4, 4),
         y: hero.y + rand(-7, 7),
@@ -6349,7 +6200,7 @@
     var active = phase === "playing" || designOpen;
     ambientTick = active ? 0.08 - Math.min(0.04, levelIdx * 0.008) : 0.13;
     var theme = currentLevel().theme;
-    var count = active ? 1 + Math.floor(levelIdx / 2) : 1;
+    var count = active ? 1 + Math.floor(Math.min(levelIdx, 5) / 2) : 1;
     if (designOpen) count = 2;
     var sp = phase === "playing" ? speed : 40;
     for (var i = 0; i < count; i++) {
@@ -7944,8 +7795,8 @@
   function drawSpeedLines() {
     if (phase !== "playing") return;
     var jf = juiceFactor();
-    var d = clamp(jf / LEVELS.length, 0, 1);
-    var n = Math.round(lerp(12, 38, d) + levelIdx * 5);
+    var d = clamp(jf / 6, 0, 1);
+    var n = Math.round(lerp(12, 38, d) + Math.min(levelIdx, 5) * 5);
     ctx.save();
     ctx.lineCap = "round";
     for (var pass = 0; pass < 2; pass++) {
@@ -7958,7 +7809,7 @@
         var x = world.w + 160 - pos;
         var y = 80 + hash(i * 7.9 + 3 + pass) * 420;
         var len =
-          (lerp(26, 110, d) + levelIdx * 9) *
+          (lerp(26, 110, d) + Math.min(levelIdx, 5) * 9) *
           (0.45 + hash(i * 2.1 + pass * 4)) *
           (pass === 0 ? 1 : 1.7);
         ctx.strokeStyle =
@@ -7968,7 +7819,8 @@
               ? css(PAL.track[0], 0.12 + d * 0.24)
               : "rgba(255,255,255," + (0.08 + d * 0.28) + ")";
         ctx.lineWidth =
-          (1.5 + (i % 4) + levelIdx * 0.35) * (pass === 0 ? 0.8 : 1.4);
+          (1.5 + (i % 4) + Math.min(levelIdx, 5) * 0.35) *
+          (pass === 0 ? 0.8 : 1.4);
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(x + len, y);
@@ -8215,8 +8067,9 @@
         ];
       var pop =
         1 +
-        Math.sin(anim * 4 + idx * 1.3) * (0.06 + levelIdx * 0.025) +
-        beatFlash * (0.04 + levelIdx * 0.015);
+        Math.sin(anim * 4 + idx * 1.3) *
+          (0.06 + Math.min(levelIdx, 5) * 0.025) +
+        beatFlash * (0.04 + Math.min(levelIdx, 5) * 0.015);
       // Drop shadow under each stepping stone.
       ctx.beginPath();
       ctx.arc(x + 2, GY + 75, 20 * pop, 0, TAU);
@@ -8814,7 +8667,7 @@
         if (la <= 0) continue;
         ctx.globalAlpha = la * 0.26;
         ctx.strokeStyle = "hsl(" + a1.hue + ", 95%, 68%)";
-        ctx.lineWidth = a1.r * (0.75 + 0.55 * la) + levelIdx * 0.4;
+        ctx.lineWidth = a1.r * (0.75 + 0.55 * la) + Math.min(levelIdx, 5) * 0.4;
         ctx.beginPath();
         ctx.moveTo(a0.x, a0.y);
         ctx.lineTo(a1.x, a1.y);
@@ -8833,7 +8686,7 @@
           if (pass === 0) {
             ctx.globalAlpha = a * 0.22;
             ctx.fillStyle = "hsl(" + t.hue + ", 95%, 68%)";
-            rad *= 1.9 + levelIdx * 0.18;
+            rad *= 1.9 + Math.min(levelIdx, 5) * 0.18;
           } else if (pass === 1) {
             ctx.globalAlpha = a * 0.62;
             ctx.fillStyle = "hsl(" + t.hue + ", 95%, 72%)";
@@ -9990,14 +9843,32 @@
       ctx.strokeText(lvDisplayName, cssW / 2, nameY);
       ctx.fillText(lvDisplayName, cssW / 2, nameY);
 
-      // Level pips.
+      // Level pips, windowed so 500 levels stay readable.
       var pipGap = 48 * s;
       var pipY = compactTitle
         ? nameY + (device.portrait ? 60 : 50) * s
         : cssH * 0.405;
-      var pipStart = cssW / 2 - ((LEVELS.length - 1) * pipGap) / 2;
-      for (var i = 0; i < LEVELS.length; i++) {
-        var px = pipStart + i * pipGap;
+      // Level count line.
+      var countText = T("levelPick", {
+        n: N(pickedLevel + 1),
+        total: N(LEVELS.length),
+      });
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "rgba(43,35,64,0.8)";
+      ctx.lineWidth = 4;
+      fitFont(countText, (compactTitle ? 19 : 22) * s, maxW, "bold");
+      var countY = pipY - 30 * s;
+      ctx.strokeText(countText, cssW / 2, countY);
+      ctx.fillText(countText, cssW / 2, countY);
+      // A sliding window of up to nine pips centred on the selection.
+      var winHalf = 4;
+      var winFirst = Math.max(
+        0,
+        Math.min(pickedLevel - winHalf, LEVELS.length - 1 - winHalf * 2),
+      );
+      var winCount = Math.min(LEVELS.length, winHalf * 2 + 1);
+      for (var i = winFirst; i < winFirst + winCount; i++) {
+        var px = cssW / 2 + (i - pickedLevel) * pipGap;
         var unlocked = i <= cleared;
         var selected = i === pickedLevel;
         var pr = (selected ? 17 : 13) * s;
@@ -10199,7 +10070,7 @@
       } else {
         ctx.fillStyle = "#ffe9a8";
         var nextLine = isFinal
-          ? T("finalClear")
+          ? T("finalClear", { n: LEVELS.length })
           : T("nextLevel", {
               n: levelIdx + 2,
               name: levelNameOf(LEVELS[levelIdx + 1]),
