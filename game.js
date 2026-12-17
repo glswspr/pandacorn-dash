@@ -1856,6 +1856,7 @@
     cust.worldCustom = true;
     saveCustom();
     syncDesignInputs();
+    refreshOptionThumbs();
   }
   function resetCustom() {
     var keepLang = curLang();
@@ -1863,6 +1864,7 @@
     cust.lang = keepLang;
     saveCustom();
     syncDesignInputs();
+    refreshOptionThumbs();
   }
 
   /* HTML Design Studio UI */
@@ -1927,28 +1929,6 @@
       "</textarea></label>"
     );
   }
-  function selectRow(label, key, pairs) {
-    var opts = "";
-    for (var i = 0; i < pairs.length; i++) {
-      opts +=
-        '<option value="' +
-        pairs[i][0] +
-        '"' +
-        (cust[key] === pairs[i][0] ? " selected" : "") +
-        ">" +
-        pairs[i][1] +
-        "</option>";
-    }
-    return (
-      '<label class="pd-row"><span>' +
-      label +
-      '</span><select data-key="' +
-      key +
-      '">' +
-      opts +
-      "</select></label>"
-    );
-  }
   function rangeRow(label, key, min, max, step) {
     return (
       '<label class="pd-row"><span>' +
@@ -1968,6 +1948,208 @@
       '"></output></span></label>'
     );
   }
+
+  /* Option thumbnails: every feature pick is a grid of live mini previews
+   * instead of a dropdown, so the player sees each choice before picking. */
+  function newThumbCanvas() {
+    var c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    return c;
+  }
+  function heroThumbURL(overrides) {
+    var o = cloneCustom(cust);
+    for (var k in overrides) o[k] = overrides[k];
+    var src = document.createElement("canvas");
+    src.width = 256;
+    src.height = 256;
+    var g = src.getContext("2d");
+    g.translate(128, 128);
+    drawCustomHeroArt(g, 256, o, 0, { run: false, air: false, vy: 0 });
+    var out = newThumbCanvas();
+    var c = out.getContext("2d");
+    c.fillStyle = "#fff7ea";
+    c.fillRect(0, 0, 128, 128);
+    c.drawImage(src, 23, 16, 210, 210, 0, 0, 128, 128);
+    return out.toDataURL("image/png");
+  }
+  function trailThumbURL(style) {
+    var out = newThumbCanvas();
+    var c = out.getContext("2d");
+    c.fillStyle = "#fff7ea";
+    c.fillRect(0, 0, 128, 128);
+    c.fillStyle = "rgba(43,35,64,0.06)";
+    c.fillRect(0, 52, 128, 24);
+    if (style === "rainbow") {
+      var cols = ["#ff8fd0", "#ffd66b", "#9ee8c4", "#8fd9ff", "#c9b6ff"];
+      for (var i = 0; i < 5; i++) {
+        c.fillStyle = cols[i];
+        c.fillRect(8 + i * 23, 54, 18, 20);
+      }
+    } else if (style === "stars") {
+      c.fillStyle = "#ffd66b";
+      c.strokeStyle = "#2b2340";
+      c.lineWidth = 3;
+      for (var si = 0; si < 4; si++) {
+        c.save();
+        c.translate(24 + si * 27, 58 + (si % 2) * 12);
+        c.beginPath();
+        for (var sp = 0; sp < 10; sp++) {
+          var a = -Math.PI / 2 + (sp * Math.PI) / 5;
+          var rr = sp % 2 ? 4 : 10;
+          c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.restore();
+      }
+    } else if (style === "hearts") {
+      c.fillStyle = "#ff5d8f";
+      c.strokeStyle = "#2b2340";
+      c.lineWidth = 3;
+      for (var hi = 0; hi < 4; hi++) {
+        c.save();
+        c.translate(25 + hi * 26, 62 + (hi % 2) * 10);
+        c.scale(0.8, 0.8);
+        c.beginPath();
+        c.moveTo(0, 10);
+        c.bezierCurveTo(12, -6, 6, -14, 0, -4);
+        c.bezierCurveTo(-6, -14, -12, -6, 0, 10);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.restore();
+      }
+    } else if (style === "bubbles") {
+      c.strokeStyle = "#2b2340";
+      c.lineWidth = 3;
+      for (var bi = 0; bi < 5; bi++) {
+        var bx = 20 + bi * 22,
+          by = 62 + (bi % 2) * 12;
+        var br = 6 + (bi % 3) * 3;
+        c.beginPath();
+        c.arc(bx, by, br, 0, TAU);
+        c.fillStyle = "rgba(143,217,255,0.5)";
+        c.fill();
+        c.stroke();
+      }
+    } else if (style === "sparks") {
+      c.strokeStyle = "#2b2340";
+      c.fillStyle = "#ffd66b";
+      c.lineWidth = 3;
+      c.lineJoin = "round";
+      for (var zi = 0; zi < 4; zi++) {
+        c.save();
+        c.translate(24 + zi * 27, 64 + (zi % 2) * 10);
+        c.beginPath();
+        c.moveTo(5, -11);
+        c.lineTo(-4, 2);
+        c.lineTo(-1, 2);
+        c.lineTo(-5, 11);
+        c.lineTo(4, -2);
+        c.lineTo(1, -2);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.restore();
+      }
+    }
+    return out.toDataURL("image/png");
+  }
+  function waveThumbURL(style) {
+    var out = newThumbCanvas();
+    var c = out.getContext("2d");
+    c.fillStyle = "#fff7ea";
+    c.fillRect(0, 0, 128, 128);
+    c.strokeStyle = "#2b2340";
+    c.lineWidth = 5;
+    c.lineJoin = "round";
+    c.lineCap = "round";
+    c.beginPath();
+    if (style === "sine") {
+      c.moveTo(12, 64);
+      for (var x = 0; x <= 104; x += 4) {
+        c.lineTo(12 + x, 64 + Math.sin((x / 104) * Math.PI * 4) * 30);
+      }
+      c.stroke();
+    } else if (style === "triangle") {
+      c.moveTo(12, 64);
+      c.lineTo(38, 30);
+      c.lineTo(64, 98);
+      c.lineTo(90, 30);
+      c.lineTo(116, 64);
+      c.stroke();
+    } else if (style === "square") {
+      c.moveTo(12, 34);
+      c.lineTo(34, 34);
+      c.lineTo(34, 94);
+      c.lineTo(56, 94);
+      c.lineTo(56, 34);
+      c.lineTo(78, 34);
+      c.lineTo(78, 94);
+      c.lineTo(100, 94);
+      c.lineTo(100, 34);
+      c.lineTo(116, 34);
+      c.stroke();
+    } else if (style === "sax") {
+      c.moveTo(40, 64);
+      c.quadraticCurveTo(56, 30, 72, 58);
+      c.quadraticCurveTo(88, 86, 104, 60);
+      c.stroke();
+    } else {
+      c.fillStyle = "#ffd66b";
+      c.strokeStyle = "#2b2340";
+      c.beginPath();
+      for (var sp2 = 0; sp2 < 10; sp2++) {
+        var a2 = -Math.PI / 2 + (sp2 * Math.PI) / 5;
+        var rr2 = sp2 % 2 ? 9 : 26;
+        c.lineTo(64 + Math.cos(a2) * rr2, 64 + Math.sin(a2) * rr2);
+      }
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+    return out.toDataURL("image/png");
+  }
+  function thumbRow(label, key, pairs) {
+    var cells = "";
+    for (var i = 0; i < pairs.length; i++) {
+      var val = pairs[i][0];
+      var text = pairs[i][1];
+      var src;
+      if (key === "trailStyle") src = trailThumbURL(val);
+      else if (key === "musicLead") src = waveThumbURL(val);
+      else {
+        var o = {};
+        o[key] = val;
+        src = heroThumbURL(o);
+      }
+      var on = cust[key] === val ? " is-on" : "";
+      cells +=
+        '<button type="button" class="pd-thumb' +
+        on +
+        '" data-key="' +
+        key +
+        '" data-value="' +
+        val +
+        '" aria-pressed="' +
+        (cust[key] === val ? "true" : "false") +
+        '"><img class="pd-thumb-art" src="' +
+        src +
+        '" alt="" width="128" height="128"><span class="pd-thumb-label">' +
+        text +
+        "</span></button>";
+    }
+    return (
+      '<div class="pd-group"><h3>' +
+      label +
+      '</h3><div class="pd-grid">' +
+      cells +
+      "</div></div>"
+    );
+  }
+
   function buildDesignHTML() {
     var worldPresetChips = "";
     var presetKeys = {
@@ -2018,10 +2200,7 @@
       colorRow(T("labelAura"), "aura") +
       colorRow(T("labelMane"), "maneColor") +
       "</div>" +
-      '<div class="pd-group"><h3>' +
-      T("groupStyle") +
-      "</h3>" +
-      selectRow(T("labelEars"), "earStyle", [
+      thumbRow(T("labelEars"), "earStyle", [
         ["panda", T("optionEarsPanda")],
         ["cat", T("optionEarsCat")],
         ["bunny", T("optionEarsBunny")],
@@ -2029,20 +2208,20 @@
         ["fox", T("optionEarsFox")],
         ["dragon", T("optionEarsDragon")],
       ]) +
-      selectRow(T("labelHorn"), "hornStyle", [
+      thumbRow(T("labelHorn"), "hornStyle", [
         ["unicorn", T("optionHornUnicorn")],
         ["antenna", T("optionHornAntenna")],
         ["antlers", T("optionHornAntlers")],
         ["none", T("optionHornNone")],
       ]) +
-      selectRow(T("labelPattern"), "pattern", [
+      thumbRow(T("labelPattern"), "pattern", [
         ["panda", T("optionPatternPanda")],
         ["stars", T("optionPatternStars")],
         ["stripes", T("optionPatternStripes")],
         ["hearts", T("optionPatternHearts")],
         ["none", T("optionPatternNone")],
       ]) +
-      selectRow(T("labelAccessory"), "accessory", [
+      thumbRow(T("labelAccessory"), "accessory", [
         ["none", T("optionAccNone")],
         ["bow", T("optionAccBow")],
         ["flower", T("optionAccFlower")],
@@ -2052,22 +2231,21 @@
         ["wizardHat", T("optionAccWizardHat")],
         ["crown", T("optionAccCrown")],
       ]) +
-      selectRow(T("labelManeStyle"), "maneStyle", [
+      thumbRow(T("labelManeStyle"), "maneStyle", [
         ["rainbow", T("optionManeRainbow")],
         ["solid", T("optionManeSolid")],
         ["none", T("optionManeNone")],
       ]) +
-      "</div>" +
-      '<div class="pd-group"><h3>' +
-      T("groupTrail") +
-      "</h3>" +
-      selectRow(T("labelTrailStyle"), "trailStyle", [
+      thumbRow(T("labelTrailStyle"), "trailStyle", [
         ["rainbow", T("optionTrailRainbow")],
         ["stars", T("optionTrailStars")],
         ["hearts", T("optionTrailHearts")],
         ["bubbles", T("optionTrailBubbles")],
         ["sparks", T("optionTrailSparks")],
       ]) +
+      '<div class="pd-group"><h3>' +
+      T("groupTrail") +
+      "</h3>" +
       colorRow(T("labelTrailA"), "trailColor") +
       colorRow(T("labelTrailB"), "trailColor2") +
       "</div></section>";
@@ -2106,16 +2284,16 @@
       "</div></section>";
     var musicTab =
       '<section class="pd-tabpanel" data-panel="music">' +
-      '<div class="pd-group"><h3>' +
-      T("groupMusic") +
-      "</h3>" +
-      selectRow(T("labelLeadSound"), "musicLead", [
+      thumbRow(T("labelLeadSound"), "musicLead", [
         ["auto", T("optionLeadAuto")],
         ["sine", T("optionLeadSine")],
         ["triangle", T("optionLeadTriangle")],
         ["square", T("optionLeadSquare")],
         ["sax", T("optionLeadSax")],
       ]) +
+      '<div class="pd-group"><h3>' +
+      T("groupMusic") +
+      "</h3>" +
       rangeRow(T("labelTempo"), "musicTempo", "0.7", "1.4", "0.01") +
       rangeRow(T("labelVolume"), "musicVol", "0", "1", "0.05") +
       "</div></section>";
@@ -2208,6 +2386,19 @@
         applyWorldPreset(e.currentTarget.getAttribute("data-world-preset"));
       });
     }
+    var thumbs = panel.querySelectorAll(".pd-thumb");
+    for (var th = 0; th < thumbs.length; th++) {
+      thumbs[th].addEventListener("click", function (e) {
+        var t = e.currentTarget;
+        var key = t.getAttribute("data-key");
+        var value = t.getAttribute("data-value");
+        if (!key || !Object.prototype.hasOwnProperty.call(DEFAULT_CUSTOM, key))
+          return;
+        cust[key] = sanitizeCustomValue(key, value);
+        saveCustom();
+        updateDesignInputStates();
+      });
+    }
     function onControl(e) {
       var t = e.target;
       if (!t || !t.getAttribute) return;
@@ -2222,6 +2413,9 @@
       saveCustom();
       if (key === "title") updateDocumentTitle();
       updateDesignInputStates();
+      if (e.type === "change" && CUSTOM_COLORS.indexOf(key) >= 0) {
+        refreshOptionThumbs();
+      }
     }
     panel.addEventListener("input", onControl);
     panel.addEventListener("change", onControl);
@@ -2352,6 +2546,14 @@
         ".pd-chip{border:2.5px solid #2b2340;border-radius:999px;padding:6px 10px;font:800 12px system-ui,'Segoe UI',Tahoma,sans-serif;cursor:pointer;background:#ffe08a;color:#2b2340}",
         ".pd-chip.is-on{box-shadow:0 0 0 3px #ff8fb8}",
         ".pd-langrow{display:flex;gap:6px;flex-wrap:wrap}",
+        ".pd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}",
+        ".pd-thumb{display:flex;flex-direction:column;align-items:center;gap:3px;border:3px solid #2b2340;border-radius:14px;background:#fff;padding:5px 4px 4px;cursor:pointer;box-shadow:0 3px 0 #2b2340;transition:transform .12s ease,box-shadow .12s ease}",
+        ".pd-thumb-art{width:100%;aspect-ratio:1;border-radius:9px;background:#fff7ea;display:block}",
+        ".pd-thumb-label{font:800 11px/1.15 system-ui,'Segoe UI',Tahoma,sans-serif;color:#2b2340;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}",
+        ".pd-thumb:hover{transform:translateY(-2px)}",
+        ".pd-thumb:active{transform:translateY(1px);box-shadow:0 1px 0 #2b2340}",
+        ".pd-thumb.is-on{box-shadow:0 0 0 3px #ff8fb8,0 3px 0 #2b2340}",
+        ".pd-thumb:focus-visible{outline:3px solid #8f5bff;outline-offset:2px}",
         ".pd-lang{position:fixed;right:22px;top:22px;z-index:45;display:none;gap:6px;align-items:center;padding:6px;border-radius:999px;border:4px solid #2b2340;background:rgba(255,250,242,.95);box-shadow:0 5px 0 #2b2340}",
         ".pd-langbtn{border:2.5px solid #2b2340;border-radius:999px;padding:6px 12px;font:800 13px system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#fff;color:#2b2340;cursor:pointer}",
         ".pd-langbtn.is-on{background:linear-gradient(135deg,#ffe08a,#ffb3d9)}",
@@ -2463,6 +2665,35 @@
           cust.accent === p.accent &&
           cust.sun === p.sun;
         chips[k].classList.toggle("is-on", !!match);
+      }
+      var thumbs = panel.querySelectorAll(".pd-thumb");
+      for (var ti = 0; ti < thumbs.length; ti++) {
+        var tkey = thumbs[ti].getAttribute("data-key");
+        var tval = thumbs[ti].getAttribute("data-value");
+        var on = cust[tkey] === tval;
+        thumbs[ti].classList.toggle("is-on", on);
+        thumbs[ti].setAttribute("aria-pressed", on ? "true" : "false");
+      }
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  function refreshOptionThumbs() {
+    // Re-render the hero thumbnails after a colour change so each option
+    // preview keeps the player's current palette.
+    if (!designUI || !designUI.panel) return;
+    try {
+      var thumbs = designUI.panel.querySelectorAll(".pd-thumb");
+      for (var i = 0; i < thumbs.length; i++) {
+        var t = thumbs[i];
+        var key = t.getAttribute("data-key");
+        var val = t.getAttribute("data-value");
+        if (key === "trailStyle" || key === "musicLead") continue;
+        var img = t.querySelector(".pd-thumb-art");
+        if (!img) continue;
+        var o = {};
+        o[key] = val;
+        img.src = heroThumbURL(o);
       }
     } catch (e) {
       /* ignore */
@@ -10218,48 +10449,69 @@
       var compactTitle = device.compact;
       var gameTitle = displayTitle();
       var lvDisplayName = levelNameOf(lv);
+      var accent = css(PAL.accent);
       var titleY = compactTitle
-        ? cssH * (device.portrait ? 0.135 : 0.165)
-        : cssH * 0.16;
+        ? cssH * (device.portrait ? 0.1 : 0.12)
+        : cssH * 0.125;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
       ctx.strokeStyle = "#2b2340";
       ctx.lineWidth = (compactTitle ? 10 : 12) * s;
       ctx.fillStyle = "#ffe08a";
-      fitFont(gameTitle, (compactTitle ? 46 : 56) * s, maxW, "bold");
+      fitFont(gameTitle, (compactTitle ? 44 : 56) * s, maxW, "bold");
       ctx.strokeText(gameTitle, cssW / 2, titleY);
       ctx.fillText(gameTitle, cssW / 2, titleY);
 
-      var nameY = compactTitle
-        ? titleY + (device.portrait ? 58 : 44) * s
-        : cssH * 0.305;
+      // Accent underline bar, tinted by the selected level's theme.
+      var ulW = Math.min(cssW * 0.28, 190 * s);
+      var ulY = titleY + (compactTitle ? 27 : 35) * s;
+      ctx.fillStyle = accent;
+      ctx.strokeStyle = "#2b2340";
+      ctx.lineWidth = 3.5 * s;
+      roundRectPath(cssW / 2 - ulW / 2, ulY - 3 * s, ulW, 6 * s, 3 * s);
+      ctx.fill();
+      ctx.stroke();
+
+      // Level name subtitle.
+      var nameY = ulY + (compactTitle ? 15 : 19) * s;
       ctx.lineWidth = 6;
       ctx.strokeStyle = "rgba(43,35,64,0.85)";
       ctx.fillStyle = "#ffffff";
-      fitFont(lvDisplayName, (compactTitle ? 30 : 36) * s, maxW, "bold");
+      fitFont(lvDisplayName, (compactTitle ? 27 : 32) * s, maxW, "bold");
       ctx.strokeText(lvDisplayName, cssW / 2, nameY);
       ctx.fillText(lvDisplayName, cssW / 2, nameY);
 
+      // --- Level selector card: one grouped unit instead of scattered text ---
+      var cardW = Math.min(cssW - 36 * s, 560 * s);
+      var cardH = (compactTitle ? 108 : 138) * s;
+      var cardX = cssW / 2 - cardW / 2;
+      var cardY = nameY + (compactTitle ? 12 : 22) * s;
+      ctx.fillStyle = "rgba(43,35,64,0.30)";
+      roundRectPath(cardX, cardY + 7 * s, cardW, cardH, 22 * s);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,250,242,0.96)";
+      ctx.strokeStyle = "#2b2340";
+      ctx.lineWidth = 5 * s;
+      roundRectPath(cardX, cardY, cardW, cardH, 22 * s);
+      ctx.fill();
+      ctx.stroke();
+
       // Level pips, windowed so 500 levels stay readable.
-      var pipGap = 48 * s;
-      var pipY = compactTitle
-        ? nameY + (device.portrait ? 60 : 50) * s
-        : cssH * 0.405;
+      var pipGap = (compactTitle ? 40 : 48) * s;
+      var pipY = cardY + cardH * 0.63;
       // Level count line.
       var countText = T("levelPick", {
         n: N(pickedLevel + 1),
         total: N(LEVELS.length),
       });
-      ctx.fillStyle = "#ffffff";
-      ctx.strokeStyle = "rgba(43,35,64,0.8)";
-      ctx.lineWidth = 4;
-      fitFont(countText, (compactTitle ? 19 : 22) * s, maxW, "bold");
-      var countY = pipY - 30 * s;
-      ctx.strokeText(countText, cssW / 2, countY);
+      ctx.fillStyle = "#2b2340";
+      ctx.lineWidth = 3.5;
+      fitFont(countText, (compactTitle ? 16 : 20) * s, cardW - 24 * s, "bold");
+      var countY = cardY + (compactTitle ? 21 : 26) * s;
       ctx.fillText(countText, cssW / 2, countY);
       // A sliding window of up to nine pips centred on the selection.
-      var winHalf = 4;
+      var winHalf = compactTitle ? 3 : 4;
       var winFirst = Math.max(
         0,
         Math.min(pickedLevel - winHalf, LEVELS.length - 1 - winHalf * 2),
@@ -10294,10 +10546,10 @@
             "px system-ui, 'Segoe UI', Tahoma, sans-serif";
           ctx.fillText(String(i + 1), px, pipY + 1);
         } else {
-          ctx.fillStyle = "rgba(255,255,255,0.32)";
+          ctx.fillStyle = "rgba(43,35,64,0.10)";
           ctx.fill();
           ctx.lineWidth = 3;
-          ctx.strokeStyle = "rgba(43,35,64,0.7)";
+          ctx.strokeStyle = "rgba(43,35,64,0.55)";
           ctx.stroke();
           ctx.save();
           ctx.translate(px, pipY);
@@ -10312,13 +10564,13 @@
         }
       }
 
-      // Visual side arrows for every device.
+      // Visual side arrows, docked to the card edges.
       for (var ar = -1; ar <= 1; ar += 2) {
-        var ax = cssW / 2 + ar * Math.min(cssW * 0.36, 190 * s);
+        var ax = cssW / 2 + ar * Math.min(cardW / 2 - 34 * s, 190 * s);
         ctx.save();
         ctx.beginPath();
-        ctx.arc(ax, pipY, 18 * s, 0, TAU);
-        ctx.fillStyle = "rgba(255,250,242,0.88)";
+        ctx.arc(ax, pipY, 19 * s, 0, TAU);
+        ctx.fillStyle = "#ffffff";
         ctx.fill();
         ctx.lineWidth = 3.5;
         ctx.strokeStyle = "#2b2340";
@@ -10346,28 +10598,29 @@
         ctx.restore();
       }
 
-      // One compact play pill replaces the old wall of text.
-      var promptY = compactTitle
-        ? pipY + (device.portrait ? 66 : 54) * s
-        : cssH * 0.535;
+      // One prominent play button under the card.
+      var playY = cardY + cardH + (compactTitle ? 24 : 42) * s;
       var pillText = titleStartHint();
-      var pillFont = Math.round((compactTitle ? 21 : 25) * s);
+      var pillFont = Math.round((compactTitle ? 22 : 26) * s);
       ctx.font =
         "bold " + pillFont + "px system-ui, 'Segoe UI', Tahoma, sans-serif";
       var pillTw = ctx.measureText(pillText).width;
-      var pillW = Math.max(136 * s, pillTw + 62 * s);
-      var pillH = (compactTitle ? 48 : 56) * s;
+      var btnW = Math.max(180 * s, pillTw + 84 * s);
+      var btnH = (compactTitle ? 52 : 62) * s;
       var pillPulse = 1 + Math.sin(anim * 3.6) * 0.022 * enterEase;
       ctx.save();
-      ctx.translate(cssW / 2, promptY);
+      ctx.translate(cssW / 2, playY);
       ctx.scale(pillPulse, pillPulse);
-      ctx.fillStyle = "rgba(43,35,64,0.26)";
-      roundRectPath(-pillW / 2, -pillH / 2 + 5 * s, pillW, pillH, pillH / 2);
+      ctx.fillStyle = "rgba(43,35,64,0.30)";
+      roundRectPath(-btnW / 2, -btnH / 2 + 6 * s, btnW, btnH, btnH / 2);
       ctx.fill();
-      ctx.fillStyle = "#fff7ea";
+      var pg = ctx.createLinearGradient(0, -btnH / 2, 0, btnH / 2);
+      pg.addColorStop(0, "#ffe08a");
+      pg.addColorStop(1, "#ffb3d9");
+      ctx.fillStyle = pg;
       ctx.strokeStyle = "#2b2340";
       ctx.lineWidth = 4.5 * s;
-      roundRectPath(-pillW / 2, -pillH / 2, pillW, pillH, pillH / 2);
+      roundRectPath(-btnW / 2, -btnH / 2, btnW, btnH, btnH / 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#2b2340";
@@ -10378,14 +10631,14 @@
       ctx.fillText(pillText, 0, 1.5 * s);
       ctx.restore();
 
-      // Shortcut line under the play pill (keyboard only).
+      // Shortcut line under the play button (keyboard only).
       var shortHint = titleShortcutHint();
       if (shortHint) {
         ctx.fillStyle = "#ffffff";
         ctx.strokeStyle = "rgba(43,35,64,0.7)";
         ctx.lineWidth = 3.5;
         fitFont(shortHint, 15 * s, maxW);
-        var shortY = promptY + pillH * 0.5 + 20 * s;
+        var shortY = playY + btnH * 0.5 + 18 * s;
         ctx.strokeText(shortHint, cssW / 2, shortY);
         ctx.fillText(shortHint, cssW / 2, shortY);
       }
