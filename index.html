@@ -128,6 +128,11 @@
     dashGate: 0.34,
     dashGateSpike: 0.42,
     spikeDashGate: 0.5,
+    staircase: 0.18,
+    pillars: 0.26,
+    bridge: 0.3,
+    towerHop: 0.32,
+    skybridge: 0.4,
   };
   var THEMES = [
     {
@@ -1962,6 +1967,69 @@
       ],
       stars: 0.18,
     };
+  }
+  // Section moods: across a run the sky, hills, ground and sun drift from
+  // morning through noon into a golden dusk, so every quarter of the level
+  // reads differently at a glance.
+  function moodPalette(base, t) {
+    var warm = [255, 236, 176];
+    var rose = [255, 176, 150];
+    var dusk = [74, 52, 128];
+    var night = [38, 30, 84];
+    var out = {
+      sky: [base.sky[0], base.sky[1], base.sky[2]],
+      hills: [base.hills[0], base.hills[1]],
+      sun: base.sun,
+      ground: base.ground,
+      cloud: base.cloud,
+      accent: base.accent,
+      core: base.core,
+      track: base.track,
+      stars: base.stars,
+      sunset: 0,
+    };
+    if (t <= 0.5) {
+      var w = t / 0.5;
+      out.sky = [
+        mixColor(base.sky[0], warm, 0.26 * w),
+        mixColor(base.sky[1], warm, 0.24 * w),
+        mixColor(base.sky[2], [255, 216, 158], 0.26 * w),
+      ];
+      out.sun = mixColor(base.sun, [255, 246, 210], 0.35 * w);
+    } else {
+      var w2 = (t - 0.5) / 0.5;
+      var noonSky = [
+        mixColor(base.sky[0], warm, 0.26),
+        mixColor(base.sky[1], warm, 0.24),
+        mixColor(base.sky[2], [255, 216, 158], 0.26),
+      ];
+      var noonSun = mixColor(base.sun, [255, 246, 210], 0.35);
+      out.sky = [
+        mixColor(noonSky[0], night, 0.42 * w2),
+        mixColor(noonSky[1], dusk, 0.4 * w2),
+        mixColor(noonSky[2], rose, 0.5 * w2),
+      ];
+      out.hills = [
+        mixColor(base.hills[0], dusk, 0.35 * w2),
+        mixColor(base.hills[1], night, 0.32 * w2),
+      ];
+      out.ground = mixColor(base.ground, [255, 214, 170], 0.4 * w2);
+      out.sun = mixColor(noonSun, [255, 140, 100], 0.6 * w2);
+      out.cloud = mixColor(base.cloud, rose, 0.45 * w2);
+      out.stars = Math.max(base.stars, 0.7 * w2);
+      out.sunset = w2;
+    }
+    return out;
+  }
+  function activePalette() {
+    var base = paletteForLevel(
+      phase === "title" || designOpen ? pickedLevel : levelIdx,
+    );
+    if (phase === "playing" || phase === "won" || phase === "lost") {
+      if (tutorialActive) return base;
+      return moodPalette(base, currentProgress());
+    }
+    return base;
   }
   function applyCustomChange() {
     saveCustom();
@@ -5849,6 +5917,14 @@
     function bk(dx, above, h) {
       return { dx: dx, above: above, h: h || bs };
     }
+    // Terrain helpers: a column of n solid blocks (top at `top` px above the
+    // ground) and a floating deck of n blocks whose top is at `top`.
+    function colBlk(out, dx, n, top) {
+      for (var i = 0; i < n; i++) out.push(bk(dx + i * bs, 0, top));
+    }
+    function deckBlk(out, dx, n, top) {
+      for (var i = 0; i < n; i++) out.push(bk(dx + i * bs, top - bs, bs));
+    }
     function sw(dx, above, r) {
       return { dx: dx, above: above, r: r };
     }
@@ -5913,17 +5989,24 @@
         name: "zigzag",
         minD: 0.1,
         build: function () {
-          var tall = R0() < 0.5;
-          return {
-            w: 235,
-            blocks: [
-              bk(18, 0, bs),
-              bk(82, 0, tall ? bs * 2 : bs),
-              bk(146, 0, bs),
-            ],
-            spikes: [],
-            pickups: [pu(50, 112), pu(114, tall ? 178 : 112), pu(178, 112)],
-          };
+          // Up a 64 px step, up another, then hop down the same way. Step
+          // spacing follows jump timing: 0.68 s of speed climbing, 0.82 s
+          // dropping. Columns are three blocks wide so landings have room.
+          var up = Math.round(speed * 0.68);
+          var down = Math.round(speed * 0.82);
+          var blocks = [];
+          var treats = [];
+          var x = 20;
+          colBlk(blocks, x, 3, bs);
+          treats.push(pu(x + bs * 1.5, bs + 50));
+          x += up;
+          colBlk(blocks, x, 3, 2 * bs);
+          treats.push(pu(x + bs * 1.5, 2 * bs + 50));
+          x += down;
+          colBlk(blocks, x, 3, bs);
+          treats.push(pu(x + bs * 1.5, bs + 50));
+          x += 3 * bs;
+          return { w: x + 70, blocks: blocks, spikes: [], pickups: treats };
         },
       },
       {
@@ -5955,12 +6038,22 @@
         name: "tripleBlock",
         minD: 0.22,
         build: function () {
-          return {
-            w: 240,
-            blocks: [bk(20, 0, bs), bk(84, 0, bs * 2), bk(148, 0, bs)],
-            spikes: [],
-            pickups: [pu(52, 108), pu(116, 176), pu(180, 108)],
-          };
+          // Two same-height decks, then a step up to a taller deck.
+          var flat = Math.round(speed * 0.77);
+          var up = Math.round(speed * 0.68);
+          var blocks = [];
+          var treats = [];
+          var x = 20;
+          colBlk(blocks, x, 3, bs);
+          treats.push(pu(x + bs * 1.5, bs + 50));
+          x += flat;
+          colBlk(blocks, x, 3, bs);
+          treats.push(pu(x + bs * 1.5, bs + 50));
+          x += up;
+          colBlk(blocks, x, 3, 2 * bs);
+          treats.push(pu(x + bs * 1.5, 2 * bs + 52));
+          x += 3 * bs;
+          return { w: x + 70, blocks: blocks, spikes: [], pickups: treats };
         },
       },
       {
@@ -6062,12 +6155,18 @@
         name: "stairs",
         minD: 0.38,
         build: function () {
-          return {
-            w: 215,
-            blocks: [bk(24, 0, bs), bk(88, 0, bs), bk(88, bs, bs)],
-            spikes: [],
-            pickups: [pu(56, 108), pu(120, 170)],
-          };
+          // One 64 px step, then a 128 px deck with a gap to land on top.
+          var up = Math.round(speed * 0.68);
+          var blocks = [];
+          var treats = [];
+          var x = 20;
+          colBlk(blocks, x, 3, bs);
+          treats.push(pu(x + bs * 1.5, bs + 50));
+          x += up;
+          colBlk(blocks, x, 3, 2 * bs);
+          treats.push(pu(x + bs * 1.5, 2 * bs + 52));
+          x += 3 * bs;
+          return { w: x + 70, blocks: blocks, spikes: [], pickups: treats };
         },
       },
       {
@@ -6424,6 +6523,128 @@
             blocks: [],
             spikes: [sp(16, sh - 2)],
             pits: [{ dx: pitDx, w: pw, gate: 1 }],
+            pickups: treats,
+          };
+        },
+      },
+      // --- Terrain patterns: climbs, decks, pillars and towers. Every gap is a
+      // fraction of the current speed so a full-hold jump lands on the next
+      // deck: 0.68 s of speed climbs one 64 px step, 0.77 s of speed hops
+      // between decks of the same height. Columns are three blocks wide so the
+      // landing window is comfortable.
+      {
+        name: "staircase",
+        minD: 0.18,
+        build: function () {
+          var blocks = [];
+          var treats = [];
+          var stepUp = Math.round(speed * 0.68);
+          var flat = Math.round(speed * 0.77);
+          var x = 20;
+          for (var s = 1; s <= 3; s++) {
+            colBlk(blocks, x, 3, s * bs);
+            treats.push(pu(x + bs * 1.5, s * bs + 50));
+            x += s < 3 ? stepUp : flat;
+          }
+          colBlk(blocks, x, 3, 3 * bs); // top deck
+          treats.push(pu(x + bs * 1.5, 3 * bs + 54));
+          x += 3 * bs;
+          return { w: x + 70, blocks: blocks, spikes: [], pickups: treats };
+        },
+      },
+      {
+        name: "pillars",
+        minD: 0.26,
+        build: function () {
+          var n = rint(3, 4);
+          var flat = Math.round(speed * 0.77);
+          var blocks = [];
+          var treats = [];
+          var spikes = [];
+          var x = 20;
+          for (var i = 0; i < n; i++) {
+            colBlk(blocks, x, 3, bs);
+            treats.push(pu(x + bs * 1.5, bs + 50));
+            if (i < n - 1) {
+              var gx = x + 3 * bs + (flat - 3 * bs) * 0.5;
+              spikes.push(sp(gx - sh * 0.5, sh - 2));
+            }
+            x += flat;
+          }
+          return {
+            w: x - flat + 3 * bs + 70,
+            blocks: blocks,
+            spikes: spikes,
+            pickups: treats,
+          };
+        },
+      },
+      {
+        name: "bridge",
+        minD: 0.3,
+        build: function () {
+          var n = rint(3, 4);
+          var flat = Math.round(speed * 0.77);
+          var span = (n - 1) * flat + 3 * bs;
+          var blocks = [];
+          var treats = [];
+          var x = 20;
+          for (var i = 0; i < n; i++) {
+            colBlk(blocks, x, 3, bs);
+            treats.push(pu(x + bs * 1.5, bs + 46));
+            x += flat;
+          }
+          return {
+            w: 20 + span + 80,
+            blocks: blocks,
+            spikes: [],
+            pits: [{ dx: 20, w: span }],
+            pickups: treats,
+          };
+        },
+      },
+      {
+        name: "towerHop",
+        minD: 0.32,
+        build: function () {
+          var n = rint(2, 3);
+          var flat = Math.round(speed * 0.77);
+          var blocks = [];
+          var treats = [];
+          var x = 20;
+          for (var i = 0; i < n; i++) {
+            colBlk(blocks, x, 3, 2 * bs);
+            treats.push(pu(x + bs * 1.5, 2 * bs + 52));
+            x += flat;
+          }
+          return {
+            w: x - flat + 3 * bs + 70,
+            blocks: blocks,
+            spikes: [],
+            pickups: treats,
+          };
+        },
+      },
+      {
+        name: "skybridge",
+        minD: 0.4,
+        build: function () {
+          var n = rint(2, 3);
+          var flat = Math.round(speed * 0.77);
+          var span = (n - 1) * flat + 3 * bs;
+          var blocks = [];
+          var treats = [];
+          var x = 20;
+          for (var i = 0; i < n; i++) {
+            deckBlk(blocks, x, 3, 96);
+            treats.push(pu(x + bs * 1.5, 96 + 46));
+            x += flat;
+          }
+          return {
+            w: 20 + span + 90,
+            blocks: blocks,
+            spikes: [],
+            pits: [{ dx: 20, w: span }],
             pickups: treats,
           };
         },
@@ -6968,7 +7189,9 @@
       time: round(elapsed),
       section: sectionIdx + 1,
     };
-    var safe = invuln > 0 || shield > 0;
+    // A dash-gate pit is only safe mid-dash: post-hit invulnerability or a
+    // shield must not let a player bounce across a gate without dashing.
+    var safe = pit && pit.gate ? dashTimer > 0 : invuln > 0 || shield > 0;
     if (!safe) {
       if (guardian.active) {
         guardianSave();
@@ -7029,9 +7252,7 @@
 
   /* 8. UPDATE */
   function update(dt) {
-    PAL = paletteForLevel(
-      phase === "title" || designOpen ? pickedLevel : levelIdx,
-    );
+    PAL = activePalette();
     anim += dt;
     if (restartGuard > 0) restartGuard -= dt;
     if (flash > 0) flash = Math.max(0, flash - dt);
@@ -7730,9 +7951,7 @@
 
   function render() {
     syncDesignChrome();
-    PAL = paletteForLevel(
-      phase === "title" || designOpen ? pickedLevel : levelIdx,
-    );
+    PAL = activePalette();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = css(PAL.sky[1]);
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -8644,7 +8863,7 @@
     // Paper sun with a sleepy face and turning rays, top right.
     ctx.save();
     var sunX = world.w - 150,
-      sunY = 118;
+      sunY = 118 + Math.round((PAL.sunset || 0) * 96);
     ctx.fillStyle = css(PAL.sun, 0.22);
     ctx.beginPath();
     ctx.arc(sunX, sunY, 96 + Math.sin(anim * 2) * 5, 0, TAU);
@@ -13671,6 +13890,8 @@
         x0: round(o.x),
         w: round(o.w),
         y: round(o.y + o.h / 2),
+        y0: round(o.y),
+        h: round(o.h),
         type: o.type,
         pat: o.pat || "",
         gate: o.gate ? 1 : 0,
@@ -13862,68 +14083,185 @@
       }
     }
     if (hero.grounded) {
-      var nd = Infinity;
+      var feet = hero.y + hh;
+      var surfH = GY - feet;
+      var nearestBlock = null;
+      var blockGap = Infinity;
+      var hazGap = Infinity;
+      // Right edge of the platform we stand on: from our support block across
+      // every contiguous block with the same top.
+      var platRight = hero.support
+        ? hero.support.x + hero.support.w
+        : hero.x + hw;
+      if (hero.support) {
+        var grew = true;
+        while (grew) {
+          grew = false;
+          for (i = 0; i < obstacles.length; i++) {
+            var pb = obstacles[i];
+            if (pb.type !== "block") continue;
+            if (Math.abs(pb.y - hero.support.y) > 1) continue;
+            if (pb.x <= platRight + 1 && pb.x + pb.w > platRight + 1) {
+              platRight = pb.x + pb.w;
+              grew = true;
+            }
+          }
+        }
+      }
       for (i = 0; i < obstacles.length; i++) {
         ob = obstacles[i];
         if (ob.x + ob.w < hero.x - 14) continue;
-        if (ob.x > hero.x + speed * 0.8 + 120) continue;
+        if (ob.x > hero.x + speed * 0.95 + 80) continue;
         if (ob.type === "pad") continue;
         // A dash gate is handled above: skip it, and ignore what lies past it.
         if (ob.type === "pit" && ob.gate) continue;
         if (gate && ob.x > gate.x) continue;
-        // High floating blocks pass safely over a grounded hero.
-        if (ob.type === "block" && ob.y + ob.h < GY - hh * 1.85) continue;
-        if (ob.type === "saw" && ob.y + ob.h < GY - hh * 1.85) continue;
         var gapToLeft = ob.x - (hero.x + hw);
-        if (gapToLeft < nd) nd = gapToLeft;
+        if (ob.type === "block") {
+          if (hero.support === ob) continue;
+          // Blocks fully above our head are ceilings we run under; blocks whose
+          // top sits below our feet are behind or below us.
+          if (ob.y + ob.h <= feet - 46) continue;
+          var rise0 = feet - ob.y;
+          // Same level as our feet: part of the platform we stand on unless a
+          // gap separates it from that platform's right edge.
+          if (rise0 <= 2 && hero.support && ob.x <= platRight + 1) continue;
+          // Lower block: only a landing deck ahead of our platform, and not
+          // so far below that stepping down could not land on it.
+          if (rise0 < -2) {
+            if (!hero.support || ob.x <= platRight + 1 || rise0 < -160)
+              continue;
+          }
+          if (gapToLeft < blockGap) {
+            blockGap = gapToLeft;
+            nearestBlock = ob;
+          }
+        } else if (ob.type === "spike") {
+          if (feet <= GY - ob.h + 4) continue; // we stand above its tip
+          if (gapToLeft < hazGap) hazGap = gapToLeft;
+        } else if (ob.type === "saw") {
+          if (ob.y + ob.h <= feet - 46 || ob.y >= feet) continue;
+          if (gapToLeft < hazGap) hazGap = gapToLeft;
+        } else if (ob.type === "pit") {
+          if (surfH > 8) continue; // standing on a deck above the pit
+          if (gapToLeft < hazGap) hazGap = gapToLeft;
+        }
       }
-      if (nd === Infinity) return;
       var look = speed * 0.21 + 30;
-      if (nd <= look) tryJump();
+      if (nearestBlock && blockGap <= hazGap) {
+        var rise = feet - nearestBlock.y;
+        if (rise > 132) {
+          // Too tall for a plain jump: jump at the face and flip over it.
+          if (blockGap <= look) tryJump();
+          return;
+        }
+        // Plain jump: jump at the moment the landing spot falls on the block.
+        var vy0 = -R.jumpVelocity;
+        var h0 = 0;
+        var tLand = 0;
+        var fdt = 1 / 60;
+        for (var fj = 0; fj < 90; fj++) {
+          var gmul0 = vy0 < 0 ? JUMP_GRAV_UP : JUMP_GRAV_DOWN;
+          if (Math.abs(vy0) < JUMP_APEX_BAND) gmul0 = JUMP_APEX_GRAV;
+          vy0 += R.gravity * gmul0 * fdt;
+          h0 -= vy0 * fdt;
+          tLand += fdt;
+          // Coming down onto the block top (not the rise past it).
+          if (vy0 > 0 && h0 <= rise) break;
+        }
+        var landX = hero.x + tLand * speed;
+        // Land on the near side of the block top (not its lip): leaves room
+        // to hop straight on to the next deck.
+        var shallow = Math.max(48, nearestBlock.w * 0.6);
+        if (landX >= nearestBlock.x + 10 && landX <= nearestBlock.x + shallow)
+          tryJump();
+        // Adjacent step or wall (no room for a landing-window jump): hop now
+        // and let the air logic flip over it if the face is too tall.
+        else if (blockGap <= look) tryJump();
+        return;
+      }
+      if (hazGap <= look) tryJump();
       return;
     }
 
     if (hero.jumpsUsed >= 2) return;
-    // Predict the current arc against every nearby obstacle. Double jump
-    // only when the arc would hit one: a block face, spike, saw or pit.
+    // Predict the current arc with the game's own gravity model (asymmetric
+    // gravity with an apex hang). Double jump only when the arc would hit an
+    // obstacle face, spike or saw, or come down in a pit.
     var feet = hero.y + hh;
     var lead = hw * 0.82;
-    var tGround = Infinity;
-    if (hero.vy >= 0 && !overPit(hero.x)) {
-      var discG = hero.vy * hero.vy + 2 * R.gravity * Math.max(0, GY - feet);
-      tGround = (-hero.vy + Math.sqrt(discG)) / R.gravity;
+    var ARC_STEP = 1 / 120;
+    function arcAdvance(yy, vy, stp) {
+      var gm = vy < 0 ? JUMP_GRAV_UP : JUMP_GRAV_DOWN;
+      if (Math.abs(vy) < JUMP_APEX_BAND) gm = JUMP_APEX_GRAV;
+      vy += R.gravity * gm * stp;
+      if (vy > 1500) vy = 1500;
+      yy += vy * stp;
+      return [yy, vy];
     }
-    function yAt(t) {
-      return feet + hero.vy * t + 0.5 * R.gravity * t * t;
+    function arcAt(t) {
+      var yy = feet,
+        vy = hero.vy,
+        rem = t;
+      while (rem > 0) {
+        var stp = Math.min(ARC_STEP, rem);
+        var r = arcAdvance(yy, vy, stp);
+        yy = r[0];
+        vy = r[1];
+        rem -= stp;
+      }
+      return yy;
+    }
+    function landTimeTo(targetY) {
+      var yy = feet,
+        vy = hero.vy,
+        t = 0;
+      if (feet >= targetY && vy > 0) return 0;
+      while (t < 1.4) {
+        var r = arcAdvance(yy, vy, ARC_STEP);
+        yy = r[0];
+        vy = r[1];
+        t += ARC_STEP;
+        if (vy > 0 && yy >= targetY) return t;
+      }
+      return Infinity;
+    }
+    // Where the arc comes down: on a block top if one is in reach, else the ground.
+    var landT = landTimeTo(GY);
+    var landBlock = null;
+    for (i = 0; i < obstacles.length; i++) {
+      ob = obstacles[i];
+      if (ob.type !== "block" || hero.support === ob) continue;
+      if (ob.x + ob.w < hero.x - 12) continue;
+      if (ob.x > hero.x + speed * 0.9) continue;
+      var tB = landTimeTo(ob.y);
+      if (!isFinite(tB) || tB >= landT) continue;
+      var lxB = hero.x + tB * speed;
+      if (lxB >= ob.x - hw + 4 && lxB <= ob.x + ob.w + hw - 4) {
+        landT = tB;
+        landBlock = ob;
+      }
     }
     var dangerBlock = false;
-    var dangerOther = false;
+    var dangerOther =
+      !landBlock && isFinite(landT) && overPit(hero.x + landT * speed);
     for (i = 0; i < obstacles.length; i++) {
       ob = obstacles[i];
       if (ob.x + ob.w < hero.x - 12) continue;
-      if (ob.x > hero.x + speed * 0.6) continue;
-      if (ob.type === "pad") continue;
-      if (ob.type === "pit" && ob.gate) continue; // the dash handles gates
-      if (ob.type === "block" && hero.support === ob) continue;
+      if (ob.x > hero.x + speed * 0.7) continue;
+      if (ob.type === "pad" || ob.type === "pit") continue;
+      if (ob === landBlock) continue;
+      // Every block of the deck we are about to land on is friendly.
+      if (landBlock && Math.abs(ob.y - landBlock.y) < 1) continue;
       var tEnter = Math.max(0, (ob.x - 4 - (hero.x + lead)) / speed);
+      if (tEnter >= landT - 0.005 || tEnter > 0.6) continue;
       var tExit = Math.max(0, (ob.x + ob.w + 4 - (hero.x - lead)) / speed);
-      if (tEnter > 0.5) continue;
-      // Landing before reaching this obstacle is safe: jump again from the ground.
-      if (ob.type !== "pit" && tEnter > tGround + 0.015) continue;
-      var danger;
-      if (ob.type === "pit") {
-        // Ground is missing here: either end of the arc must stay above GY.
-        danger = yAt(tEnter) > GY - 8 || yAt(tExit) > GY - 8;
-      } else if (ob.type === "spike" || ob.type === "saw") {
-        var top = ob.type === "spike" ? GY - ob.h : ob.y;
-        danger = yAt(tEnter) > top - 6 || yAt(tExit) > top - 6;
-      } else if (ob.type === "block") {
-        danger = yAt(tEnter) > ob.y - 6;
+      if (ob.type === "block") {
+        if (arcAt(tEnter) > ob.y - 6) dangerBlock = true;
+        continue;
       }
-      if (danger) {
-        if (ob.type === "block") dangerBlock = true;
-        else dangerOther = true;
-      }
+      var top = ob.type === "spike" ? GY - ob.h : ob.y;
+      if (arcAt(tEnter) > top - 6 || arcAt(tExit) > top - 6) dangerOther = true;
     }
     // Hit a block face now; for spikes, saws and pits wait until near the
     // apex so the double jump extends the arc instead of cutting it short.
