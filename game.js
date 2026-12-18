@@ -118,6 +118,9 @@
     spikeBlock: 0.68,
     spikeTower: 0.7,
     gauntlet: 0.75,
+    dashGate: 0.34,
+    dashGateSpike: 0.42,
+    spikeDashGate: 0.5,
   };
   var THEMES = [
     {
@@ -540,6 +543,11 @@
    * moves (short hop, held jump, flip, dash) and hazards (spike, block, pit,
    * saw), then a short combined run. Distances are in world pixels at the
    * fixed tutorial speed; x = hero.x + distance. */
+  // Dash gate pits are GATE_W seconds-of-speed wide: wider than any jump
+  // (full jump + flip + coyote clears ~1.30 * speed) and shorter than one
+  // dash (DASH_DUR * DASH_MULT = 1.936 * speed). Declared before TUTORIAL
+  // because the tutorial course uses it.
+  var GATE_W = 1.56;
   var TUTORIAL_SPEED = 300;
   var TUTORIAL = (function () {
     var th = THEMES[0];
@@ -609,15 +617,23 @@
         },
       ],
       // Obstacles in hero-relative distance. bh: block height, sh: spike height.
+      // hint: the action bubble shown over the obstacle inside the tutorial.
       items: [
-        { type: "spike", at: 760, w: 46, h: 42 }, // hop
-        { type: "block", at: 1680, w: 64, h: 92 }, // hold: higher than a tap
-        { type: "block", at: 2740, w: 64, h: 176 }, // flip: higher than a full jump
-        { type: "pit", at: 3860, w: 110 }, // dash across
-        { type: "saw", at: 4880, r: 32, above: 26 }, // saw (hold jump clears it)
-        { type: "spike", at: 5860, w: 46, h: 42 }, // combo
-        { type: "block", at: 6400, w: 64, h: 92 },
-        { type: "pit", at: 6960, w: 90 },
+        { type: "spike", at: 760, w: 46, h: 42, hint: "jump" }, // hop
+        { type: "block", at: 1680, w: 64, h: 92, hint: "hold" }, // hold: higher than a tap
+        { type: "block", at: 2740, w: 64, h: 176, hint: "flip" }, // flip: higher than a full jump
+        // Dash gate: wider than any jump (flip included), crossed only by dash.
+        {
+          type: "pit",
+          at: 3860,
+          w: Math.round(TUTORIAL_SPEED * GATE_W),
+          gate: 1,
+          hint: "dash",
+        },
+        { type: "saw", at: 4880, r: 32, above: 26, hint: "hold" }, // saw (hold jump clears it)
+        { type: "spike", at: 5860, w: 46, h: 42, hint: "jump" }, // combo
+        { type: "block", at: 6400, w: 64, h: 92, hint: "hold" },
+        { type: "pit", at: 6960, w: 90, hint: "jump" },
       ],
       props: [
         380, 960, 1420, 2050, 2400, 3150, 3620, 4230, 4640, 5160, 5650, 6200,
@@ -4101,9 +4117,17 @@
   var dashCharges = 2; // dashes available
   var dashMax = 2;
   var dashRecharge = 0; // seconds until the next charge
-  var DASH_DUR = 0.26;
-  var DASH_MULT = 3.1;
+  var DASH_DUR = 0.44;
+  var DASH_MULT = 4.4;
   var DASH_RECHARGE = 3.5;
+  // GATE_W (declared near TUTORIAL) sizes dash gate pits; the numbers stay in
+  // "seconds of speed" so the rule holds at every level speed.
+  function gatePitWidth() {
+    return Math.round(speed * GATE_W);
+  }
+  function dashRangePx() {
+    return DASH_DUR * DASH_MULT * speed;
+  }
   // No death in solo play: a hit throws the hero back instead.
   var KNOCKBACK_PX = 480; // base throw-back distance on a hit
   var KNOCKBACK_SPEED = 900; // px/s the world rushes back during a throw
@@ -4140,6 +4164,8 @@
   var finishFxMode = "";
   var finishFxSpark = 0;
   var finishFxCount = 0;
+  var gateShown = false; // the finish gate has opened on this run
+  var gateRemaining = 0; // px of ground still to travel past it
   var racePanelOpen = false;
   var racePanelView = "menu";
   var raceUI = null;
@@ -4186,6 +4212,7 @@
   var gapCount = 0;
   var lastPattern = "";
   var recentPatterns = [];
+  var lastGateDist = -1e9; // spawn dist of the last dash gate pattern
   var bannerText = "";
   var bannerSub = "";
   var bannerTimer = 0;
@@ -5195,9 +5222,12 @@
     speed = lv.speedStart;
     dist = 0;
     nextChunkDist = 320;
+    gateShown = false;
+    gateRemaining = 0;
     gapCount = 0;
     lastPattern = "";
     recentPatterns = [];
+    lastGateDist = -1e9;
     bannerText = T("bannerLevel", {
       n: levelIdx + 1,
       name: levelNameOf(lv),
@@ -5262,6 +5292,8 @@
     time = TUTORIAL.duration;
     speed = TUTORIAL.speedStart;
     dist = 0;
+    gateShown = false;
+    gateRemaining = 0;
     nextChunkDist = Infinity; // no random chunks
     obstacles.length = 0;
     pickups.length = 0;
@@ -5284,6 +5316,7 @@
         obstacles.push({
           type: "spike",
           pat: "tutorial",
+          hint: it.hint || "",
           x: x,
           y: GY - it.h,
           w: it.w,
@@ -5293,6 +5326,7 @@
         obstacles.push({
           type: "block",
           pat: "tutorial",
+          hint: it.hint || "",
           x: x,
           y: GY - it.h,
           w: it.w,
@@ -5302,6 +5336,8 @@
         obstacles.push({
           type: "pit",
           pat: "tutorial",
+          hint: it.hint || "",
+          gate: it.gate ? 1 : 0,
           x: x,
           y: GY,
           w: it.w,
@@ -5311,6 +5347,7 @@
         obstacles.push({
           type: "saw",
           pat: "tutorial",
+          hint: it.hint || "",
           x: x,
           y: GY - it.above - it.r,
           w: it.r * 2,
@@ -5462,10 +5499,24 @@
   }
 
   function finishGateX() {
-    var remaining = raceActive
-      ? Math.max(0, raceTrack - dist)
-      : Math.max(0, time) * Math.max(speed, 1);
+    var remaining = raceActive ? Math.max(0, raceTrack - dist) : gateRemaining;
     return hero.x + 130 + remaining;
+  }
+  // The finish gate opens only once the run is nearly over. It used to be
+  // drawn from the first frame, so the tutorial showed it long before its end.
+  // Once it is on screen it is part of the course: it slides with the ground at
+  // the ground's own speed, so a dash or a knockback moves it exactly as far as
+  // that moves the track.
+  var FINISH_GATE_LEAD = 900; // px of track left when the gate opens
+  function finishGateVisible() {
+    if (phase !== "playing" && !heroInPortal()) return false;
+    return raceActive || gateShown;
+  }
+  // The level ends with the hero flying into the finish gate. The win screen
+  // holds that moment: the gate stays open where he went through, and the
+  // track is not given a second copy of him standing on it.
+  function heroInPortal() {
+    return phase === "won" && !raceActive;
   }
   function beginFinishSequence(mode) {
     if (finishFxTimer > 0) return;
@@ -6276,6 +6327,65 @@
           };
         },
       },
+      // Dash gates: pits wider than any jump (a full jump, a flip and coyote
+      // time still fall short), crossable only by dashing. Treats ride the
+      // dash line across the gap, so they mark the safe path.
+      {
+        name: "dashGate",
+        minD: 0.34,
+        hasGate: true,
+        build: function () {
+          var pw = gatePitWidth();
+          var treats = [];
+          for (var g = 1; g <= 5; g++) treats.push(pu(24 + (pw * g) / 6, 58));
+          return {
+            w: 24 + pw + 70,
+            blocks: [],
+            spikes: [],
+            pits: [{ dx: 24, w: pw, gate: 1 }],
+            pickups: treats,
+          };
+        },
+      },
+      {
+        name: "dashGateSpike",
+        minD: 0.42,
+        hasGate: true,
+        build: function () {
+          var pw = gatePitWidth();
+          var spikeDx = Math.round(24 + pw + speed * 0.62 + 30);
+          var treats = [];
+          for (var g = 1; g <= 5; g++) treats.push(pu(24 + (pw * g) / 6, 58));
+          treats.push(pu(spikeDx + 4, 118));
+          treats.push(pu(spikeDx + 28, 150));
+          return {
+            w: spikeDx + 46 + 40,
+            blocks: [],
+            spikes: [sp(spikeDx, sh - 2)],
+            pits: [{ dx: 24, w: pw, gate: 1 }],
+            pickups: treats,
+          };
+        },
+      },
+      {
+        name: "spikeDashGate",
+        minD: 0.5,
+        hasGate: true,
+        build: function () {
+          var pw = gatePitWidth();
+          var pitDx = Math.round(16 + 46 + speed * 0.72 + 30);
+          var treats = [pu(16 + 20, 118), pu(16 + 30, 150)];
+          for (var g = 1; g <= 5; g++)
+            treats.push(pu(pitDx + (pw * g) / 6, 58));
+          return {
+            w: pitDx + pw + 50,
+            blocks: [],
+            spikes: [sp(16, sh - 2)],
+            pits: [{ dx: pitDx, w: pw, gate: 1 }],
+            pickups: treats,
+          };
+        },
+      },
     ];
   }
 
@@ -6322,16 +6432,22 @@
     var secInfo = sectionFor(lv, d);
     var pool = secInfo.section.patterns;
     var options = [];
+    // Dash gates need a dash charge: keep at least ~3.2s of travel between
+    // them so the 3.5s recharge can keep up.
+    var gateReady = dist - lastGateDist >= speed * 3.2;
+    function usable(p) {
+      return p && (gateReady || !p.hasGate);
+    }
     // A short "no repeat" bag keeps the last few patterns out of the draw so a
     // run never settles into a loop of the same two hazards.
     for (var ai = 0; ai < pool.length; ai++) {
       var p = PATTERN_MAP[pool[ai]];
-      if (p && recentPatterns.indexOf(p.name) < 0) options.push(p);
+      if (usable(p) && recentPatterns.indexOf(p.name) < 0) options.push(p);
     }
     if (!options.length) {
       for (var bi = 0; bi < pool.length; bi++) {
         var bp = PATTERN_MAP[pool[bi]];
-        if (bp && recentPatterns.indexOf(bp.name) < 0) {
+        if (usable(bp) && recentPatterns.indexOf(bp.name) < 0) {
           options.push(bp);
           break;
         }
@@ -6340,7 +6456,7 @@
     if (!options.length) {
       for (var ci = 0; ci < pool.length; ci++) {
         var cp = PATTERN_MAP[pool[ci]];
-        if (cp) {
+        if (usable(cp)) {
           options.push(cp);
           break;
         }
@@ -6366,6 +6482,7 @@
     lastPattern = pat.name;
     recentPatterns.push(pat.name);
     while (recentPatterns.length > 6) recentPatterns.shift();
+    if (pat.hasGate) lastGateDist = dist;
     var layout = pat.build();
     // Spawn just past the right edge of the world so obstacles enter from
     // off-screen on any width class (wide monitors get a wider world).
@@ -6427,6 +6544,7 @@
       obstacles.push({
         type: "pit",
         pat: pat.name,
+        gate: pt.gate ? 1 : 0,
         x: spawnX + pt.dx,
         y: GY,
         w: pt.w,
@@ -6883,8 +7001,9 @@
     for (var i = 0; i < pickups.length; i++) pickups[i].age += dt;
 
     if (phase !== "playing") {
-      // Gentle idle scroll behind the overlays.
-      dist += 26 * dt;
+      // Gentle idle scroll behind the overlays, except on the solo win screen:
+      // that frame is held still so the gate the hero went through stays put.
+      if (!heroInPortal()) dist += 26 * dt;
       return;
     }
 
@@ -6894,13 +7013,15 @@
     }
 
     if (raceStun > 0) raceStun = Math.max(0, raceStun - dt);
-    if (raceActive) {
-      elapsed += dt;
-    } else {
-      time -= dt;
-      elapsed += dt;
+    elapsed += dt;
+    if (!raceActive) {
+      time = Math.max(0, time - dt);
       if (time <= 0) {
         time = 0;
+        // Out of time before the gate: end on whatever part of it is on screen,
+        // or open it at the hero if the last stretch never came into view.
+        gateShown = true;
+        if (hero.x + 130 + gateRemaining > world.w - 60) gateRemaining = 0;
         beginFinishSequence(tutorialActive ? "tutorial" : "solo");
         return;
       }
@@ -6941,6 +7062,24 @@
       time = 0;
       finishRaceLocal();
       return;
+    }
+    if (!raceActive) {
+      // The gate opens on the last stretch, then scrolls with the ground.
+      if (
+        !gateShown &&
+        Math.max(0, time) * Math.max(1, speed) <= FINISH_GATE_LEAD
+      ) {
+        gateShown = true;
+        gateRemaining = Math.max(0, time) * Math.max(1, speed);
+      }
+      if (gateShown) {
+        gateRemaining = Math.max(0, gateRemaining - scroll);
+        if (gateRemaining <= 0) {
+          time = 0;
+          beginFinishSequence(tutorialActive ? "tutorial" : "solo");
+          return;
+        }
+      }
     }
 
     var secInfo = sectionFor(lv, d);
@@ -7559,7 +7698,7 @@
     drawSpeedLines();
     drawGround();
     drawProps();
-    if (phase === "playing") drawFinishGate();
+    if (finishGateVisible()) drawFinishGate();
 
     var i;
     for (i = 0; i < obstacles.length; i++) {
@@ -7577,13 +7716,22 @@
     for (i = 0; i < obstacles.length; i++) {
       if (obstacles[i].type === "saw") drawSaw(obstacles[i]);
     }
+    for (i = 0; i < obstacles.length; i++) {
+      if (obstacles[i].type === "pit" && obstacles[i].gate)
+        drawDashGateMarks(obstacles[i]);
+    }
+    if (tutorialActive) drawTutorialSigns();
     for (i = 0; i < pickups.length; i++) drawPickup(pickups[i]);
-    drawTrail();
-    for (i = 0; i < trailFlies.length; i++) drawTrailFly(trailFlies[i], i);
+    if (!heroInPortal()) {
+      drawTrail();
+      for (i = 0; i < trailFlies.length; i++) drawTrailFly(trailFlies[i], i);
+    }
     drawGuardian();
     if (raceActive) drawOpponents();
-    drawHeroShadow();
-    drawHero();
+    if (!heroInPortal()) {
+      drawHeroShadow();
+      drawHero();
+    }
     if (finishFxTimer > 0) drawFinishSpectacle();
     drawParticles();
     drawFloaters();
@@ -9424,6 +9572,31 @@
       w = s.w,
       h = s.h - 4;
     var wob = Math.sin(anim * 5 + s.x * 0.03) * 1.4;
+    // Danger glow so spikes pop from the pastel background instead of blending
+    // into it (the first tutorial spike was almost invisible without this).
+    var gp = 0.5 + 0.5 * Math.sin(anim * 6 + s.x * 0.02);
+    var glowR = w * 1.55 + 16;
+    var glow = ctx.createRadialGradient(
+      x + w / 2,
+      GY - h * 0.45,
+      3,
+      x + w / 2,
+      GY - h * 0.45,
+      glowR,
+    );
+    glow.addColorStop(0, "rgba(255,86,110," + (0.44 + gp * 0.2) + ")");
+    glow.addColorStop(0.55, "rgba(255,120,90," + (0.16 + gp * 0.08) + ")");
+    glow.addColorStop(1, "rgba(255,120,90,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x + w / 2, GY - h * 0.45, glowR, 0, TAU);
+    ctx.fill();
+    // Ringed footprint on the ground.
+    ctx.strokeStyle = "rgba(43,35,64," + (0.4 + gp * 0.25) + ")";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(x + w / 2, GY + 2, w * 0.62, 7, 0, 0, TAU);
+    ctx.stroke();
     // Soft base shadow.
     ctx.fillStyle = "rgba(43,35,64,0.16)";
     ctx.beginPath();
@@ -9442,7 +9615,7 @@
     ctx.fillStyle = sg;
     ctx.fill();
     ctx.strokeStyle = "#2b2340";
-    ctx.lineWidth = 4.5;
+    ctx.lineWidth = 5.5;
     ctx.stroke();
     // Right flank shading.
     ctx.beginPath();
@@ -9481,7 +9654,10 @@
   }
 
   function drawPit(o) {
-    var deep = mixColor([255, 93, 111], [43, 35, 64], 0.72);
+    var gate = !!o.gate;
+    var deep = gate
+      ? mixColor([56, 198, 244], [43, 35, 64], 0.72)
+      : mixColor([255, 93, 111], [43, 35, 64], 0.72);
     var x = o.x,
       w = o.w;
     // Dark chasm fill.
@@ -9501,7 +9677,7 @@
     ctx.fillStyle = pg;
     ctx.fill();
     // Painted inner walls.
-    ctx.strokeStyle = "rgba(255,122,89,0.45)";
+    ctx.strokeStyle = gate ? "rgba(120,220,255,0.55)" : "rgba(255,122,89,0.45)";
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(x + 5, GY + 6);
@@ -9510,8 +9686,8 @@
     ctx.lineTo(x + w - 10, GY + 64);
     ctx.stroke();
     // Glowing wavy surface line.
-    ctx.strokeStyle = "#ff7a59";
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = gate ? "#5fe0ff" : "#ff7a59";
+    ctx.lineWidth = gate ? 6 : 5;
     ctx.beginPath();
     for (px = 0; px <= w + 8; px += 8) {
       var wy = GY + 8 + Math.sin(anim * 6 + (x + px) * 0.06) * 4;
@@ -9524,7 +9700,9 @@
       var ffx = x + 24 + hash(ff * 4.3 + x * 0.01) * (w - 48);
       var ffy = GY + 52 - ((anim * 18 + ff * 29) % 54);
       var fa = 0.4 + 0.5 * Math.sin(anim * 4 + ff);
-      ctx.fillStyle = "rgba(255,238,150," + (0.35 + fa * 0.55) + ")";
+      ctx.fillStyle = gate
+        ? "rgba(159,232,255," + (0.35 + fa * 0.55) + ")"
+        : "rgba(255,238,150," + (0.35 + fa * 0.55) + ")";
       ctx.beginPath();
       ctx.arc(ffx, ffy, 2.4, 0, TAU);
       ctx.fill();
@@ -9543,9 +9721,9 @@
       ctx.arc(bx - 2, by - 2, 1.1, 0, TAU);
       ctx.fill();
     }
-    // Tiny paper leaves on the lips.
+    // Tiny paper leaves on the lips (not on dash gates: those get their own marks).
     ctx.fillStyle = css(PAL.track[0], 0.8);
-    for (var lf = 0; lf < 2; lf++) {
+    for (var lf = 0; lf < (gate ? 0 : 2); lf++) {
       ctx.save();
       ctx.translate(lf === 0 ? x - 4 : x + w + 4, GY - 4);
       ctx.rotate(lf === 0 ? -0.6 : 0.6);
@@ -9569,6 +9747,200 @@
       ctx.fill();
     }
     ctx.restore();
+  }
+
+  // Dash gates guide the eye: a glowing takeoff strip on the ground at the
+  // sweet spot before the lip (with a bobbing bolt badge), the strip's
+  // chevrons pointing into the pit, and chevrons flying across the gap at
+  // dash height so the safe line reads before you commit.
+  function drawDashGateMarks(o) {
+    var x = o.x,
+      w = o.w;
+    var reach = dashRangePx();
+    var win = Math.max(54, reach - w - 16);
+    var sx0 = x - win;
+    if (x > world.w + 40 || x + w + 60 < -40) return;
+    var pulse = 0.5 + 0.5 * Math.sin(anim * 7);
+    ctx.save();
+    // Sweet-spot strip on the ground before the lip.
+    var sg = ctx.createLinearGradient(sx0, 0, x, 0);
+    sg.addColorStop(0, "rgba(159,232,255,0)");
+    sg.addColorStop(0.25, "rgba(159,232,255," + (0.5 + pulse * 0.25) + ")");
+    sg.addColorStop(1, "rgba(255,255,255," + (0.8 + pulse * 0.2) + ")");
+    ctx.strokeStyle = sg;
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(sx0 + 6, GY + 8);
+    ctx.lineTo(x - 4, GY + 8);
+    ctx.stroke();
+    // Chevrons on the strip pointing right, into the pit.
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = 4.5;
+    ctx.lineJoin = "round";
+    for (var c = 0; c < 3; c++) {
+      var cx = sx0 + win * (0.36 + c * 0.24);
+      ctx.globalAlpha = 0.5 + 0.4 * Math.sin(anim * 8 - c * 0.9);
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, GY + 2);
+      ctx.lineTo(cx + 3, GY + 9);
+      ctx.lineTo(cx - 5, GY + 16);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // Bolt badge bobbing above the strip: "dash from here".
+    var bx = sx0 + win * 0.5;
+    var by = GY - 48 + Math.sin(anim * 4) * 3;
+    ctx.fillStyle = "rgba(43,35,64,0.22)";
+    ctx.beginPath();
+    ctx.arc(bx + 2, by + 4, 17, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(bx, by, 17, 0, TAU);
+    ctx.fillStyle = "#9fe8ff";
+    ctx.fill();
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx + 2, by - 11);
+    ctx.lineTo(bx - 8, by + 2);
+    ctx.lineTo(bx - 1, by + 2);
+    ctx.lineTo(bx - 3, by + 11);
+    ctx.lineTo(bx + 8, by - 2);
+    ctx.lineTo(bx + 1, by - 2);
+    ctx.closePath();
+    ctx.fillStyle = "#2b2340";
+    ctx.fill();
+    // Chevrons streaming across the gap at dash line height.
+    ctx.lineCap = "round";
+    for (var g = 0; g < 5; g++) {
+      var t = (anim * 1.6 + g / 5) % 1;
+      var gx = x + 16 + (w - 32) * t;
+      var a = Math.sin(t * Math.PI);
+      ctx.strokeStyle = "rgba(159,232,255," + (0.35 + a * 0.55) + ")";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(gx - 8, GY - 30);
+      ctx.lineTo(gx + 4, GY - 18);
+      ctx.lineTo(gx - 8, GY - 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Tutorial signifiers: a bobbing action bubble over every tutorial obstacle
+  // and a pulsing ring around its footprint, so the hazard and the move it
+  // asks for are readable well before you reach it.
+  function drawTutorialSigns() {
+    for (var i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i];
+      if (o.pat !== "tutorial" || !o.hint) continue;
+      if (o.x + o.w < -90 || o.x > world.w + 90) continue;
+      var cx = o.x + o.w * 0.5;
+      var topY = o.type === "pit" ? GY : o.y;
+      var isDash = o.hint === "dash";
+      // Expanding attention rings on the ground around the hazard.
+      var rx = clamp(o.w * 0.72, 40, 120);
+      for (var rr = 0; rr < 2; rr++) {
+        var k = (rr + ((anim * 0.9 + i * 0.3) % 1)) / 2;
+        ctx.save();
+        ctx.strokeStyle = isDash
+          ? "rgba(56,198,244," + 0.75 * (1 - k) + ")"
+          : "rgba(255,93,111," + 0.75 * (1 - k) + ")";
+        ctx.lineWidth = 5 - rr * 2;
+        ctx.beginPath();
+        ctx.ellipse(
+          cx,
+          topY - 4,
+          rx * (0.75 + k * 0.55),
+          13 * (0.75 + k * 0.55),
+          0,
+          0,
+          TAU,
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Action bubble: icon over the obstacle with a pointer.
+      var col = isDash
+        ? "#9fe8ff"
+        : o.hint === "flip"
+          ? "#c9b6ff"
+          : o.hint === "hold"
+            ? "#ffd66b"
+            : "#ffb07a";
+      var by =
+        topY - Math.max(o.h || 48, 44) - 46 + Math.sin(anim * 3.2 + i) * 3;
+      var br = 21;
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.fillStyle = "rgba(43,35,64,0.25)";
+      ctx.beginPath();
+      ctx.arc(cx + 2, by + 4, br, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx - 9, by + br - 4);
+      ctx.lineTo(cx, by + br + 13);
+      ctx.lineTo(cx + 9, by + br - 4);
+      ctx.closePath();
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.strokeStyle = "#2b2340";
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, by, br, 0, TAU);
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.stroke();
+      // Icon glyph, drawn so it never depends on a font.
+      ctx.fillStyle = "#2b2340";
+      ctx.strokeStyle = "#2b2340";
+      if (isDash) {
+        ctx.beginPath();
+        ctx.moveTo(cx + 2, by - 12);
+        ctx.lineTo(cx - 8, by + 1);
+        ctx.lineTo(cx - 1, by + 1);
+        ctx.lineTo(cx - 3, by + 12);
+        ctx.lineTo(cx + 8, by - 2);
+        ctx.lineTo(cx + 1, by - 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (o.hint === "flip") {
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.arc(cx, by, 8, -Math.PI * 0.35, Math.PI * 0.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + 1, by - 13);
+        ctx.lineTo(cx + 8, by - 4);
+        ctx.lineTo(cx - 2, by - 3);
+        ctx.closePath();
+        ctx.fill();
+      } else if (o.hint === "hold") {
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - 7, by + 1);
+        ctx.lineTo(cx, by - 6);
+        ctx.lineTo(cx + 7, by + 1);
+        ctx.moveTo(cx - 7, by + 9);
+        ctx.lineTo(cx, by + 2);
+        ctx.lineTo(cx + 7, by + 9);
+        ctx.stroke();
+      } else {
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, by + 9);
+        ctx.lineTo(cx, by - 8);
+        ctx.moveTo(cx - 7, by - 1);
+        ctx.lineTo(cx, by - 9);
+        ctx.lineTo(cx + 7, by - 1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   function drawPad(pad) {
@@ -13228,8 +13600,12 @@
       var o = obstacles[i];
       obs.push({
         x: round(o.x + o.w / 2),
+        x0: round(o.x),
+        w: round(o.w),
         y: round(o.y + o.h / 2),
         type: o.type,
+        pat: o.pat || "",
+        gate: o.gate ? 1 : 0,
       });
     }
     var secNow = sectionFor(currentLevel(), currentProgress());
@@ -13377,10 +13753,36 @@
   // player uses. Players never trigger it.
   window.__autoplay = function () {
     if (phase !== "playing" || paused) return;
+    if (dashTimer > 0) return;
     jumpHeld = false;
     var hw = R.heroHalfWidth;
     var hh = R.heroHalfHeight;
     var i, ob;
+    // Dash gates: only a dash crosses them. A ground dash starts from the
+    // sweet spot before the lip; in the air, dash as soon as one dash still
+    // reaches past the far lip.
+    var reach = dashRangePx();
+    var gate = null;
+    for (i = 0; i < obstacles.length; i++) {
+      ob = obstacles[i];
+      if (ob.type !== "pit" || !ob.gate) continue;
+      if (ob.x + ob.w < hero.x - 8) continue;
+      if (ob.x > hero.x + reach + 80) continue;
+      gate = ob;
+      break;
+    }
+    if (gate && dashCharges > 0) {
+      var farLip = gate.x + gate.w + 20 - hero.x;
+      if (!hero.grounded) {
+        if (farLip <= reach - 4) {
+          tryDash();
+          return;
+        }
+      } else if (farLip <= reach && gate.x - hero.x >= -8) {
+        tryDash();
+        return;
+      }
+    }
     if (hero.grounded) {
       var nd = Infinity;
       for (i = 0; i < obstacles.length; i++) {
@@ -13388,6 +13790,9 @@
         if (ob.x + ob.w < hero.x - 14) continue;
         if (ob.x > hero.x + speed * 0.8 + 120) continue;
         if (ob.type === "pad") continue;
+        // A dash gate is handled above: skip it, and ignore what lies past it.
+        if (ob.type === "pit" && ob.gate) continue;
+        if (gate && ob.x > gate.x) continue;
         // High floating blocks pass safely over a grounded hero.
         if (ob.type === "block" && ob.y + ob.h < GY - hh * 1.85) continue;
         if (ob.type === "saw" && ob.y + ob.h < GY - hh * 1.85) continue;
@@ -13420,6 +13825,7 @@
       if (ob.x + ob.w < hero.x - 12) continue;
       if (ob.x > hero.x + speed * 0.6) continue;
       if (ob.type === "pad") continue;
+      if (ob.type === "pit" && ob.gate) continue; // the dash handles gates
       if (ob.type === "block" && hero.support === ob) continue;
       var tEnter = Math.max(0, (ob.x - 4 - (hero.x + lead)) / speed);
       var tExit = Math.max(0, (ob.x + ob.w + 4 - (hero.x - lead)) / speed);
