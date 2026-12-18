@@ -480,6 +480,12 @@
   var cleared = 0; // number of distinct levels cleared, 0..LEVELS.length
   var bestStars = new Array(LEVELS.length).fill(0);
   var tutorialDone = false; // true once the tutorial run is completed
+  // Endless mode state and its persisted scoreboard (best run first).
+  var endlessActive = false;
+  var endless = null;
+  var endlessTop = [];
+  var endlessLast = null;
+  var scoresOpen = false;
   // The six perks unlock as the player clears the milestone level.
   var PERK_AT = [1, 10, 25, 50, 100, TOTAL_LEVELS];
 
@@ -497,9 +503,28 @@
           bestStars[i] = isFinite(sv) ? clamp(Math.floor(sv), 0, 3) : 0;
         }
       }
+      endlessTop = [];
+      if (data && data.endlessTop && data.endlessTop.length) {
+        for (var ei = 0; ei < data.endlessTop.length; ei++) {
+          var e = data.endlessTop[ei] || {};
+          var sc = Math.max(0, Math.round(Number(e.score) || 0));
+          var dm = Math.max(0, Math.round(Number(e.m) || 0));
+          var dt = Math.max(0, Math.round((Number(e.t) || 0) * 10) / 10);
+          var dtier = Math.max(1, Math.round(Number(e.tier) || 1));
+          if (!sc && !dm) continue;
+          endlessTop.push({ score: sc, m: dm, t: dt, tier: dtier });
+        }
+        sortEndlessTop();
+      }
     } catch (e) {
       /* storage may be blocked; play without saving */
     }
+  }
+  function sortEndlessTop() {
+    endlessTop.sort(function (a, b) {
+      return b.score - a.score || b.m - a.m || b.t - a.t;
+    });
+    if (endlessTop.length > ENDLESS_TOP_N) endlessTop.length = ENDLESS_TOP_N;
   }
   function saveProgress() {
     try {
@@ -509,6 +534,7 @@
           cleared: cleared,
           stars: bestStars,
           tutorialDone: tutorialDone,
+          endlessTop: endlessTop,
         }),
       );
     } catch (e) {
@@ -519,12 +545,14 @@
     cleared = 0;
     for (var i = 0; i < bestStars.length; i++) bestStars[i] = 0;
     tutorialDone = false;
+    endlessTop = [];
+    endlessLast = null;
     pickedLevel = 0;
     levelIdx = 0;
     saveProgress();
   }
   function perkOn(i) {
-    if (raceActive && i !== 5) return false;
+    if ((raceActive || endlessActive) && i !== 5) return false;
     return cleared >= PERK_AT[i];
   }
   function raceTrackLength(lv) {
@@ -542,6 +570,7 @@
   }
   function currentLevel() {
     if (tutorialActive) return TUTORIAL;
+    if (endlessActive) return endlessLevel();
     return LEVELS[phase === "title" ? pickedLevel : levelIdx] || LEVELS[0];
   }
   /* 1b. TUTORIAL — a fixed, deterministic run before Level 1 that teaches the
@@ -661,6 +690,143 @@
   function titleOffersTutorial() {
     return !tutorialDone && cleared === 0;
   }
+  /* 1c. ENDLESS — one continuous run with no finish line. Speed and pattern
+   * difficulty climb in tiers (one every ENDLESS_TIER_TIME seconds) and each
+   * tier grants an upgrade. Hearts are the lives: a hit costs one heart and
+   * throws the hero back; with no hearts left the run ends and the score goes
+   * to the endless scoreboard. */
+  var ENDLESS_SPEED_START = 330;
+  var ENDLESS_SPEED_ACCEL = 2.4; // px/s added per second survived
+  var ENDLESS_SPEED_MAX = 880;
+  var ENDLESS_TIER_TIME = 15; // seconds per tier
+  var ENDLESS_DIFF_START = 0.05;
+  var ENDLESS_DIFF_STEP = 0.05; // pattern difficulty per tier
+  var ENDLESS_DIFF_MAX = 0.78;
+  var ENDLESS_HEARTS = 3;
+  var ENDLESS_TOP_N = 10;
+  var ENDLESS_UPGRADES = [
+    { id: "dash", icon: "\u26a1", cap: 2, name: "upDash", desc: "upDashDesc" },
+    {
+      id: "charge",
+      icon: "\u23f1",
+      cap: 2,
+      name: "upCharge",
+      desc: "upChargeDesc",
+    },
+    {
+      id: "shield",
+      icon: "\ud83d\udee1",
+      cap: 2,
+      name: "upShield",
+      desc: "upShieldDesc",
+    },
+    {
+      id: "heart",
+      icon: "\u2665",
+      cap: 2,
+      name: "upHeart",
+      desc: "upHeartDesc",
+    },
+    {
+      id: "bounce",
+      icon: "\u21a9",
+      cap: 2,
+      name: "upBounce",
+      desc: "upBounceDesc",
+    },
+    {
+      id: "glide",
+      icon: "\ud83d\udd4a",
+      cap: 2,
+      name: "upGlide",
+      desc: "upGlideDesc",
+    },
+    {
+      id: "magnet",
+      icon: "\ud83e\uddf2",
+      cap: 2,
+      name: "upMagnet",
+      desc: "upMagnetDesc",
+    },
+  ];
+  var ENDLESS_CAP = {};
+  for (var eu = 0; eu < ENDLESS_UPGRADES.length; eu++)
+    ENDLESS_CAP[ENDLESS_UPGRADES[eu].id] = ENDLESS_UPGRADES[eu].cap;
+
+  function endlessTierOf(t) {
+    return Math.floor(Math.max(0, t) / ENDLESS_TIER_TIME);
+  }
+  function endlessDifficulty() {
+    return clamp(
+      ENDLESS_DIFF_START + endlessTierOf(elapsed) * ENDLESS_DIFF_STEP,
+      0,
+      ENDLESS_DIFF_MAX,
+    );
+  }
+  function endlessTierProgress() {
+    if (ENDLESS_TIER_TIME <= 0) return 0;
+    return clamp((elapsed % ENDLESS_TIER_TIME) / ENDLESS_TIER_TIME, 0, 1);
+  }
+  function endlessSpeed() {
+    return Math.min(
+      ENDLESS_SPEED_MAX,
+      ENDLESS_SPEED_START + elapsed * ENDLESS_SPEED_ACCEL,
+    );
+  }
+  var endlessLevelCache = null;
+  function endlessLevel() {
+    var tier = endlessTierOf(elapsed);
+    if (endlessLevelCache && endlessLevelCache.tier === tier)
+      return endlessLevelCache.lv;
+    var th = THEMES[tier % THEMES.length];
+    var diff = clamp(
+      ENDLESS_DIFF_START + tier * ENDLESS_DIFF_STEP,
+      0,
+      ENDLESS_DIFF_MAX,
+    );
+    var gap = lerp(1.5, 0.82, clamp(diff / ENDLESS_DIFF_MAX, 0, 1));
+    // Once the pattern ladder tops out, the breathers between patterns keep
+    // tightening tier by tier.
+    var maxedTier = Math.ceil(
+      (ENDLESS_DIFF_MAX - ENDLESS_DIFF_START) / ENDLESS_DIFF_STEP,
+    );
+    if (tier > maxedTier) gap = Math.max(0.62, gap - (tier - maxedTier) * 0.02);
+    var lv = {
+      name: T("endlessRun"),
+      theme: th.theme,
+      duration: 1,
+      speedStart: ENDLESS_SPEED_START,
+      speedEnd: ENDLESS_SPEED_MAX,
+      gapStart: gap,
+      gapEnd: gap,
+      pickup: th.pickup,
+      pickupSize: th.pickupSize,
+      propKinds: th.propKinds,
+      sections: [{ at: 0, name: T("endlessRun"), patterns: patternsFor(diff) }],
+      starAt: [],
+      music: th.music,
+      palette: th.palette,
+    };
+    endlessLevelCache = { tier: tier, lv: lv };
+    return lv;
+  }
+  function endlessUp(id) {
+    return endless && endless.upgrades ? endless.upgrades[id] || 0 : 0;
+  }
+  function dashRechargeTime() {
+    return (
+      DASH_RECHARGE * (endlessActive ? Math.pow(0.75, endlessUp("charge")) : 1)
+    );
+  }
+  function dashMaxFor() {
+    return 2 + (endlessActive ? endlessUp("dash") : 0);
+  }
+  function glideSeconds() {
+    return GLIDE_TIME + (endlessActive ? 0.25 * endlessUp("glide") : 0);
+  }
+  function canGlide() {
+    return perkOn(3) || (endlessActive && endlessUp("glide") > 0);
+  }
   function sectionFor(lv, d) {
     var secs = lv.sections || [];
     var idx = 0;
@@ -673,6 +839,7 @@
     };
   }
   function currentProgress() {
+    if (endlessActive) return endlessTierProgress();
     if (raceActive && raceTrack > 0) {
       return clamp(dist / raceTrack, 0, 1);
     }
@@ -682,12 +849,20 @@
     return 0;
   }
   // Bar progress toward the finish portal: real distance, so a knockback shows
-  // on the bar and losing on time leaves the bar short of the end.
+  // on the bar and losing on time leaves the bar short of the end. In endless
+  // the bar shows progress toward the next tier.
   function courseProgress() {
+    if (endlessActive) return endlessTierProgress();
     if (trackLen > 0 && phase !== "title") return clamp(dist / trackLen, 0, 1);
     return currentProgress();
   }
   function juiceFactor() {
+    if (endlessActive && phase !== "title")
+      return clamp(
+        1 + endlessDifficulty() * 5 + endlessTierProgress() * 0.5,
+        0,
+        6,
+      );
     var li = phase === "title" ? pickedLevel : levelIdx;
     var d = phase === "playing" ? currentProgress() : phase === "title" ? 0 : 1;
     // Juice saturates at the original level-6 intensity so 500 levels do not
@@ -727,7 +902,7 @@
       chooseLevel: "\u2190 \u2192 choose an unlocked level",
       startHint: "Space or tap to start  \u00b7  jump, then jump again to flip",
       pauseMusicCustomize:
-        "P pause  \u00b7  M music  \u00b7  C customize  \u00b7  X dash  \u00b7  T tutorial",
+        "P pause  \u00b7  M music  \u00b7  C customize  \u00b7  X dash  \u00b7  T tutorial  \u00b7  E endless  \u00b7  B scores",
       perksPrefix: "Perks: ",
       unlockFirst: "Clear Level 1 to unlock: {perk}",
       levelComplete: "Level {n} Complete!",
@@ -1014,6 +1189,36 @@
       tutStartLevel: "\u25b6 Start Level 1",
       resetProgress: "Reset progress",
       resetArmed: "Tap again to reset",
+      endless: "Endless",
+      endlessRun: "Endless Run",
+      endlessScores: "Scores",
+      endlessBoardTitle: "Endless scoreboard",
+      endlessEmpty: "No endless runs yet. Tap \u221e Endless and go!",
+      endlessOver: "Run over!",
+      endlessDistance: "Distance",
+      endlessTier: "Tier",
+      endlessTime: "Time",
+      endlessBest: "Best",
+      endlessTierUp: "TIER {n}",
+      endlessNewBest: "NEW BEST!",
+      endlessAgain: "Space or tap to run again  \u00b7  Esc for the menu",
+      endlessClose: "Esc or tap to close",
+      upDash: "Extra Dash",
+      upDashDesc: "+1 dash charge",
+      upCharge: "Quick Charge",
+      upChargeDesc: "Dash recharges 25% faster",
+      upShield: "Rainbow Shield",
+      upShieldDesc: "Shield now, and longer shields",
+      upBounce: "Soft Bounce",
+      upBounceDesc: "Knockbacks are 25% shorter",
+      upGlide: "Feather Glide",
+      upGlideDesc: "Hold jump while falling to glide",
+      upHeart: "Extra Heart",
+      upHeartDesc: "+1 heart",
+      upMagnet: "Treat Magnet",
+      upMagnetDesc: "Treats fly to you from further away",
+      upMaxed: "Power Up",
+      upMaxedDesc: "+250 bonus points and a shield",
     },
     fa: {
       gameTitleDefault: "پاندکورن دَش",
@@ -1025,7 +1230,7 @@
       startHint:
         "برای شروع Space یا لمس کن  \u00b7  بپر، دوباره بپر تا چرخ بزنی",
       pauseMusicCustomize:
-        "P توقف  \u00b7  M موسیقی  \u00b7  C طراحی  \u00b7  X جهش  \u00b7  T آموزش",
+        "P توقف  \u00b7  M موسیقی  \u00b7  C طراحی  \u00b7  X جهش  \u00b7  T آموزش  \u00b7  E بی‌پایان  \u00b7  B امتیازها",
       perksPrefix: "قابلیت‌ها: ",
       unlockFirst: "مرحله ۱ را تمام کن تا {perk} باز شود",
       levelComplete: "مرحله {n} تمام شد!",
@@ -1313,6 +1518,36 @@
       tutStartLevel: "▶ شروع مرحله ۱",
       resetProgress: "پاک کردن پیشرفت",
       resetArmed: "برای پاک کردن دوباره بزن",
+      endless: "بی‌پایان",
+      endlessRun: "دویدنِ بی‌پایان",
+      endlessScores: "امتیازها",
+      endlessBoardTitle: "جدول امتیازهای بی‌پایان",
+      endlessEmpty: "هنوز دویدنِ بی‌پایانی نداری. «بی‌پایان» را بزن!",
+      endlessOver: "دور تمام شد!",
+      endlessDistance: "مسافت",
+      endlessTier: "طبقه",
+      endlessTime: "زمان",
+      endlessBest: "بهترین",
+      endlessTierUp: "طبقهٔ {n}",
+      endlessNewBest: "رکورد تازه!",
+      endlessAgain: "برای دویدنِ دوباره Space یا لمس کن  \u00b7  Esc برای منو",
+      endlessClose: "Esc یا لمس برای بستن",
+      upDash: "جهشِ بیشتر",
+      upDashDesc: "+۱ بار جهش",
+      upCharge: "شارژ سریع",
+      upChargeDesc: "جهش ۲۵٪ سریع‌تر پر می‌شود",
+      upShield: "سپر رنگین‌کمانی",
+      upShieldDesc: "همین حالا سپر، و سپرهای طولانی‌تر",
+      upBounce: "پرتاب نرم",
+      upBounceDesc: "پرتاب‌ها ۲۵٪ کوتاه‌تر می‌شوند",
+      upGlide: "پرواز پَر",
+      upGlideDesc: "هنگام سقوط پرش را نگه دار تا سر بخوری",
+      upHeart: "قلب اضافه",
+      upHeartDesc: "+۱ قلب",
+      upMagnet: "آهنربای خوراکی",
+      upMagnetDesc: "خوراکی‌ها از دورتر به سمتت می‌آیند",
+      upMaxed: "نیروی ویژه",
+      upMaxedDesc: "+۲۵۰ امتیاز جایزه و یک سپر",
     },
     fi: {
       gameTitleDefault: "Pandakorn Dash",
@@ -1324,7 +1559,7 @@
       startHint:
         "Baraye shoru Space ya tap kon  \u00b7  bepar, dobare bepar ta flip bezani",
       pauseMusicCustomize:
-        "P tavaqof  \u00b7  M musiqi  \u00b7  C tarahi  \u00b7  X dash  \u00b7  T âmuzesh",
+        "P tavaqof  \u00b7  M musiqi  \u00b7  C tarahi  \u00b7  X dash  \u00b7  T âmuzesh  \u00b7  E bipayan  \u00b7  B emtiazha",
       perksPrefix: "Perkha: ",
       unlockFirst: "Level 1 ra tamam kon ta {perk} baz shavad",
       levelComplete: "Level {n} Tamam Shod!",
@@ -1612,6 +1847,36 @@
       tutStartLevel: "\u25b6 Shoru-ye Level 1",
       resetProgress: "Pak kardan-e pishraft",
       resetArmed: "Baraye pak kardan dobare bezan",
+      endless: "Bipayan",
+      endlessRun: "Dovidan-e Bipayan",
+      endlessScores: "Emtiazha",
+      endlessBoardTitle: "Jadval-e Emtiaz-e Bipayan",
+      endlessEmpty: "Hanoz run-e bipayan nadashti. Bipayan ra bezan!",
+      endlessOver: "Dor tamoom shod!",
+      endlessDistance: "Masafat",
+      endlessTier: "Tier",
+      endlessTime: "Zaman",
+      endlessBest: "Behtarin",
+      endlessTierUp: "TIER {n}",
+      endlessNewBest: "REKORD-E TAZE!",
+      endlessAgain: "Baraye dobare Space ya tap kon  \u00b7  Esc baraye menu",
+      endlessClose: "Esc ya tap baraye bastan",
+      upDash: "Dash-e Bishtar",
+      upDashDesc: "+1 dash charge",
+      upCharge: "Charge-e Sari",
+      upChargeDesc: "Dash 25% sari-tar por mishavad",
+      upShield: "Separ-e Rangin-Kamani",
+      upShieldDesc: "Foran separ, va separhaye bolandtar",
+      upBounce: "Partab-e Narm",
+      upBounceDesc: "Partabha 25% kootahtar mishavand",
+      upGlide: "Parvaz-e Par",
+      upGlideDesc: "Dar oftadan jump ra negah dar ta sor bokhori",
+      upHeart: "Ghalb-e Ezafe",
+      upHeartDesc: "+1 ghalb",
+      upMagnet: "Ahanrobay-e Khoraki",
+      upMagnetDesc: "Khorakiha az door-tar be sametet miaiand",
+      upMaxed: "Niroo-ye Vizhe",
+      upMaxedDesc: "+250 emtiaz-e jayeze va yek separ",
     },
   };
   function curLang() {
@@ -1932,7 +2197,10 @@
     return out.length ? out : DEFAULT_FLY_NAMES.slice();
   }
   function paletteForLevel(i) {
-    var lv = LEVELS[clamp(Math.round(i), 0, LEVELS.length - 1)] || LEVELS[0];
+    var lv =
+      typeof i === "object" && i
+        ? i
+        : LEVELS[clamp(Math.round(i), 0, LEVELS.length - 1)] || LEVELS[0];
     if (!cust.worldCustom) return lv.palette;
     var top = hexToRgb(cust.skyTop);
     var bot = hexToRgb(cust.skyBottom);
@@ -2015,9 +2283,12 @@
     return out;
   }
   function activePalette() {
-    var base = paletteForLevel(
-      phase === "title" || designOpen ? pickedLevel : levelIdx,
-    );
+    var base =
+      endlessActive && phase !== "title" && !designOpen
+        ? paletteForLevel(endlessLevel())
+        : paletteForLevel(
+            phase === "title" || designOpen ? pickedLevel : levelIdx,
+          );
     if (phase === "playing" || phase === "won" || phase === "lost") {
       if (tutorialActive) return base;
       return moodPalette(base, currentProgress());
@@ -4167,7 +4438,7 @@
       advanceFromWon();
     } else if (phase === "lost") {
       if (restartGuard > 0) return;
-      startLevel(levelIdx);
+      retryAfterLost();
     } else if (paused) {
       paused = false;
     } else if (phase === "playing") {
@@ -4938,7 +5209,7 @@
       jumpBuffer = 0;
       hero.rot = 0;
       hero.flip = 0;
-      hero.glideLeft = GLIDE_TIME;
+      hero.glideLeft = glideSeconds();
       hero.sx = 0.84;
       hero.sy = 1.18;
       tutorialJumping = tutorialActive;
@@ -5024,7 +5295,7 @@
     if (knockbackLeft > 0) return; // no dash while being thrown back
     if (dashCharges <= 0 || dashTimer > 0) return;
     dashCharges--;
-    dashRecharge = DASH_RECHARGE;
+    dashRecharge = dashRechargeTime();
     dashTimer = DASH_DUR;
     invuln = Math.max(invuln, DASH_DUR + 0.12);
     tutorialNoteAction("dash");
@@ -5155,6 +5426,28 @@
     }
 
     if (phase === "title") {
+      if (scoresOpen) {
+        if (
+          lower === "escape" ||
+          lower === "b" ||
+          lower === " " ||
+          lower === "spacebar" ||
+          lower === "enter"
+        ) {
+          scoresOpen = false;
+          sfx.sushi();
+        }
+        return;
+      }
+      if (lower === "e") {
+        startEndless();
+        return;
+      }
+      if (lower === "b") {
+        scoresOpen = true;
+        sfx.sushi();
+        return;
+      }
       var maxPick = Math.min(LEVELS.length - 1, cleared);
       if (lower === "arrowleft" || lower === "a") {
         if (pickedLevel > 0) {
@@ -5222,7 +5515,7 @@
         lower === "enter" ||
         lower === "r"
       ) {
-        startLevel(levelIdx);
+        retryAfterLost();
       }
       return;
     }
@@ -5272,6 +5565,8 @@
     if (designOpen) closeDesign();
     tutorialActive = false;
     tutorialComplete = false;
+    if (!(opts && opts.endless)) endlessActive = false;
+    scoresOpen = false;
     levelIdx = clamp(Math.round(idx), 0, LEVELS.length - 1);
     var lv = LEVELS[levelIdx];
     var raceStart = !!(opts && opts.race);
@@ -5299,6 +5594,7 @@
     shield = 0;
     invuln = 0;
     dashTimer = 0;
+    dashMax = 2;
     dashCharges = dashMax;
     dashRecharge = 0;
     knockbackLeft = 0;
@@ -5545,6 +5841,158 @@
     else startLevel(pickedLevel);
   }
 
+  /* Endless run: reuse the level reset, then drop the finish line and clock.
+   * The tier, the in-run upgrades and the hearts start fresh every run. */
+  function freshEndlessUpgrades() {
+    return {
+      dash: 0,
+      charge: 0,
+      shield: 0,
+      heart: 0,
+      bounce: 0,
+      glide: 0,
+      magnet: 0,
+    };
+  }
+  function startEndless() {
+    ensureAudio();
+    endlessActive = true;
+    startLevel(0, { endless: true });
+    endlessActive = true;
+    trackLen = 0;
+    time = 0;
+    elapsed = 0;
+    endlessLevelCache = null;
+    endless = {
+      tier: 0,
+      upgrades: freshEndlessUpgrades(),
+      bag: [],
+      grants: 0,
+    };
+    endlessLast = null;
+    dashMax = dashMaxFor();
+    dashCharges = dashMax;
+    dashRecharge = 0;
+    maxHearts = ENDLESS_HEARTS;
+    hearts = maxHearts;
+    bannerText = T("endlessRun");
+    bannerSub = "";
+    bannerTimer = 2.3;
+    bannerElapsed = 0;
+    musicStart();
+    emitPhase();
+  }
+  function retryAfterLost() {
+    if (endlessActive) startEndless();
+    else startLevel(levelIdx);
+  }
+  // Grant the next endless upgrade: a shuffled bag of upgrades still under
+  // their cap, so every run mixes them in a different order.
+  function grantEndlessUpgrade(tier) {
+    if (!endless) return;
+    var open = [];
+    for (var i = 0; i < ENDLESS_UPGRADES.length; i++) {
+      var u = ENDLESS_UPGRADES[i];
+      if (endlessUp(u.id) < ENDLESS_CAP[u.id]) open.push(u.id);
+    }
+    var id = null;
+    if (open.length) {
+      endless.bag = endless.bag.filter(function (b) {
+        return open.indexOf(b) >= 0;
+      });
+      if (!endless.bag.length) {
+        endless.bag = open.slice();
+        for (var s = endless.bag.length - 1; s > 0; s--) {
+          var j = Math.floor(layoutRandom() * (s + 1));
+          var tmp = endless.bag[s];
+          endless.bag[s] = endless.bag[j];
+          endless.bag[j] = tmp;
+        }
+      }
+      id = endless.bag.pop();
+    }
+    var upName = T("upMaxed");
+    var upDesc = T("upMaxedDesc");
+    if (id) {
+      endless.upgrades[id]++;
+      var spec = null;
+      for (var k = 0; k < ENDLESS_UPGRADES.length; k++) {
+        if (ENDLESS_UPGRADES[k].id === id) spec = ENDLESS_UPGRADES[k];
+      }
+      if (spec) {
+        upName = T(spec.name);
+        upDesc = T(spec.desc);
+      }
+      applyEndlessUpgrade(id);
+    } else {
+      // Everything maxed: bonus points and a shield.
+      score += 250;
+      shield = Math.max(shield, 6);
+    }
+    endless.grants++;
+    bannerText = T("endlessTierUp", { n: tier + 1 }) + " \u00b7 " + upName;
+    bannerTimer = 2.6;
+    bannerElapsed = 0;
+    addFloater(
+      hero.x,
+      hero.y - 72,
+      T("endlessTierUp", { n: tier + 1 }) + "!",
+      "#ffe066",
+    );
+    addFloater(hero.x, hero.y - 104, upName, "#c9f1ff");
+    burstStars(hero.x, hero.y - 10, 18);
+    addParticles(hero.x, hero.y, css(PAL.accent), 26, { speed: 300 });
+    addParticles(hero.x, hero.y, "#ffffff", 16, { speed: 240 });
+    addRing(hero.x, hero.y, css(PAL.accent), 16, 200, 0.6, 10);
+    addRing(hero.x, hero.y, "#ffffff", 8, 130, 0.45, 6);
+    flashCol = css(PAL.accent);
+    flash = Math.max(flash, 0.2);
+    zoomPulse = Math.max(zoomPulse, 0.02);
+    slowmo = Math.max(slowmo, 0.12);
+    sfx.star();
+    return upDesc;
+  }
+  function applyEndlessUpgrade(id) {
+    if (id === "dash") {
+      dashMax = dashMaxFor();
+      dashCharges = Math.min(dashMax, dashCharges + 1);
+      if (dashCharges >= dashMax) dashRecharge = 0;
+    } else if (id === "heart") {
+      maxHearts = Math.min(ENDLESS_HEARTS + 2, maxHearts + 1);
+      hearts = Math.min(maxHearts, hearts + 1);
+    } else if (id === "shield") {
+      shield = Math.max(shield, 5);
+    } else if (id === "charge") {
+      if (dashCharges < dashMax) dashRecharge = dashRechargeTime();
+    }
+  }
+  function endlessGameOver() {
+    if (phase !== "playing" || !endlessActive) return;
+    var prevBest = endlessTop.length ? endlessTop[0].score : 0;
+    var run = {
+      score: Math.round(score),
+      m: Math.round(dist / 10),
+      t: Math.round(elapsed * 10) / 10,
+      tier: endlessTierOf(elapsed) + 1,
+      best: false,
+    };
+    if (run.score > prevBest) run.best = true;
+    // A run that ends before it really started (no score, almost no ground
+    // covered) stays off the board.
+    if (run.score > 0 || run.m >= 25) {
+      endlessTop.push({
+        score: run.score,
+        m: run.m,
+        t: run.t,
+        tier: run.tier,
+      });
+      sortEndlessTop();
+      saveProgress();
+    }
+    endlessLast = run;
+    endGame(false);
+  }
+
   function endGame(won) {
     phase = won ? "won" : "lost";
     paused = false;
@@ -5590,6 +6038,9 @@
     jumpBuffer = 0;
     tutorialActive = false;
     tutorialComplete = false;
+    endlessActive = false;
+    scoresOpen = false;
+    endlessLevelCache = null;
     finishFxTimer = 0;
     phase = "title";
     paused = false;
@@ -6764,7 +7215,10 @@
     // Stop at the finish line: the last stretch of the course stays clear so
     // the approach to the portal is clean.
     var courseEnd = raceActive ? raceTrack : trackLen;
-    if (dist + (spawnX - hero.x) + layout.w > courseEnd - FINISH_CLEAR_PX) {
+    if (
+      !endlessActive &&
+      dist + (spawnX - hero.x) + layout.w > courseEnd - FINISH_CLEAR_PX
+    ) {
       nextChunkDist = Infinity;
       return;
     }
@@ -7039,6 +7493,8 @@
   // back a lot along the course and then keeps running from there.
   function startKnockback(pushPx, color) {
     if (perkOn(2)) pushPx = Math.round(pushPx * 0.7); // Lucky Bounce perk
+    if (endlessActive)
+      pushPx = Math.round(pushPx * Math.pow(0.75, endlessUp("bounce")));
     knockbackLeft = Math.max(knockbackLeft, pushPx);
     invuln = Math.max(invuln, pushPx / KNOCKBACK_SPEED + 0.7);
     heartJiggle = 0.6;
@@ -7086,6 +7542,19 @@
     if (shield > 0 || invuln > 0) return;
     if (guardian.active) {
       guardianSave();
+      return;
+    }
+    if (endlessActive) {
+      // Endless: hearts are the lives. A hit costs one heart and throws the
+      // hero back; the last heart ends the run.
+      hearts--;
+      heartJiggle = 0.6;
+      if (hearts <= 0) {
+        hearts = 0;
+        endlessGameOver();
+        return;
+      }
+      startKnockback(KNOCKBACK_PX, "#ff5d6f");
       return;
     }
     if (!raceActive) {
@@ -7153,7 +7622,7 @@
     hero.jumpsUsed = 1;
     hero.rot = 0;
     hero.flip = 0;
-    hero.glideLeft = GLIDE_TIME;
+    hero.glideLeft = glideSeconds();
     hero.sx = 0.78;
     hero.sy = 1.28;
     var jf = juiceFactor();
@@ -7188,6 +7657,20 @@
     if (!safe) {
       if (guardian.active) {
         guardianSave();
+      } else if (endlessActive) {
+        // Endless: a pit costs a heart and throws the hero back.
+        hearts--;
+        heartJiggle = 0.6;
+        if (hearts <= 0) {
+          hearts = 0;
+          endlessGameOver();
+          return;
+        }
+        var intoE = pit ? Math.max(0, hero.x - pit.x) : 60;
+        startKnockback(clamp(260 + intoE, 280, 800), "#8fd9ff");
+        addFloater(hero.x, hero.y - 56, T("floatSplash"), "#bfe6ff");
+        addRing(hero.x, GY + 10, "#8fd9ff", 16, 180, 0.55, 10);
+        addParticles(hero.x, GY + 20, "#8fd9ff", 30, { speed: 340, grav: 300 });
       } else if (!raceActive) {
         // No death: splash out and get thrown back to before the pit edge.
         var into = pit ? Math.max(0, hero.x - pit.x) : 60;
@@ -7296,12 +7779,27 @@
 
     if (raceStun > 0) raceStun = Math.max(0, raceStun - dt);
     elapsed += dt;
-    if (!raceActive) time = Math.max(0, time - dt);
+    if (!raceActive && !endlessActive) time = Math.max(0, time - dt);
     if (tutorialActive) updateTutorial(dt);
+
+    // Endless tiers: every new tier grants an upgrade and, with it, new speed.
+    if (endlessActive && endless) {
+      var tierNow = endlessTierOf(elapsed);
+      while (tierNow > endless.tier) {
+        endless.tier++;
+        grantEndlessUpgrade(endless.tier);
+      }
+      if (endlessLevelCache && endlessLevelCache.tier !== tierNow) {
+        endlessLevelCache = null; // new theme palette and track
+        if (audio && music.playing) musicStart();
+      }
+    }
 
     var lv = currentLevel();
     var d = currentProgress();
-    speed = lerp(lv.speedStart, lv.speedEnd, d);
+    speed = endlessActive
+      ? endlessSpeed()
+      : lerp(lv.speedStart, lv.speedEnd, d);
     var jf = juiceFactor();
     // Dash: a short invulnerable burst that rushes the world past the hero.
     if (dashTimer > 0) {
@@ -7311,7 +7809,7 @@
       dashRecharge -= dt;
       if (dashRecharge <= 0) {
         dashCharges++;
-        dashRecharge = dashCharges < dashMax ? DASH_RECHARGE : 0;
+        dashRecharge = dashCharges < dashMax ? dashRechargeTime() : 0;
         dashChargeFx();
       }
     }
@@ -7334,7 +7832,7 @@
       finishRaceLocal();
       return;
     }
-    if (!raceActive) {
+    if (!raceActive && !endlessActive) {
       // The portal stands at the end of the fixed course. It opens for the
       // last stretch and never moves except with the ground.
       var toFinish = trackLen - dist;
@@ -7521,7 +8019,7 @@
       }
       // Unicorn Glide perk: holding jump while falling slows the fall.
       hero.gliding = false;
-      if (perkOn(3) && jumpHeld && hero.vy > 0 && hero.glideLeft > 0) {
+      if (canGlide() && jumpHeld && hero.vy > 0 && hero.glideLeft > 0) {
         hero.glideLeft = Math.max(0, hero.glideLeft - dt);
         hero.vy = Math.min(hero.vy, 215);
         hero.gliding = true;
@@ -7685,7 +8183,11 @@
     // Pickups: generous circle against the hero box.
     for (i = pickups.length - 1; i >= 0; i--) {
       var p = pickups[i];
-      if (Math.abs(p.x - hero.x) < 50 && Math.abs(p.y - hero.y) < 54) {
+      var magnetR = endlessActive ? endlessUp("magnet") * 46 : 0;
+      if (
+        Math.abs(p.x - hero.x) < 50 + magnetR &&
+        Math.abs(p.y - hero.y) < 54 + magnetR
+      ) {
         collectPickup(i);
       }
     }
@@ -11291,10 +11793,12 @@
       fontSize +
       "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
 
-    // Hearts (race only: solo play has no lives, hits throw you back) + score.
-    var hx = pad + (raceActive ? fontSize * 0.55 : 0);
+    // Hearts (race and endless: solo levels have no lives, hits throw you
+    // back) + score.
+    var showHearts = raceActive || endlessActive;
+    var hx = pad + (showHearts ? fontSize * 0.55 : 0);
     var hy = pad + fontSize * 0.5;
-    if (raceActive) {
+    if (showHearts) {
       for (var i = 0; i < maxHearts; i++) {
         var beat = i < hearts ? 1 + Math.sin(anim * 5 + i) * 0.05 : 1;
         var jig =
@@ -11345,25 +11849,27 @@
       ctx.fillText(ctxt, hx + 8, hy + fontSize * 0.95);
       ctx.restore();
     }
-    // Three golden stars collected in this level.
+    // Three golden stars collected in this level (endless has none).
     var starX = hx + 8 + ctx.measureText(scoreText).width * 1.28 + 14 * s;
-    for (var si = 0; si < 3; si++) {
-      var gotStar = si < levelStarsCollected;
-      ctx.save();
-      ctx.translate(starX + si * 27 * s, hy);
-      ctx.rotate(gotStar ? Math.sin(anim * 4 + si) * 0.15 : 0);
-      drawDoodleStar(
-        (gotStar ? 11 : 9) * s,
-        gotStar ? "#ffe066" : "rgba(255,255,255,0.28)",
-        "#2b2340",
-      );
-      ctx.restore();
+    if (!endlessActive) {
+      for (var si = 0; si < 3; si++) {
+        var gotStar = si < levelStarsCollected;
+        ctx.save();
+        ctx.translate(starX + si * 27 * s, hy);
+        ctx.rotate(gotStar ? Math.sin(anim * 4 + si) * 0.15 : 0);
+        drawDoodleStar(
+          (gotStar ? 11 : 9) * s,
+          gotStar ? "#ffe066" : "rgba(255,255,255,0.28)",
+          "#2b2340",
+        );
+        ctx.restore();
+      }
     }
 
-    // Dash charges: two lightning bolts. While a charge refills, its bolt
-    // gets a ring that fills as the cooldown ticks down.
+    // Dash charges: two lightning bolts (more with upgrades in endless). While
+    // a charge refills, its bolt gets a ring that fills as the cooldown ticks.
     if (!raceActive) {
-      var dx0 = starX + 3 * 27 * s + 12 * s;
+      var dx0 = endlessActive ? starX - 14 * s : starX + 3 * 27 * s + 12 * s;
       var boltGap = 30 * s;
       var ringR = 14 * s;
       for (var di = 0; di < dashMax; di++) {
@@ -11371,7 +11877,9 @@
         var blinking = dashTimer > 0 && di === dashCharges;
         var charging =
           !ready && !blinking && di === dashCharges && dashRecharge > 0;
-        var fill = charging ? clamp(1 - dashRecharge / DASH_RECHARGE, 0, 1) : 0;
+        var fill = charging
+          ? clamp(1 - dashRecharge / dashRechargeTime(), 0, 1)
+          : 0;
         ctx.save();
         ctx.translate(dx0 + di * boltGap, hy);
         if (charging) {
@@ -11406,29 +11914,40 @@
       }
     }
 
-    // Timer (right).
+    // Timer (right): counts down in levels, up in endless.
     ctx.textAlign = "right";
     var tx = cssW - pad;
-    var timeText = N(fmtTime(time));
+    var timeText = N(endlessActive ? fmtClock(elapsed) : fmtTime(time));
     ctx.strokeText(timeText, tx, hy + 1);
     ctx.fillText(timeText, tx, hy);
 
+    // Endless: tier pill under the timer, then the shield pill below it.
+    var pillY = hy + fontSize * 1.15;
+    ctx.font =
+      "bold " +
+      Math.round(fontSize * 0.72) +
+      "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+    ctx.strokeStyle = "rgba(43,35,64,0.8)";
+    ctx.lineWidth = 5;
+    if (endlessActive && endless) {
+      var tierText = T("endlessTier") + " " + N(endless.tier + 1);
+      ctx.strokeText(tierText, tx, pillY);
+      ctx.fillStyle = "#ffe9a8";
+      ctx.fillText(tierText, tx, pillY);
+      pillY = hy + fontSize * 2.05;
+    }
     // Tiny shield pill under the timer.
     if (shield > 0 && phase === "playing") {
-      ctx.font =
-        "bold " +
-        Math.round(fontSize * 0.72) +
-        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
       var shText = T("shieldTime", { n: Math.ceil(shield) });
-      ctx.strokeText(shText, tx, hy + fontSize * 1.15);
+      ctx.strokeText(shText, tx, pillY);
       ctx.fillStyle = "#ffe08a";
-      ctx.fillText(shText, tx, hy + fontSize * 1.15);
-      ctx.fillStyle = "#ffffff";
-      ctx.font =
-        "bold " +
-        fontSize +
-        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+      ctx.fillText(shText, tx, pillY);
     }
+    ctx.fillStyle = "#ffffff";
+    ctx.font =
+      "bold " +
+      fontSize +
+      "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
 
     // Progress bar: below the top row on narrow or portrait screens. On wide
     // screens it sits in the middle, shifted clear of the left HUD cluster and
@@ -11610,6 +12129,43 @@
 
     if (raceActive) drawRaceHUD(cssW, cssH, s, pad, fontSize, hudLayout);
 
+    // Endless: a small badge pill per upgrade stack, bottom-left (clear of the
+    // right-hand touch controls).
+    if (endlessActive && endless && phase !== "title") {
+      var badges = [];
+      for (var ui = 0; ui < ENDLESS_UPGRADES.length; ui++) {
+        var uspec = ENDLESS_UPGRADES[ui];
+        var stacks = endlessUp(uspec.id);
+        if (stacks > 0) badges.push(uspec.icon + "\u00d7" + N(stacks));
+      }
+      if (badges.length) {
+        ctx.save();
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.font =
+          "bold " +
+          Math.round(15 * s) +
+          "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+        var btxt = badges.join("   ");
+        var btw = ctx.measureText(btxt).width;
+        var bpx = pad - 8 * s;
+        var bppw = Math.min(cssW - pad * 2, btw + 26 * s);
+        var bpY = cssH - pad - 12 * s;
+        var bpPh = 28 * s;
+        ctx.fillStyle = "rgba(255,250,242,0.92)";
+        ctx.strokeStyle = "#2b2340";
+        ctx.lineWidth = 3;
+        roundRectPath(bpx, bpY - bpPh / 2, bppw, bpPh, bpPh / 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#2b2340";
+        ctx.fillText(btxt, bpx + 13 * s, bpY + 1);
+        ctx.restore();
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+      }
+    }
+
     drawTutorialCoach(cssW, cssH, s);
     ctx.textAlign = "left";
     ctx.restore();
@@ -11779,6 +12335,12 @@
     var sec = total - m * 60;
     return m + ":" + (sec < 10 ? "0" : "") + sec;
   }
+  function fmtClock(t) {
+    var total = Math.max(0, Math.floor(t));
+    var m = Math.floor(total / 60);
+    var sec = total - m * 60;
+    return m + ":" + (sec < 10 ? "0" : "") + sec;
+  }
 
   function fitFont(text, size, maxWidth, weight) {
     var s = size;
@@ -11892,6 +12454,213 @@
     ctx.textAlign = "left";
   }
 
+  // A ranked score table inside a cream card: rank disc, score, then
+  // distance, tier and time. Used by the title scoreboard and the run-over
+  // screen.
+  function drawEndlessTable(cssW, cssH, s, y0, y1, rows, highlightIdx) {
+    var pw = Math.min(cssW - 40 * s, 570 * s);
+    var px = cssW / 2 - pw / 2;
+    // The card hugs its rows (centred in the y0..y1 band) instead of leaving
+    // a tall empty frame when the board holds only a few runs.
+    var padY = 12 * s;
+    var rowH = 46 * s;
+    var cardH = rows.length
+      ? Math.min(y1 - y0, rows.length * rowH + padY * 2)
+      : Math.min(y1 - y0, 92 * s);
+    var cardY = y0 + (y1 - y0 - cardH) / 2;
+    ctx.save();
+    ctx.fillStyle = "rgba(255,250,242,0.96)";
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = 4.5;
+    roundRectPath(px, cardY, pw, cardH, 22 * s);
+    ctx.fill();
+    ctx.stroke();
+    if (!rows.length) {
+      ctx.fillStyle = "#4a3f63";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      fitFont(T("endlessEmpty"), 17 * s, pw - 32 * s, "bold");
+      ctx.fillText(T("endlessEmpty"), cssW / 2, cardY + cardH / 2);
+      ctx.restore();
+      return;
+    }
+    var n = rows.length;
+    if (n * rowH > cardH - padY * 2) rowH = (cardH - padY * 2) / n;
+    var startY = cardY + (cardH - rowH * n) / 2 + rowH / 2;
+    for (var i = 0; i < n; i++) {
+      var r = rows[i];
+      var ry = startY + i * rowH;
+      if (i === highlightIdx) {
+        ctx.fillStyle = "rgba(255,224,138,0.6)";
+        roundRectPath(
+          px + 8 * s,
+          ry - rowH / 2 + 2 * s,
+          pw - 16 * s,
+          rowH - 4 * s,
+          12 * s,
+        );
+        ctx.fill();
+      }
+      var rx = px + 26 * s;
+      ctx.beginPath();
+      ctx.arc(rx, ry, Math.min(12 * s, rowH * 0.36), 0, TAU);
+      ctx.fillStyle =
+        i === 0
+          ? "#ffd66b"
+          : i === 1
+            ? "#d8dbe8"
+            : i === 2
+              ? "#f0b27a"
+              : "rgba(43,35,64,0.14)";
+      ctx.fill();
+      ctx.strokeStyle = "#2b2340";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = "#2b2340";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font =
+        "bold " +
+        Math.round(Math.min(13 * s, rowH * 0.4)) +
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+      ctx.fillText(N(i + 1), rx, ry + 1);
+      ctx.textAlign = "left";
+      ctx.font =
+        "bold " +
+        Math.round(Math.min(19 * s, rowH * 0.56)) +
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+      ctx.fillText(N(r.score), px + 48 * s, ry + 1);
+      ctx.font =
+        "bold " +
+        Math.round(Math.min(14 * s, rowH * 0.42)) +
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+      ctx.fillStyle = "#5b4f78";
+      ctx.textAlign = "right";
+      var detail =
+        N(r.m) +
+        " m  \u00b7  " +
+        T("endlessTier") +
+        " " +
+        N(r.tier) +
+        "  \u00b7  " +
+        N(fmtClock(r.t));
+      ctx.fillText(detail, px + pw - 16 * s, ry + 1);
+    }
+    ctx.restore();
+  }
+
+  function drawScoresOverlay(cssW, cssH, s, enterEase) {
+    ctx.fillStyle = "rgba(43,32,64," + 0.55 * enterEase + ")";
+    ctx.fillRect(0, 0, cssW, cssH);
+    ctx.save();
+    ctx.globalAlpha = enterEase;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = 10 * s;
+    ctx.fillStyle = "#ffe08a";
+    var head = T("endlessBoardTitle");
+    fitFont(head, 38 * s, cssW - 36 * s, "bold");
+    ctx.strokeText(head, cssW / 2, cssH * 0.13);
+    ctx.fillText(head, cssW / 2, cssH * 0.13);
+    var rows = endlessTop.slice(0, 8);
+    var tableBottom = cssH * 0.82;
+    drawEndlessTable(cssW, cssH, s, cssH * 0.21, tableBottom, rows, -1);
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "rgba(43,35,64,0.8)";
+    ctx.lineWidth = 6;
+    var hint = T("endlessClose");
+    fitFont(hint, 17 * s, cssW - 36 * s, "bold");
+    ctx.strokeText(hint, cssW / 2, cssH * 0.88);
+    ctx.fillText(hint, cssW / 2, cssH * 0.88);
+    ctx.restore();
+    ctx.textAlign = "left";
+  }
+
+  function drawEndlessOverOverlay(cssW, cssH, s, enterEase, enter) {
+    ctx.fillStyle = "rgba(43,32,64," + 0.58 * enterEase + ")";
+    ctx.fillRect(0, 0, cssW, cssH);
+    ctx.save();
+    ctx.globalAlpha = enterEase;
+    var scale = 0.9 + 0.1 * enterEase + Math.sin(enter * Math.PI) * 0.02;
+    ctx.translate(cssW / 2, cssH / 2);
+    ctx.scale(scale, scale);
+    ctx.translate(-cssW / 2, -cssH / 2);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    var run = endlessLast || {
+      score: Math.round(score),
+      m: Math.round(dist / 10),
+      t: elapsed,
+      tier: endlessTierOf(elapsed) + 1,
+      best: false,
+    };
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = 10 * s;
+    ctx.fillStyle = "#ffb3c7";
+    var head = T("endlessOver");
+    fitFont(head, 46 * s, cssW - 36 * s, "bold");
+    ctx.strokeText(head, cssW / 2, cssH * 0.105);
+    ctx.fillText(head, cssW / 2, cssH * 0.105);
+
+    ctx.lineWidth = 6;
+    ctx.fillStyle = "#ffe08a";
+    var big = T("score") + " " + N(run.score);
+    fitFont(big, 33 * s, cssW - 40 * s, "bold");
+    ctx.strokeText(big, cssW / 2, cssH * 0.18);
+    ctx.fillText(big, cssW / 2, cssH * 0.18);
+
+    ctx.fillStyle = "#ffffff";
+    var statLine =
+      N(run.m) +
+      " m  \u00b7  " +
+      T("endlessTier") +
+      " " +
+      N(run.tier) +
+      "  \u00b7  " +
+      T("endlessTime") +
+      " " +
+      N(fmtClock(run.t));
+    fitFont(statLine, 19 * s, cssW - 40 * s, "bold");
+    ctx.strokeText(statLine, cssW / 2, cssH * 0.228);
+    ctx.fillText(statLine, cssW / 2, cssH * 0.228);
+
+    var best = endlessTop.length ? endlessTop[0].score : run.score;
+    ctx.fillStyle = run.best ? "#ffe066" : "#c9f1ff";
+    var bestLine = run.best
+      ? T("endlessNewBest")
+      : T("endlessBest") + " " + N(best);
+    fitFont(bestLine, 18 * s, cssW - 40 * s, "bold");
+    ctx.strokeText(bestLine, cssW / 2, cssH * 0.266);
+    ctx.fillText(bestLine, cssW / 2, cssH * 0.266);
+
+    var rows = endlessTop.slice(0, 5);
+    var hi = -1;
+    for (var i = 0; i < rows.length; i++) {
+      if (
+        rows[i].score === run.score &&
+        rows[i].m === run.m &&
+        rows[i].t === run.t
+      ) {
+        hi = i;
+        break;
+      }
+    }
+    drawEndlessTable(cssW, cssH, s, cssH * 0.3, cssH * 0.75, rows, hi);
+
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = 6;
+    ctx.fillStyle = "#ffe9a8";
+    var hint = T("endlessAgain");
+    fitFont(hint, 18 * s, cssW - 36 * s, "bold");
+    ctx.strokeText(hint, cssW / 2, cssH * 0.835);
+    ctx.fillText(hint, cssW / 2, cssH * 0.835);
+    ctx.restore();
+    ctx.textAlign = "left";
+  }
+
   function drawOverlay() {
     if (raceActive && (phase === "won" || phase === "lost")) return;
     var cssW = canvas.width / dpr,
@@ -11906,6 +12675,10 @@
     var popScale = 0.92 + 0.08 * enterEase;
 
     if (phase === "title") {
+      if (scoresOpen) {
+        drawScoresOverlay(cssW, cssH, s, enterEase);
+        return;
+      }
       var lv = currentLevel();
       ctx.fillStyle = "rgba(43,32,64," + 0.38 * enterEase + ")";
       ctx.fillRect(0, 0, cssW, cssH);
@@ -12263,6 +13036,10 @@
       ctx.restore();
       ctx.textAlign = "left";
     } else if (phase === "lost") {
+      if (endlessActive) {
+        drawEndlessOverOverlay(cssW, cssH, s, enterEase, enter);
+        return;
+      }
       var lostLv = LEVELS[levelIdx];
       ctx.fillStyle = "rgba(43,32,64," + 0.52 * enterEase + ")";
       ctx.fillRect(0, 0, cssW, cssH);
@@ -13631,7 +14408,7 @@
       var fill =
         dashCharges >= dashMax
           ? 1
-          : clamp(1 - dashRecharge / DASH_RECHARGE, 0, 1);
+          : clamp(1 - dashRecharge / dashRechargeTime(), 0, 1);
       deviceUI.dash.style.setProperty("--dash-fill", String(fill));
       if (deviceUI.dash.disabled === dashReady)
         deviceUI.dash.disabled = !dashReady;
@@ -13659,7 +14436,7 @@
     deviceUI.home.setAttribute("aria-label", T("menuAria"));
   }
 
-  /* Title chrome: a Tutorial pill (always) and a two-tap Reset progress. */
+  /* Title chrome: Endless, Tutorial, Scores and a two-tap Reset progress. */
   var titleUI = null;
   var resetArmedUntil = 0;
   function initTitleChrome() {
@@ -13669,9 +14446,11 @@
       if (typeof document.body.appendChild !== "function") return;
       var style = document.createElement("style");
       style.textContent = [
-        ".pd-titlebar{position:fixed;left:22px;bottom:22px;z-index:45;display:none;flex-direction:column;align-items:flex-start;gap:8px}",
+        ".pd-titlebar{position:fixed;left:22px;bottom:22px;z-index:45;display:none;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;max-width:calc(100vw - 44px)}",
         ".pd-tutbtn{display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:4px solid #2b2340;background:linear-gradient(135deg,#c9f1ff,#d9ccff);color:#2b2340;font:800 19px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 5px 0 #2b2340;touch-action:manipulation}",
         ".pd-tutbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #2b2340}",
+        ".pd-endlessbtn{background:linear-gradient(135deg,#ffe08a,#ffb3d9)}",
+        ".pd-scorebtn{background:rgba(255,250,242,.95)}",
         ".pd-resetbtn{padding:8px 14px;border-radius:999px;border:3px solid rgba(43,35,64,.75);background:rgba(255,250,242,.9);color:#2b2340;font:800 13px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(43,35,64,.55);touch-action:manipulation}",
         ".pd-resetbtn.is-armed{background:#ffd6dc;border-color:#a3223f;color:#8e1f3c}",
         ".pd-resetbtn[hidden]{display:none!important}",
@@ -13684,12 +14463,27 @@
       (document.head || document.documentElement).appendChild(style);
       var bar = document.createElement("div");
       bar.className = "pd-titlebar";
+      var endlessBtn = document.createElement("button");
+      endlessBtn.type = "button";
+      endlessBtn.className = "pd-tutbtn pd-endlessbtn";
+      endlessBtn.addEventListener("click", function () {
+        ensureAudio();
+        startEndless();
+      });
       var tut = document.createElement("button");
       tut.type = "button";
       tut.className = "pd-tutbtn";
       tut.addEventListener("click", function () {
         ensureAudio();
         startTutorial();
+      });
+      var scoresBtn = document.createElement("button");
+      scoresBtn.type = "button";
+      scoresBtn.className = "pd-tutbtn pd-scorebtn";
+      scoresBtn.addEventListener("click", function () {
+        ensureAudio();
+        scoresOpen = true;
+        sfx.sushi();
       });
       var reset = document.createElement("button");
       reset.type = "button";
@@ -13705,10 +14499,18 @@
         resetArmedUntil = Date.now() + 3500;
         refreshTitleChrome(true);
       });
+      bar.appendChild(endlessBtn);
       bar.appendChild(tut);
+      bar.appendChild(scoresBtn);
       bar.appendChild(reset);
       document.body.appendChild(bar);
-      titleUI = { bar: bar, tut: tut, reset: reset };
+      titleUI = {
+        bar: bar,
+        endless: endlessBtn,
+        tut: tut,
+        scores: scoresBtn,
+        reset: reset,
+      };
       refreshTitleChrome(true);
     } catch (e) {
       titleUI = null;
@@ -13720,14 +14522,21 @@
       phase === "title" &&
       !designOpen &&
       !racePanelOpen &&
+      !scoresOpen &&
       !(raceNet.pending && !raceNet.startFired);
     var disp = show ? "flex" : "none";
     if (force || titleUI.bar.style.display !== disp)
       titleUI.bar.style.display = disp;
+    var endlessText = "\u221e " + T("endless");
+    if (force || titleUI.endless.textContent !== endlessText)
+      titleUI.endless.textContent = endlessText;
+    var scoresText = "\u2605 " + T("endlessScores");
+    if (force || titleUI.scores.textContent !== scoresText)
+      titleUI.scores.textContent = scoresText;
     var tutText = "\u25b6 " + T("tutorial");
     if (force || titleUI.tut.textContent !== tutText)
       titleUI.tut.textContent = tutText;
-    var hasProgress = cleared > 0 || tutorialDone;
+    var hasProgress = cleared > 0 || tutorialDone || endlessTop.length > 0;
     var armed = resetArmedUntil > Date.now();
     if (
       armed === false &&
@@ -13958,8 +14767,45 @@
         panelOpen: racePanelOpen,
         view: racePanelView,
       },
+      elapsed: round(elapsed),
+      endless: endlessActive
+        ? {
+            active: true,
+            tier: endless ? endless.tier : 0,
+            grants: endless ? endless.grants : 0,
+            upgrades: endless ? cloneEndlessUpgrades(endless.upgrades) : {},
+            dashMax: dashMax,
+            speed: round(speed),
+            difficulty: round(endlessDifficulty()),
+            best: endlessTop.length ? endlessTop[0].score : 0,
+            top: endlessTop.length,
+            last: endlessLast ? cloneEndlessRun(endlessLast) : null,
+          }
+        : null,
+      scoresOpen: scoresOpen,
+      endlessTop: endlessTop.slice(),
     };
   };
+  function cloneEndlessUpgrades(u) {
+    return {
+      dash: u.dash || 0,
+      charge: u.charge || 0,
+      shield: u.shield || 0,
+      heart: u.heart || 0,
+      bounce: u.bounce || 0,
+      glide: u.glide || 0,
+      magnet: u.magnet || 0,
+    };
+  }
+  function cloneEndlessRun(r) {
+    return {
+      score: r.score,
+      m: r.m,
+      t: r.t,
+      tier: r.tier,
+      best: !!r.best,
+    };
+  }
 
   window.__customState = function () {
     return cloneCustom(cust);
@@ -13978,6 +14824,12 @@
   };
   window.__startTutorial = function () {
     startTutorial();
+  };
+  window.__startEndless = function () {
+    startEndless();
+  };
+  window.__endlessOver = function () {
+    if (phase === "playing" && endlessActive) endlessGameOver();
   };
   window.__resetProgress = function () {
     resetProgress();
@@ -14349,6 +15201,10 @@
     if (raceNet.pending && !raceNet.startFired) return;
     if (raceActive && (phase === "won" || phase === "lost")) return;
     if (phase === "title") {
+      if (scoresOpen) {
+        scoresOpen = false;
+        return;
+      }
       var cw = window.innerWidth || 1280;
       var maxPick = Math.min(LEVELS.length - 1, cleared);
       if (e.clientX < cw * 0.18 && pickedLevel > 0) {
@@ -14371,7 +15227,7 @@
     }
     if (phase === "lost") {
       if (restartGuard > 0) return;
-      startLevel(levelIdx);
+      retryAfterLost();
       return;
     }
     if (paused) {
