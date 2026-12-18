@@ -486,6 +486,11 @@
   var endlessTop = [];
   var endlessLast = null;
   var scoresOpen = false;
+  // Global endless leaderboard (server-backed); the local endlessTop stays as
+  // the offline fallback.
+  var globalTop = [];
+  var globalStatus = "idle"; // idle | loading | ok | off
+  var endlessTotal = 0;
   // The six perks unlock as the player clears the milestone level.
   var PERK_AT = [1, 10, 25, 50, 100, TOTAL_LEVELS];
 
@@ -512,7 +517,13 @@
           var dt = Math.max(0, Math.round((Number(e.t) || 0) * 10) / 10);
           var dtier = Math.max(1, Math.round(Number(e.tier) || 1));
           if (!sc && !dm) continue;
-          endlessTop.push({ score: sc, m: dm, t: dt, tier: dtier });
+          endlessTop.push({
+            name: cleanBoardName(e.name),
+            score: sc,
+            m: dm,
+            t: dt,
+            tier: dtier,
+          });
         }
         sortEndlessTop();
       }
@@ -525,6 +536,130 @@
       return b.score - a.score || b.m - a.m || b.t - a.t;
     });
     if (endlessTop.length > ENDLESS_TOP_N) endlessTop.length = ENDLESS_TOP_N;
+  }
+  function cleanBoardName(v) {
+    var s = String(v === undefined || v === null ? "" : v);
+    s = s
+      .replace(/[\x00-\x1f\x7f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    return s.slice(0, 16);
+  }
+  // Global endless leaderboard API. Works from the Cloudflare-hosted copy
+  // (/pandacorn/api/endless), straight from the game server (port 8777), or
+  // falls back to the public Cloudflare host from anywhere else.
+  function endlessApiUrl() {
+    try {
+      var loc = window.location || {};
+      var path = String(loc.pathname || "");
+      if (loc.origin && path.indexOf("/pandacorn/") === 0)
+        return loc.origin + "/pandacorn/api/endless";
+      if (
+        loc.origin &&
+        (loc.port === "8777" || loc.hostname === "35.193.66.187")
+      )
+        return loc.origin + "/api/endless";
+    } catch (e) {
+      /* ignore */
+    }
+    return "https://studio.b3z.tech/pandacorn/api/endless";
+  }
+  function normalizeBoardRows(raw) {
+    var out = [];
+    if (!raw || !raw.length) return out;
+    for (var i = 0; i < raw.length; i++) {
+      var r = raw[i] || {};
+      out.push({
+        name: cleanBoardName(r.name),
+        score: Math.max(0, Math.round(Number(r.score) || 0)),
+        m: Math.max(0, Math.round(Number(r.m) || 0)),
+        t: Math.max(0, Math.round((Number(r.t) || 0) * 10) / 10),
+        tier: Math.max(1, Math.round(Number(r.tier) || 1)),
+      });
+    }
+    return out;
+  }
+  function fetchGlobalBoard(cb) {
+    if (typeof fetch !== "function") {
+      globalStatus = "off";
+      if (cb) cb();
+      return;
+    }
+    try {
+      globalStatus = "loading";
+      fetch(endlessApiUrl(), { cache: "no-store" })
+        .then(function (r) {
+          if (!r.ok) throw new Error("status " + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          if (data && data.ok && data.top && data.top.length !== undefined) {
+            globalTop = normalizeBoardRows(data.top);
+            endlessTotal = Math.max(0, Math.round(Number(data.total) || 0));
+            globalStatus = "ok";
+          } else {
+            globalStatus = "off";
+          }
+          if (cb) cb();
+        })
+        .catch(function () {
+          globalStatus = "off";
+          if (cb) cb();
+        });
+    } catch (e) {
+      globalStatus = "off";
+      if (cb) cb();
+    }
+  }
+  function submitEndlessScore(run, cb) {
+    if (typeof fetch !== "function") {
+      globalStatus = "off";
+      if (cb) cb(false);
+      return;
+    }
+    try {
+      var body = JSON.stringify({
+        name: heroDisplayName(),
+        score: run.score,
+        m: run.m,
+        t: run.t,
+        tier: run.tier,
+      });
+      fetch(endlessApiUrl(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: body,
+      })
+        .then(function (r) {
+          if (!r.ok) throw new Error("status " + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          if (data && data.ok && data.top) {
+            globalTop = normalizeBoardRows(data.top);
+            endlessTotal = Math.max(0, Math.round(Number(data.total) || 0));
+            globalStatus = "ok";
+            if (endlessLast === run)
+              run.rank = Math.max(0, Math.round(Number(data.rank) || 0));
+            if (cb) cb(true);
+          } else {
+            globalStatus = "off";
+            if (cb) cb(false);
+          }
+        })
+        .catch(function () {
+          globalStatus = "off";
+          if (cb) cb(false);
+        });
+    } catch (e) {
+      globalStatus = "off";
+      if (cb) cb(false);
+    }
+  }
+  function openScoresBoard() {
+    scoresOpen = true;
+    sfx.sushi();
+    fetchGlobalBoard();
   }
   function saveProgress() {
     try {
@@ -1203,6 +1338,9 @@
       endlessNewBest: "NEW BEST!",
       endlessAgain: "Space or tap to run again  \u00b7  Esc for the menu",
       endlessClose: "Esc or tap to close",
+      endlessOffline: "Offline: showing runs saved on this device",
+      endlessRank: "World rank #{n}",
+      endlessGlobalLine: "{n} players on the board",
       upDash: "Extra Dash",
       upDashDesc: "+1 dash charge",
       upCharge: "Quick Charge",
@@ -1532,6 +1670,9 @@
       endlessNewBest: "رکورد تازه!",
       endlessAgain: "برای دویدنِ دوباره Space یا لمس کن  \u00b7  Esc برای منو",
       endlessClose: "Esc یا لمس برای بستن",
+      endlessOffline: "آفلاین: رکوردهای ذخیره‌شده روی این دستگاه",
+      endlessRank: "رتبهٔ جهانی #{n}",
+      endlessGlobalLine: "{n} بازیکن در جدول",
       upDash: "جهشِ بیشتر",
       upDashDesc: "+۱ بار جهش",
       upCharge: "شارژ سریع",
@@ -1861,6 +2002,9 @@
       endlessNewBest: "REKORD-E TAZE!",
       endlessAgain: "Baraye dobare Space ya tap kon  \u00b7  Esc baraye menu",
       endlessClose: "Esc ya tap baraye bastan",
+      endlessOffline: "Offline: runhaye zakhire-shode bar in dastgah",
+      endlessRank: "Rank-e jahani #{n}",
+      endlessGlobalLine: "{n} bazikon dar jadval",
       upDash: "Dash-e Bishtar",
       upDashDesc: "+1 dash charge",
       upCharge: "Charge-e Sari",
@@ -5515,8 +5659,7 @@
         return;
       }
       if (lower === "b") {
-        scoresOpen = true;
-        sfx.sushi();
+        openScoresBoard();
         return;
       }
       var maxPick = Math.min(LEVELS.length - 1, cleared);
@@ -6041,17 +6184,20 @@
     if (phase !== "playing" || !endlessActive) return;
     var prevBest = endlessTop.length ? endlessTop[0].score : 0;
     var run = {
+      name: heroDisplayName(),
       score: Math.round(score),
       m: Math.round(dist / 10),
       t: Math.round(elapsed * 10) / 10,
       tier: endlessTierOf(elapsed) + 1,
       best: false,
+      rank: 0,
     };
     if (run.score > prevBest) run.best = true;
     // A run that ends before it really started (no score, almost no ground
     // covered) stays off the board.
     if (run.score > 0 || run.m >= 25) {
       endlessTop.push({
+        name: run.name,
         score: run.score,
         m: run.m,
         t: run.t,
@@ -6059,6 +6205,9 @@
       });
       sortEndlessTop();
       saveProgress();
+      // Post the run to the global board; the over screen fills in the rank
+      // and the world table as soon as the reply arrives.
+      submitEndlessScore(run);
     }
     endlessLast = run;
     endGame(false);
@@ -12544,13 +12693,21 @@
   // A ranked score table inside a cream card: rank disc, score, then
   // distance, tier and time. Used by the title scoreboard and the run-over
   // screen.
+  function clipBoardText(text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return text;
+    var t = text;
+    while (t.length > 1 && ctx.measureText(t + "\u2026").width > maxW)
+      t = t.slice(0, -1);
+    return t + "\u2026";
+  }
+  // Rows: rank disc, player name + detail (distance, tier, time), score.
   function drawEndlessTable(cssW, cssH, s, y0, y1, rows, highlightIdx) {
     var pw = Math.min(cssW - 40 * s, 570 * s);
     var px = cssW / 2 - pw / 2;
     // The card hugs its rows (centred in the y0..y1 band) instead of leaving
     // a tall empty frame when the board holds only a few runs.
     var padY = 12 * s;
-    var rowH = 46 * s;
+    var rowH = 50 * s;
     var cardH = rows.length
       ? Math.min(y1 - y0, rows.length * rowH + padY * 2)
       : Math.min(y1 - y0, 92 * s);
@@ -12574,6 +12731,7 @@
     var n = rows.length;
     if (n * rowH > cardH - padY * 2) rowH = (cardH - padY * 2) / n;
     var startY = cardY + (cardH - rowH * n) / 2 + rowH / 2;
+    var fontFam = "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
     for (var i = 0; i < n; i++) {
       var r = rows[i];
       var ry = startY + i * rowH;
@@ -12590,7 +12748,7 @@
       }
       var rx = px + 26 * s;
       ctx.beginPath();
-      ctx.arc(rx, ry, Math.min(12 * s, rowH * 0.36), 0, TAU);
+      ctx.arc(rx, ry, Math.min(12 * s, rowH * 0.32), 0, TAU);
       ctx.fillStyle =
         i === 0
           ? "#ffd66b"
@@ -12606,23 +12764,19 @@
       ctx.fillStyle = "#2b2340";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font =
-        "bold " +
-        Math.round(Math.min(13 * s, rowH * 0.4)) +
-        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+      ctx.font = "bold " + Math.round(Math.min(13 * s, rowH * 0.34)) + fontFam;
       ctx.fillText(N(i + 1), rx, ry + 1);
+      // Name over detail, left column beside the rank disc.
+      var nameX = px + 48 * s;
+      var scoreRoom = 76 * s;
+      var nameMax = pw - 48 * s - scoreRoom - 14 * s;
       ctx.textAlign = "left";
-      ctx.font =
-        "bold " +
-        Math.round(Math.min(19 * s, rowH * 0.56)) +
-        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
-      ctx.fillText(N(r.score), px + 48 * s, ry + 1);
-      ctx.font =
-        "bold " +
-        Math.round(Math.min(14 * s, rowH * 0.42)) +
-        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+      ctx.font = "bold " + Math.round(Math.min(16 * s, rowH * 0.36)) + fontFam;
+      ctx.fillStyle = "#2b2340";
+      var shownName = r.name || heroDisplayName();
+      ctx.fillText(clipBoardText(shownName, nameMax), nameX, ry - rowH * 0.17);
+      ctx.font = "bold " + Math.round(Math.min(12 * s, rowH * 0.26)) + fontFam;
       ctx.fillStyle = "#5b4f78";
-      ctx.textAlign = "right";
       var detail =
         N(r.m) +
         " m  \u00b7  " +
@@ -12631,7 +12785,12 @@
         N(r.tier) +
         "  \u00b7  " +
         N(fmtClock(r.t));
-      ctx.fillText(detail, px + pw - 16 * s, ry + 1);
+      ctx.fillText(clipBoardText(detail, nameMax), nameX, ry + rowH * 0.21);
+      // Score, right aligned.
+      ctx.textAlign = "right";
+      ctx.font = "bold " + Math.round(Math.min(21 * s, rowH * 0.48)) + fontFam;
+      ctx.fillStyle = "#2b2340";
+      ctx.fillText(N(r.score), px + pw - 16 * s, ry + 1);
     }
     ctx.restore();
   }
@@ -12649,18 +12808,36 @@
     ctx.fillStyle = "#ffe08a";
     var head = T("endlessBoardTitle");
     fitFont(head, 38 * s, cssW - 36 * s, "bold");
-    ctx.strokeText(head, cssW / 2, cssH * 0.13);
-    ctx.fillText(head, cssW / 2, cssH * 0.13);
-    var rows = endlessTop.slice(0, 8);
-    var tableBottom = cssH * 0.82;
-    drawEndlessTable(cssW, cssH, s, cssH * 0.21, tableBottom, rows, -1);
+    ctx.strokeText(head, cssW / 2, cssH * 0.115);
+    ctx.fillText(head, cssW / 2, cssH * 0.115);
+    // Where the board comes from: world players, or this device when offline.
+    var note = "";
+    if (globalStatus === "ok")
+      note = T("endlessGlobalLine", { n: N(endlessTotal) });
+    else if (globalStatus === "off") note = T("endlessOffline");
+    if (note) {
+      ctx.font =
+        "bold " +
+        Math.round(15 * s) +
+        "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "rgba(43,35,64,0.85)";
+      ctx.fillStyle = "#d6f0ff";
+      fitFont(note, 15 * s, cssW - 36 * s, "bold");
+      ctx.strokeText(note, cssW / 2, cssH * 0.168);
+      ctx.fillText(note, cssW / 2, cssH * 0.168);
+    }
+    var board =
+      globalStatus === "ok" && globalTop.length ? globalTop : endlessTop;
+    var rows = board.slice(0, 8);
+    drawEndlessTable(cssW, cssH, s, cssH * 0.2, cssH * 0.83, rows, -1);
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "rgba(43,35,64,0.8)";
     ctx.lineWidth = 6;
     var hint = T("endlessClose");
     fitFont(hint, 17 * s, cssW - 36 * s, "bold");
-    ctx.strokeText(hint, cssW / 2, cssH * 0.88);
-    ctx.fillText(hint, cssW / 2, cssH * 0.88);
+    ctx.strokeText(hint, cssW / 2, cssH * 0.89);
+    ctx.fillText(hint, cssW / 2, cssH * 0.89);
     ctx.restore();
     ctx.textAlign = "left";
   }
@@ -12678,11 +12855,13 @@
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
     var run = endlessLast || {
+      name: heroDisplayName(),
       score: Math.round(score),
       m: Math.round(dist / 10),
       t: elapsed,
       tier: endlessTierOf(elapsed) + 1,
       best: false,
+      rank: 0,
     };
     ctx.strokeStyle = "#2b2340";
     ctx.lineWidth = 10 * s;
@@ -12719,17 +12898,24 @@
     var bestLine = run.best
       ? T("endlessNewBest")
       : T("endlessBest") + " " + N(best);
+    if (run.rank > 0)
+      bestLine += "  \u00b7  " + T("endlessRank", { n: N(run.rank) });
     fitFont(bestLine, 18 * s, cssW - 40 * s, "bold");
     ctx.strokeText(bestLine, cssW / 2, cssH * 0.266);
     ctx.fillText(bestLine, cssW / 2, cssH * 0.266);
 
-    var rows = endlessTop.slice(0, 5);
+    // The world board when the server answered (the run is on it if it placed);
+    // otherwise the runs saved on this device.
+    var board =
+      globalStatus === "ok" && globalTop.length ? globalTop : endlessTop;
+    var rows = board.slice(0, 5);
     var hi = -1;
     for (var i = 0; i < rows.length; i++) {
       if (
         rows[i].score === run.score &&
         rows[i].m === run.m &&
-        rows[i].t === run.t
+        rows[i].t === run.t &&
+        (!rows[i].name || rows[i].name === run.name)
       ) {
         hi = i;
         break;
@@ -12740,8 +12926,11 @@
     ctx.strokeStyle = "#2b2340";
     ctx.lineWidth = 6;
     ctx.fillStyle = "#ffe9a8";
-    var hint = T("endlessAgain");
-    fitFont(hint, 18 * s, cssW - 36 * s, "bold");
+    var hint =
+      globalStatus === "off" && board === endlessTop
+        ? T("endlessAgain") + "  \u00b7  " + T("endlessOffline")
+        : T("endlessAgain");
+    fitFont(hint, 17 * s, cssW - 36 * s, "bold");
     ctx.strokeText(hint, cssW / 2, cssH * 0.835);
     ctx.fillText(hint, cssW / 2, cssH * 0.835);
     ctx.restore();
@@ -14569,8 +14758,7 @@
       scoresBtn.className = "pd-tutbtn pd-scorebtn";
       scoresBtn.addEventListener("click", function () {
         ensureAudio();
-        scoresOpen = true;
-        sfx.sushi();
+        openScoresBoard();
       });
       var reset = document.createElement("button");
       reset.type = "button";
@@ -14867,10 +15055,13 @@
             best: endlessTop.length ? endlessTop[0].score : 0,
             top: endlessTop.length,
             last: endlessLast ? cloneEndlessRun(endlessLast) : null,
+            globalStatus: globalStatus,
+            globalTotal: endlessTotal,
           }
         : null,
       scoresOpen: scoresOpen,
       endlessTop: endlessTop.slice(),
+      globalTop: globalTop.slice(),
     };
   };
   function cloneEndlessUpgrades(u) {
@@ -14886,11 +15077,13 @@
   }
   function cloneEndlessRun(r) {
     return {
+      name: r.name || "",
       score: r.score,
       m: r.m,
       t: r.t,
       tier: r.tier,
       best: !!r.best,
+      rank: r.rank || 0,
     };
   }
 
