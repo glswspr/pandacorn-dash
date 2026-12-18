@@ -551,10 +551,11 @@
    * saw), then a short combined run. Distances are in world pixels at the
    * fixed tutorial speed; x = hero.x + distance. */
   // Dash gate pits are GATE_W seconds-of-speed wide: wider than any jump
-  // (full jump + flip + coyote clears ~1.30 * speed) and shorter than one
-  // dash (DASH_DUR * DASH_MULT = 1.936 * speed). Declared before TUTORIAL
+  // (full jump + flip + coyote clears ~1.38 * speed; with the Unicorn Glide
+  // perk's short slow-fall ~1.63 * speed) and shorter than one dash
+  // (DASH_DUR * DASH_MULT = 2.20 * speed). Declared before TUTORIAL
   // because the tutorial course uses it.
-  var GATE_W = 1.56;
+  var GATE_W = 1.75;
   var TUTORIAL_SPEED = 300;
   var TUTORIAL = (function () {
     var th = THEMES[0];
@@ -682,6 +683,12 @@
     }
     return 0;
   }
+  // Bar progress toward the finish portal: real distance, so a knockback shows
+  // on the bar and losing on time leaves the bar short of the end.
+  function courseProgress() {
+    if (trackLen > 0 && phase !== "title") return clamp(dist / trackLen, 0, 1);
+    return currentProgress();
+  }
   function juiceFactor() {
     var li = phase === "title" ? pickedLevel : levelIdx;
     var d = phase === "playing" ? currentProgress() : phase === "title" ? 0 : 1;
@@ -739,6 +746,7 @@
       finalReplay: "Press Space or tap to play Level 1 again",
       pressReplay: "Press R to replay this level",
       lostHeading: "Oh no!",
+      lostTime: "Time's up!",
       levelLine: "Level {n} \u00b7 {name}",
       lostRetry: "Press Space or tap to try again",
       paused: "Paused",
@@ -1036,6 +1044,7 @@
       finalReplay: "برای بازی دوباره مرحله ۱ Space یا لمس کن",
       pressReplay: "R را بزن تا این مرحله دوباره اجرا شود",
       lostHeading: "وای!",
+      lostTime: "زمان تمام شد!",
       levelLine: "مرحله {n} \u00b7 {name}",
       lostRetry: "برای تلاش دوباره Space یا لمس کن",
       paused: "توقف",
@@ -1334,6 +1343,7 @@
       finalReplay: "Space ya tap kon ta Level 1 dobare bazi shavad",
       pressReplay: "R ra bezan ta in level dobare bazi shavad",
       lostHeading: "Vay!",
+      lostTime: "Vaght tamoom shod!",
       levelLine: "Level {n} \u00b7 {name}",
       lostRetry: "Space ya tap kon ta dobare emtehan koni",
       paused: "Tavaqof",
@@ -4125,8 +4135,9 @@
   var dashMax = 2;
   var dashRecharge = 0; // seconds until the next charge
   var DASH_DUR = 0.44;
-  var DASH_MULT = 4.4;
+  var DASH_MULT = 5.0;
   var DASH_RECHARGE = 3.5;
+  var GATE_MAX_GAP = 11; // seconds of travel without a gate before one is forced
   // GATE_W (declared near TUTORIAL) sizes dash gate pits; the numbers stay in
   // "seconds of speed" so the rule holds at every level speed.
   function gatePitWidth() {
@@ -4158,8 +4169,20 @@
   var JUMP_BUFFER_TIME = 0.1; // seconds a jump press stays armed before landing
   var jumpBuffer = 0; // seconds left on a buffered jump
   var lastFallVy = 0; // fall speed at the last landing, for juice scaling
+  // Unicorn Glide perk: holding jump while falling slows the fall (215 px/s)
+  // for at most GLIDE_TIME seconds per ground jump. The cap keeps a glide from
+  // turning a jump into a crossing of the dash gates.
+  var GLIDE_TIME = 0.3;
+  var lostByTime = false; // the last run ended on the clock, not a hit
   var raceActive = false; // true during an online race run
   var raceTrack = 0; // race distance in world pixels
+  // Solo levels run over the same fixed-length course as a race (the distance
+  // a clean runner covers in lv.duration seconds). The portal stands at the
+  // end of that course and the clock is a real time limit: reaching the
+  // portal wins the level, running out of time before it loses (retry).
+  var trackLen = 0;
+  var SOLO_TIME_SLACK = 2; // extra seconds on the clock over a clean run
+  var FINISH_CLEAR_PX = 360; // last stretch of the course kept free of hazards
   var raceSeed = 0; // shared deterministic course seed
   var raceRngState = 0;
   var raceStun = 0; // seconds the course is frozen after a bump
@@ -4265,6 +4288,7 @@
     trailTick: 0,
     gliding: false,
     glideTick: 0,
+    glideLeft: 0, // seconds of slow fall left from the last ground jump
   };
   var jumpHeld = false;
   var obstacles = []; // blocks and pencil spikes
@@ -4853,6 +4877,7 @@
       jumpBuffer = 0;
       hero.rot = 0;
       hero.flip = 0;
+      hero.glideLeft = GLIDE_TIME;
       hero.sx = 0.84;
       hero.sy = 1.18;
       tutorialJumping = tutorialActive;
@@ -4934,6 +4959,7 @@
   }
   function tryDash() {
     if (phase !== "playing" || paused || raceActive) return;
+    if (window.__dashLocked) return; // test hook: jump-only runs
     if (knockbackLeft > 0) return; // no dash while being thrown back
     if (dashCharges <= 0 || dashTimer > 0) return;
     dashCharges--;
@@ -5190,6 +5216,7 @@
     var raceStart = !!(opts && opts.race);
     raceActive = raceStart;
     raceTrack = raceStart ? raceTrackLength(lv) : 0;
+    trackLen = raceTrackLength(lv);
     raceStun = 0;
     raceLocalFinished = false;
     raceFinishTime = 0;
@@ -5199,7 +5226,7 @@
       raceRngState = raceSeed;
     }
     phase = "playing";
-    time = lv.duration;
+    time = lv.duration + SOLO_TIME_SLACK;
     elapsed = 0;
     score = 0;
     levelStarsCollected = 0;
@@ -5240,6 +5267,7 @@
     lastPattern = "";
     recentPatterns = [];
     lastGateDist = -1e9;
+    lostByTime = false;
     bannerText = T("bannerLevel", {
       n: levelIdx + 1,
       name: levelNameOf(lv),
@@ -5277,6 +5305,7 @@
     hero.trailTick = 0;
     hero.gliding = false;
     hero.glideTick = 0;
+    hero.glideLeft = 0;
     jumpHeld = false;
     if (perkOn(4)) shield = Math.max(shield, 5); // Encore Shield
     zoomPulse = 0.006 + Math.min(levelIdx, 5) * 0.002;
@@ -5302,6 +5331,7 @@
     levelIdx = 0;
     phase = "playing";
     time = TUTORIAL.duration;
+    trackLen = TUTORIAL.duration * TUTORIAL_SPEED;
     speed = TUTORIAL.speedStart;
     dist = 0;
     gateShown = false;
@@ -6491,6 +6521,24 @@
         break;
       }
     }
+    // Gates keep their teeth: when the section pool holds a gate pattern and
+    // none has come for GATE_MAX_GAP seconds, this chunk becomes a gate.
+    if (
+      !pat.hasGate &&
+      gateReady &&
+      dist - lastGateDist >= speed * GATE_MAX_GAP
+    ) {
+      var gatePool = [];
+      for (var gi = 0; gi < pool.length; gi++) {
+        var gp = PATTERN_MAP[pool[gi]];
+        if (gp && gp.hasGate) gatePool.push(gp);
+      }
+      if (gatePool.length)
+        pat =
+          gatePool[
+            Math.floor(layoutRandom() * gatePool.length) % gatePool.length
+          ];
+    }
     lastPattern = pat.name;
     recentPatterns.push(pat.name);
     while (recentPatterns.length > 6) recentPatterns.shift();
@@ -6499,6 +6547,13 @@
     // Spawn just past the right edge of the world so obstacles enter from
     // off-screen on any width class (wide monitors get a wider world).
     var spawnX = Math.max(1360, world.w + 60);
+    // Stop at the finish line: the last stretch of the course stays clear so
+    // the approach to the portal is clean.
+    var courseEnd = raceActive ? raceTrack : trackLen;
+    if (dist + (spawnX - hero.x) + layout.w > courseEnd - FINISH_CLEAR_PX) {
+      nextChunkDist = Infinity;
+      return;
+    }
 
     var blocks = layout.blocks || [];
     for (i = 0; i < blocks.length; i++) {
@@ -6884,6 +6939,7 @@
     hero.jumpsUsed = 1;
     hero.rot = 0;
     hero.flip = 0;
+    hero.glideLeft = GLIDE_TIME;
     hero.sx = 0.78;
     hero.sy = 1.28;
     var jf = juiceFactor();
@@ -7026,25 +7082,7 @@
 
     if (raceStun > 0) raceStun = Math.max(0, raceStun - dt);
     elapsed += dt;
-    if (!raceActive) {
-      time = Math.max(0, time - dt);
-      if (time <= 0) {
-        time = 0;
-        gateShown = true;
-        // Out of time: fly into the portal. A knockback near the end can
-        // leave the gate off screen. Never drag the gate to the hero: a free
-        // victory dash carries the hero the rest of the way (invulnerable,
-        // glides over pits) and the normal gate arrival ends the run.
-        if (hero.x + 130 + gateRemaining <= world.w - 120) {
-          beginFinishSequence(tutorialActive ? "tutorial" : "solo");
-          return;
-        }
-        knockbackLeft = 0;
-        invuln = Math.max(invuln, DASH_DUR + 0.12);
-        if (dashTimer <= 0) dashBurst();
-        dashTimer = DASH_DUR;
-      }
-    }
+    if (!raceActive) time = Math.max(0, time - dt);
     if (tutorialActive) updateTutorial(dt);
 
     var lv = currentLevel();
@@ -7083,21 +7121,31 @@
       return;
     }
     if (!raceActive) {
-      // The gate opens on the last stretch, then scrolls with the ground.
-      if (
-        !gateShown &&
-        Math.max(0, time) * Math.max(1, speed) <= FINISH_GATE_LEAD
-      ) {
-        gateShown = true;
-        gateRemaining = Math.max(0, time) * Math.max(1, speed);
-      }
+      // The portal stands at the end of the fixed course. It opens for the
+      // last stretch and never moves except with the ground.
+      var toFinish = trackLen - dist;
+      if (!gateShown && toFinish <= FINISH_GATE_LEAD) gateShown = true;
       if (gateShown) {
-        gateRemaining = Math.max(0, gateRemaining - scroll);
+        gateRemaining = Math.max(0, toFinish);
         if (gateRemaining <= 0) {
           time = 0;
           beginFinishSequence(tutorialActive ? "tutorial" : "solo");
           return;
         }
+      }
+      if (time <= 0) {
+        // Out of time before the portal: the gate never jumps to the hero and
+        // the level is not cleared. A hit costs ground, so the dash is how a
+        // player wins that ground back and gets through the gate in time.
+        time = 0;
+        if (tutorialActive) {
+          gateShown = true;
+          beginFinishSequence("tutorial");
+        } else {
+          lostByTime = true;
+          endGame(false);
+        }
+        return;
       }
     }
 
@@ -7259,7 +7307,8 @@
       }
       // Unicorn Glide perk: holding jump while falling slows the fall.
       hero.gliding = false;
-      if (perkOn(3) && jumpHeld && hero.vy > 0) {
+      if (perkOn(3) && jumpHeld && hero.vy > 0 && hero.glideLeft > 0) {
+        hero.glideLeft = Math.max(0, hero.glideLeft - dt);
         hero.vy = Math.min(hero.vy, 215);
         hero.gliding = true;
         hero.glideTick -= dt;
@@ -11190,7 +11239,7 @@
     var barY = hudNarrow ? hy + fontSize * 1.25 : hy;
     var by = barY - bh / 2;
     var hudLayout = { narrow: hudNarrow, barY: barY, barH: bh };
-    var progress = phase === "title" ? 0 : currentProgress();
+    var progress = phase === "title" ? 0 : courseProgress();
     ctx.fillStyle = "rgba(255,255,255,0.65)";
     ctx.strokeStyle = "rgba(43,35,64,0.75)";
     ctx.lineWidth = 4;
@@ -12014,7 +12063,7 @@
       ctx.strokeStyle = "#2b2340";
       ctx.lineWidth = 10 * s;
       ctx.fillStyle = "#ffb3c7";
-      var lostHeading = T("lostHeading");
+      var lostHeading = T(lostByTime ? "lostTime" : "lostHeading");
       fitFont(lostHeading, 50 * s, maxW, "bold");
       ctx.strokeText(lostHeading, cssW / 2, cssH * 0.3);
       ctx.fillText(lostHeading, cssW / 2, cssH * 0.3);
