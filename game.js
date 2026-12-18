@@ -556,7 +556,10 @@
         return loc.origin + "/pandacorn/api/endless";
       if (
         loc.origin &&
-        (loc.port === "8777" || loc.hostname === "35.193.66.187")
+        (loc.port === "8777" ||
+          loc.hostname === "35.193.66.187" ||
+          loc.hostname === "127.0.0.1" ||
+          loc.hostname === "localhost")
       )
         return loc.origin + "/api/endless";
     } catch (e) {
@@ -15062,6 +15065,8 @@
       scoresOpen: scoresOpen,
       endlessTop: endlessTop.slice(),
       globalTop: globalTop.slice(),
+      globalStatus: globalStatus,
+      globalTotal: endlessTotal,
     };
   };
   function cloneEndlessUpgrades(u) {
