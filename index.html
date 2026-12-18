@@ -2448,9 +2448,38 @@
       "></label>"
     );
   }
+  // Quick colour swatches beside every colour input: one tap recolours
+  // without opening the system colour picker.
+  var DESIGN_SWATCHES = [
+    "#fffaf2",
+    "#ffd1dc",
+    "#ffe0b5",
+    "#ffe08a",
+    "#9ee8c4",
+    "#8fd9ff",
+    "#c9b6ff",
+    "#ff9ec2",
+    "#ff5d8f",
+    "#ffd66b",
+    "#6b5a86",
+    "#2b2340",
+  ];
   function colorRow(label, key, extra) {
+    var swatches = "";
+    for (var i = 0; i < DESIGN_SWATCHES.length; i++) {
+      swatches +=
+        '<button type="button" class="pd-swatch" data-swatch-key="' +
+        key +
+        '" data-swatch="' +
+        DESIGN_SWATCHES[i] +
+        '" style="background:' +
+        DESIGN_SWATCHES[i] +
+        '" aria-label="' +
+        DESIGN_SWATCHES[i] +
+        '"></button>';
+    }
     return (
-      '<label class="pd-row"><span>' +
+      '<div class="pd-colorrow"><div class="pd-colorhead"><span>' +
       label +
       '</span><input type="color" data-key="' +
       key +
@@ -2458,7 +2487,9 @@
       escColor(cust[key]) +
       '"' +
       (extra || "") +
-      "></label>"
+      '></div><div class="pd-swatches">' +
+      swatches +
+      "</div></div>"
     );
   }
   function escColor(v) {
@@ -2525,17 +2556,20 @@
   function heroThumbURL(overrides) {
     var o = cloneCustom(cust);
     for (var k in overrides) o[k] = overrides[k];
+    // Draw with margin on a larger canvas, then crop to a head close-up so
+    // the difference between options (ears, horn, accessory, mane, pattern)
+    // reads at a glance.
     var src = document.createElement("canvas");
-    src.width = 256;
-    src.height = 256;
+    src.width = 360;
+    src.height = 360;
     var g = src.getContext("2d");
-    g.translate(128, 128);
-    drawCustomHeroArt(g, 256, o, 0, { run: false, air: false, vy: 0 });
+    g.translate(180, 180);
+    drawCustomHeroArt(g, 320, o, 0, { run: false, air: false, vy: 0 });
     var out = newThumbCanvas();
     var c = out.getContext("2d");
     c.fillStyle = "#fff7ea";
     c.fillRect(0, 0, 128, 128);
-    c.drawImage(src, 23, 16, 210, 210, 0, 0, 128, 128);
+    c.drawImage(src, 45, 10, 270, 270, 0, 0, 128, 128);
     return out.toDataURL("image/png");
   }
   function trailThumbURL(style) {
@@ -2733,38 +2767,20 @@
         T(presetKeys[pn]) +
         "</button>";
     }
+    // The Me tab leads with the dress-up choices (head close-up thumbnails),
+    // then colours, then identity. Language sits at the end.
     var heroTab =
       '<section class="pd-tabpanel is-on" data-panel="hero">' +
-      '<div class="pd-group"><h3>' +
-      T("groupLanguage") +
-      '</h3><div class="pd-langrow">' +
-      languageButtonsHtml() +
-      "</div></div>" +
-      '<div class="pd-group"><h3>' +
-      T("groupNameTitle") +
-      "</h3>" +
-      stackTextRow(
-        T("labelHeroName"),
-        "heroName",
-        16,
-        T("placeholderHeroName"),
-      ) +
-      stackTextRow(T("labelGameTitle"), "title", 24, T("placeholderTitle")) +
-      "</div>" +
-      '<div class="pd-group"><h3>' +
-      T("groupColors") +
-      "</h3>" +
-      colorRow(T("labelFur"), "fur") +
-      colorRow(T("labelBelly"), "fur2") +
-      colorRow(T("labelMarkings"), "patch") +
-      colorRow(T("labelInnerEars"), "earColor") +
-      colorRow(T("labelBlush"), "cheek") +
-      colorRow(T("labelEyes"), "eyeColor") +
-      colorRow(T("labelHornCrown"), "hornColor") +
-      colorRow(T("labelAccessory"), "accessoryColor") +
-      colorRow(T("labelAura"), "aura") +
-      colorRow(T("labelMane"), "maneColor") +
-      "</div>" +
+      thumbRow(T("labelAccessory"), "accessory", [
+        ["none", T("optionAccNone")],
+        ["bow", T("optionAccBow")],
+        ["flower", T("optionAccFlower")],
+        ["partyHat", T("optionAccPartyHat")],
+        ["glasses", T("optionAccGlasses")],
+        ["headphones", T("optionAccHeadphones")],
+        ["wizardHat", T("optionAccWizardHat")],
+        ["crown", T("optionAccCrown")],
+      ]) +
       thumbRow(T("labelEars"), "earStyle", [
         ["panda", T("optionEarsPanda")],
         ["cat", T("optionEarsCat")],
@@ -2779,27 +2795,17 @@
         ["antlers", T("optionHornAntlers")],
         ["none", T("optionHornNone")],
       ]) +
+      thumbRow(T("labelManeStyle"), "maneStyle", [
+        ["rainbow", T("optionManeRainbow")],
+        ["solid", T("optionManeSolid")],
+        ["none", T("optionManeNone")],
+      ]) +
       thumbRow(T("labelPattern"), "pattern", [
         ["panda", T("optionPatternPanda")],
         ["stars", T("optionPatternStars")],
         ["stripes", T("optionPatternStripes")],
         ["hearts", T("optionPatternHearts")],
         ["none", T("optionPatternNone")],
-      ]) +
-      thumbRow(T("labelAccessory"), "accessory", [
-        ["none", T("optionAccNone")],
-        ["bow", T("optionAccBow")],
-        ["flower", T("optionAccFlower")],
-        ["partyHat", T("optionAccPartyHat")],
-        ["glasses", T("optionAccGlasses")],
-        ["headphones", T("optionAccHeadphones")],
-        ["wizardHat", T("optionAccWizardHat")],
-        ["crown", T("optionAccCrown")],
-      ]) +
-      thumbRow(T("labelManeStyle"), "maneStyle", [
-        ["rainbow", T("optionManeRainbow")],
-        ["solid", T("optionManeSolid")],
-        ["none", T("optionManeNone")],
       ]) +
       thumbRow(T("labelTrailStyle"), "trailStyle", [
         ["rainbow", T("optionTrailRainbow")],
@@ -2809,11 +2815,38 @@
         ["sparks", T("optionTrailSparks")],
       ]) +
       '<div class="pd-group"><h3>' +
-      T("groupTrail") +
+      T("groupColors") +
       "</h3>" +
+      colorRow(T("labelFur"), "fur") +
+      colorRow(T("labelBelly"), "fur2") +
+      colorRow(T("labelMarkings"), "patch") +
+      colorRow(T("labelInnerEars"), "earColor") +
+      colorRow(T("labelBlush"), "cheek") +
+      colorRow(T("labelEyes"), "eyeColor") +
+      colorRow(T("labelHornCrown"), "hornColor") +
+      colorRow(T("labelAccessory"), "accessoryColor") +
+      colorRow(T("labelMane"), "maneColor") +
+      colorRow(T("labelAura"), "aura") +
       colorRow(T("labelTrailA"), "trailColor") +
       colorRow(T("labelTrailB"), "trailColor2") +
-      "</div></section>";
+      "</div>" +
+      '<div class="pd-group"><h3>' +
+      T("groupNameTitle") +
+      "</h3>" +
+      stackTextRow(
+        T("labelHeroName"),
+        "heroName",
+        16,
+        T("placeholderHeroName"),
+      ) +
+      stackTextRow(T("labelGameTitle"), "title", 24, T("placeholderTitle")) +
+      "</div>" +
+      '<div class="pd-group"><h3>' +
+      T("groupLanguage") +
+      '</h3><div class="pd-langrow">' +
+      languageButtonsHtml() +
+      "</div></div>" +
+      "</section>";
     var friendsTab =
       '<section class="pd-tabpanel" data-panel="friends">' +
       '<div class="pd-group"><h3>' +
@@ -2984,6 +3017,25 @@
     }
     panel.addEventListener("input", onControl);
     panel.addEventListener("change", onControl);
+    // Quick colour swatches: one tap sets the colour and refreshes previews.
+    panel.addEventListener("click", function (e) {
+      var t = e.target;
+      while (
+        t &&
+        t !== panel &&
+        (!t.getAttribute || !t.getAttribute("data-swatch"))
+      )
+        t = t.parentNode;
+      if (!t || t === panel) return;
+      var key = t.getAttribute("data-swatch-key");
+      var val = t.getAttribute("data-swatch");
+      if (!key || !Object.prototype.hasOwnProperty.call(DEFAULT_CUSTOM, key))
+        return;
+      cust[key] = sanitizeCustomValue(key, val);
+      saveCustom();
+      syncDesignInputs();
+      refreshOptionThumbs();
+    });
   }
   function mountDesignPanel() {
     if (!designUI) return;
@@ -3112,10 +3164,20 @@
         ".pd-chip{border:2.5px solid #2b2340;border-radius:999px;padding:6px 10px;font:800 12px system-ui,'Segoe UI',Tahoma,sans-serif;cursor:pointer;background:#ffe08a;color:#2b2340}",
         ".pd-chip.is-on{box-shadow:0 0 0 3px #ff8fb8}",
         ".pd-langrow{display:flex;gap:6px;flex-wrap:wrap}",
-        ".pd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}",
-        ".pd-thumb{display:flex;flex-direction:column;align-items:center;gap:3px;border:3px solid #2b2340;border-radius:14px;background:#fff;padding:5px 4px 4px;cursor:pointer;box-shadow:0 3px 0 #2b2340;transition:transform .12s ease,box-shadow .12s ease}",
+        ".pd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}",
+        ".pd-thumb{display:flex;flex-direction:column;align-items:center;gap:3px;border:3px solid #2b2340;border-radius:14px;background:#fff;padding:6px 5px 5px;cursor:pointer;box-shadow:0 3px 0 #2b2340;transition:transform .12s ease,box-shadow .12s ease}",
         ".pd-thumb-art{width:100%;aspect-ratio:1;border-radius:9px;background:#fff7ea;display:block}",
-        ".pd-thumb-label{font:800 11px/1.15 system-ui,'Segoe UI',Tahoma,sans-serif;color:#2b2340;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}",
+        ".pd-thumb-label{font:800 12px/1.15 system-ui,'Segoe UI',Tahoma,sans-serif;color:#2b2340;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}",
+        ".pd-colorhead input[type=color]{width:42px;height:30px;padding:0;border:3px solid #2b2340;border-radius:10px;background:#fff;cursor:pointer;flex:none}",
+        ".pd-colorrow{display:flex;flex-direction:column;gap:6px;padding:7px 0;border-bottom:1.5px dashed rgba(43,35,64,.14)}",
+        ".pd-colorrow:last-child{border-bottom:none}",
+        ".pd-colorhead{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:#3f3158}",
+        ".pd-swatches{display:flex;flex-wrap:wrap;gap:5px}",
+        ".pd-swatch{width:23px;height:23px;border-radius:50%;border:2.5px solid #2b2340;cursor:pointer;padding:0;transition:transform .12s ease,box-shadow .12s ease}",
+        ".pd-swatch:hover{transform:scale(1.14)}",
+        ".pd-swatch:active{transform:scale(.94)}",
+        ".pd-swatch.is-on{box-shadow:0 0 0 3px #ff8fb8,0 0 0 5px #2b2340}",
+        ".pd-swatch:focus-visible{outline:3px solid #8f5bff;outline-offset:2px}",
         ".pd-thumb:hover{transform:translateY(-2px)}",
         ".pd-thumb:active{transform:translateY(1px);box-shadow:0 1px 0 #2b2340}",
         ".pd-thumb.is-on{box-shadow:0 0 0 3px #ff8fb8,0 3px 0 #2b2340}",
@@ -3239,6 +3301,15 @@
         var on = cust[tkey] === tval;
         thumbs[ti].classList.toggle("is-on", on);
         thumbs[ti].setAttribute("aria-pressed", on ? "true" : "false");
+      }
+      var swatches = panel.querySelectorAll(".pd-swatch");
+      for (var si = 0; si < swatches.length; si++) {
+        var skey = swatches[si].getAttribute("data-swatch-key");
+        var sval = swatches[si].getAttribute("data-swatch");
+        var cur = String(cust[skey] || "").toLowerCase();
+        var son = cur === String(sval).toLowerCase();
+        swatches[si].classList.toggle("is-on", son);
+        swatches[si].setAttribute("aria-pressed", son ? "true" : "false");
       }
     } catch (e) {
       /* ignore */
@@ -8334,121 +8405,137 @@
   }
 
   /* 9. RENDER */
+  // Design Studio stage: a dressing mirror. The free area beside (or above)
+  // the panel is filled by a close-up of the character on a pedestal, drawn
+  // in CSS pixels so it works on every screen shape.
   function drawDesignScene() {
-    drawBackground();
-    drawGround();
     var cssW = canvas.width / dpr;
     var cssH = canvas.height / dpr;
     var mobile = cssW <= 760;
     var panelW = mobile ? 0 : Math.min(420, cssW * 0.44);
     var panelH = mobile ? cssH * 0.58 : 0;
-    var usableW = cssW - panelW;
-    var usableH = cssH - panelH;
-    var cx = (usableW / 2 - ox) / fitScale;
-    var cy = (usableH / 2 - oy) / fitScale;
-    cx = clamp(cx, 160, world.w - 160);
-    var size = R.heroSize * (mobile ? 2.25 : 2.15);
-    var heroY;
-    if (mobile) {
-      heroY = clamp(cy + size * 0.05, 190, GY - size * 0.75);
-    } else {
-      heroY = GY - size * 0.44 - 3;
-    }
-    var bob = Math.sin(anim * 2.6) * 5;
+    var stageW = cssW - panelW;
+    var stageH = cssH - panelH;
+    var cx = stageW / 2;
+    var cy = stageH / 2;
+    // Zoomed character: fills the stage square.
+    var size = Math.min(stageW * 0.98, stageH * 0.84);
+    var pedY = cy + size * 0.46;
 
-    // Soft spotlight and pedestal ring behind the preview.
-    ctx.save();
-    var glow = ctx.createRadialGradient(cx, heroY, 12, cx, heroY, size * 1.15);
-    glow.addColorStop(0, colorCss(cust.aura, 0.34));
-    glow.addColorStop(0.55, colorCss(cust.aura, 0.12));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Themed sky backdrop.
+    var sky = ctx.createLinearGradient(0, 0, 0, stageH);
+    sky.addColorStop(0, css(PAL.sky[0]));
+    sky.addColorStop(0.55, css(PAL.sky[1]));
+    sky.addColorStop(1, css(PAL.sky[2]));
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, cssW, cssH);
+    // Drifting paper clouds behind the character.
+    var cloudSc = clamp(stageH / 620, 0.45, 1.5);
+    for (var c = 0; c < 3; c++) {
+      var cloudX =
+        stageW * (0.12 + c * 0.38) + Math.sin(anim * 0.4 + c * 1.9) * 18;
+      var cloudY = stageH * (0.14 + (c % 2) * 0.11);
+      ctx.save();
+      ctx.globalAlpha = 0.7;
+      drawCloud(cloudX, cloudY, (0.6 + (c % 2) * 0.16) * cloudSc);
+      ctx.restore();
+    }
+    // Soft vignette so the character pops.
+    var vg = ctx.createRadialGradient(
+      cx,
+      cy,
+      size * 0.22,
+      cx,
+      cy,
+      Math.max(stageW, stageH) * 0.82,
+    );
+    vg.addColorStop(0, "rgba(255,255,255,0)");
+    vg.addColorStop(1, "rgba(43,35,64,0.24)");
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, stageW, stageH);
+
+    // Spotlight glow behind the character (tinted by the chosen aura).
+    var glow = ctx.createRadialGradient(
+      cx,
+      cy - size * 0.04,
+      size * 0.06,
+      cx,
+      cy,
+      size * 0.62,
+    );
+    glow.addColorStop(0, colorCss(cust.aura, 0.42));
+    glow.addColorStop(0.55, colorCss(cust.aura, 0.15));
     glow.addColorStop(1, colorCss(cust.aura, 0));
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, heroY, size * 1.15, 0, TAU);
+    ctx.arc(cx, cy - size * 0.04, size * 0.62, 0, TAU);
     ctx.fill();
-    if (mobile) {
-      ctx.beginPath();
-      ctx.ellipse(cx, heroY + size * 0.48, size * 0.55, size * 0.13, 0, 0, TAU);
-      ctx.fillStyle = "rgba(255,255,255,0.35)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(43,35,64,0.22)";
-      ctx.lineWidth = 4;
-      ctx.stroke();
-    }
-    ctx.restore();
 
-    // Sample block and spike from the level set.
-    var blockX = cx - size * 1.05;
-    if (mobile) blockX = cx - 142;
-    var blockY = mobile ? heroY + 20 : GY - 64;
-    drawBlock({ x: blockX, y: blockY, w: 64, h: 64 });
-    if (!mobile) drawSpike({ x: blockX + 78, y: GY - 44, w: 48, h: 48 });
+    // Pedestal under the feet.
+    var pedRx = size * 0.31;
+    var pedRy = size * 0.062;
+    ctx.fillStyle = "rgba(43,35,64,0.14)";
+    ctx.beginPath();
+    ctx.ellipse(cx, pedY + size * 0.014, pedRx, pedRy, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,250,242,0.94)";
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = Math.max(3, size * 0.011);
+    ctx.beginPath();
+    ctx.ellipse(cx, pedY, pedRx, pedRy, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = colorCss(PAL.accent, 0.8);
+    ctx.lineWidth = Math.max(2, size * 0.007);
+    ctx.beginPath();
+    ctx.ellipse(cx, pedY, pedRx * 0.72, pedRy * 0.68, 0, 0, TAU);
+    ctx.stroke();
 
-    // Golden star and fly friend orbiting the preview.
-    drawPickup({
-      kind: "levelstar",
-      x: cx - size * 0.86,
-      y: heroY - size * 0.52 + Math.sin(anim * 1.8) * 8,
-      age: anim,
-    });
-    var flyX = cx + size * 0.66;
-    var flyY = heroY - size * 0.24 + Math.sin(anim * 2.8) * 8;
-    drawFlyFriend(flyX, flyY, 58, Math.sin(anim * 9) * 0.12, 1);
-    var firstName = flyNames()[0] || "Parde";
+    // The character, big: gentle idle bob and sway.
+    var bob = Math.sin(anim * 2.6) * size * 0.012;
     ctx.save();
-    ctx.font = "bold 16px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = "rgba(43,35,64,0.82)";
-    ctx.lineWidth = 4;
-    ctx.strokeText(firstName, flyX, flyY - 34);
-    ctx.fillStyle = "#fff3c4";
-    ctx.fillText(firstName, flyX, flyY - 34);
-    ctx.restore();
-
-    // Hero preview.
-    ctx.save();
-    ctx.translate(cx, heroY + bob);
-    ctx.rotate(Math.sin(anim * 2.6) * 0.025);
+    ctx.translate(cx, cy + bob);
+    ctx.rotate(Math.sin(anim * 2.2) * 0.02);
     drawCustomHeroArt(ctx, size, cust, anim, {
       run: false,
       air: false,
       vy: 0,
     });
     ctx.restore();
-    // Twinkling studio sparkles orbiting the preview.
-    for (var ps = 0; ps < 7; ps++) {
-      var pa = anim * (0.5 + (ps % 3) * 0.17) + ps * 0.9;
-      var pr = size * (0.72 + (ps % 3) * 0.14);
+
+    // Twinkling studio sparkles around the character.
+    for (var ps = 0; ps < 8; ps++) {
+      var pa = anim * (0.45 + (ps % 3) * 0.16) + ps * 0.9;
+      var pr = size * (0.52 + (ps % 3) * 0.1);
       var px = cx + Math.cos(pa) * pr;
-      var py = heroY - size * 0.1 + Math.sin(pa * 1.3) * size * 0.52;
+      var py = cy + Math.sin(pa * 1.3) * size * 0.4;
+      if (px < 12 || px > stageW - 12 || py < 12 || py > stageH - 12) continue;
       var tw = 0.5 + 0.5 * Math.sin(anim * 4 + ps * 1.7);
       ctx.save();
       ctx.globalAlpha = 0.35 + tw * 0.6;
       ctx.translate(px, py);
       ctx.rotate(anim + ps);
       drawDoodleStar(
-        4 + tw * 5,
+        (4 + tw * 5) * clamp(size / 320, 0.7, 1.8),
         ps % 2 ? cust.aura : cust.trailColor,
         "rgba(43,35,64,0.2)",
       );
       ctx.restore();
     }
 
-    // Name banner above the hero.
-    ctx.save();
-    ctx.font = "900 30px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = "#2b2340";
-    ctx.lineWidth = 8;
-    ctx.strokeText(heroDisplayName(), cx, heroY - size * 0.66 + bob);
-    ctx.fillStyle = "#ffe9a8";
-    ctx.fillText(heroDisplayName(), cx, heroY - size * 0.66 + bob);
-    ctx.restore();
-    drawParticles();
+    // One fly friend hovering by her shoulder.
+    var flyX = cx + size * 0.4;
+    var flyY = cy - size * 0.2 + Math.sin(anim * 2.8) * size * 0.02;
+    if (flyX < stageW - 36) {
+      drawFlyFriend(
+        flyX,
+        flyY,
+        Math.max(44, size * 0.1),
+        Math.sin(anim * 9) * 0.12,
+        1,
+      );
+    }
   }
 
   function render() {
