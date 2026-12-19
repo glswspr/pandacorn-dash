@@ -413,7 +413,7 @@
       var th = THEMES[i % THEMES.length];
       var world = Math.floor(i / THEMES.length) + 1;
       var t = total === 1 ? 0 : i / (total - 1);
-      var duration = Math.round(lerp(55, 100, t));
+      var duration = Math.round(lerp(90, 160, t));
       var speedStart = Math.round(lerp(320, 660, t));
       var speedEnd = Math.round(lerp(470, 830, t));
       var gapStart = Math.round(lerp(1.45, 0.9, t) * 100) / 100;
@@ -518,6 +518,9 @@
   // First-sight mechanic tips: shown once per mechanic, saved in progress.
   var hintsSeen = {};
   var hintToast = null;
+  // Dash afterimages: ghost silhouettes and speed streaks that stream behind.
+  var dashTrail = [];
+  var dashStreaks = [];
   var scoresOpen = false;
   // Global endless leaderboard (server-backed); the local endlessTop stays as
   // the offline fallback.
@@ -5867,9 +5870,30 @@
     zoomPulse = Math.max(zoomPulse, 0.03);
     slowmo = Math.max(slowmo, 0.08);
     addRing(hero.x, hero.y, "#9fe8ff", 10, 150, 0.32, 6);
-    addParticles(hero.x, hero.y, "#9fe8ff", 16, { speed: 340, shape: "spark" });
+    addRing(hero.x, hero.y, "#ffffff", 6, 240, 0.26, 4);
+    addParticles(hero.x, hero.y, "#9fe8ff", 22, { speed: 420, shape: "spark" });
+    // Kickoff streaks shooting left from the launch point.
+    for (var k = 0; k < 10; k++) {
+      dashStreaks.push({
+        x: hero.x - rand(6, 70),
+        y: hero.y + rand(-56, 56),
+        len: rand(140, 320),
+        w: rand(2.5, 6),
+        life: rand(0.2, 0.34),
+        age: 0,
+        col: k % 3 === 0 ? "#ffffff" : "#2bb3f0",
+      });
+    }
+    dashTrail.push({
+      x: hero.x,
+      y: hero.y,
+      age: 0,
+      life: 0.3,
+      sx: 1.4,
+      sy: 0.8,
+    });
     flashCol = "#c9f1ff";
-    flash = Math.max(flash, 0.08);
+    flash = Math.max(flash, 0.1);
     if (sfx.dash) sfx.dash();
   }
   function tryDash() {
@@ -6203,6 +6227,8 @@
     shield = 0;
     invuln = 0;
     dashTimer = 0;
+    dashTrail.length = 0;
+    dashStreaks.length = 0;
     dashMax = 2;
     dashCharges = dashMax;
     dashRecharge = 0;
@@ -9550,6 +9576,28 @@
     if (dashTimer > 0) {
       dashTimer -= dt;
       dashPuff();
+      dashTrail.push({
+        x: hero.x,
+        y: hero.y,
+        age: 0,
+        life: 0.3,
+        sx: hero.sx,
+        sy: hero.sy,
+      });
+      if (dashTrail.length > 16) dashTrail.shift();
+      for (var ds = 0; ds < 3; ds++) {
+        dashStreaks.push({
+          x: hero.x - rand(0, 80),
+          y: hero.y + rand(-62, 62),
+          len: rand(110, 280),
+          w: rand(2, 5.5),
+          life: rand(0.16, 0.32),
+          age: 0,
+          col: Math.random() < 0.35 ? "#ffffff" : "#2bb3f0",
+        });
+      }
+      if (dashStreaks.length > 150)
+        dashStreaks.splice(0, dashStreaks.length - 150);
     } else if (dashCharges < dashMax && !raceActive) {
       dashRecharge -= dt;
       if (dashRecharge <= 0) {
@@ -9580,6 +9628,19 @@
       scroll = -kbStep;
     }
     dist += scroll;
+    // Dash afterimages stream backwards with the rushing world.
+    for (var dti = dashTrail.length - 1; dti >= 0; dti--) {
+      var dg = dashTrail[dti];
+      dg.age += dt;
+      dg.x -= scroll * 0.55;
+      if (dg.age >= dg.life) dashTrail.splice(dti, 1);
+    }
+    for (var dsi = dashStreaks.length - 1; dsi >= 0; dsi--) {
+      var dst = dashStreaks[dsi];
+      dst.age += dt;
+      dst.x -= scroll * 1.12;
+      if (dst.age >= dst.life) dashStreaks.splice(dsi, 1);
+    }
     if (raceActive && dist >= raceTrack) {
       dist = raceTrack;
       time = 0;
@@ -10554,6 +10615,7 @@
     if (tutorialActive) drawTutorialSigns();
     for (i = 0; i < pickups.length; i++) drawPickup(pickups[i]);
     if (!heroInPortal()) {
+      drawDashTrail();
       drawTrail();
       for (i = 0; i < trailFlies.length; i++) drawTrailFly(trailFlies[i], i);
     }
@@ -10595,6 +10657,46 @@
       vg.addColorStop(1, "rgba(43,32,64," + (0.16 + beatFlash * 0.06) + ")");
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, cw, ch);
+      // Dash rush: cyan edge glow and white streaks sweeping left.
+      if (dashTimer > 0) {
+        var dk = clamp(dashTimer / DASH_DUR, 0, 1);
+        var edge = ctx.createLinearGradient(0, 0, cw, 0);
+        edge.addColorStop(0, "rgba(120,225,255," + 0.26 * dk + ")");
+        edge.addColorStop(0.4, "rgba(120,225,255,0)");
+        edge.addColorStop(1, "rgba(200,248,255," + 0.2 * dk + ")");
+        ctx.fillStyle = edge;
+        ctx.fillRect(0, 0, cw, ch);
+        var rush = ctx.createRadialGradient(
+          cw * 0.32,
+          ch * 0.5,
+          ch * 0.18,
+          cw * 0.32,
+          ch * 0.5,
+          ch * 0.8,
+        );
+        rush.addColorStop(0, "rgba(190,244,255," + 0.14 * dk + ")");
+        rush.addColorStop(1, "rgba(190,244,255,0)");
+        ctx.fillStyle = rush;
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.save();
+        ctx.lineCap = "round";
+        for (var dl = 0; dl < 16; dl++) {
+          var ly =
+            ((dl * 67.3 + anim * 420 * (1 + (dl % 3) * 0.5)) % (ch + 60)) - 30;
+          var lx =
+            cw +
+            120 -
+            ((anim * 2600 * (1 + (dl % 4) * 0.4) + dl * 197.3) % (cw + 320));
+          var llen = 110 + (dl % 5) * 60;
+          ctx.strokeStyle = "rgba(126,224,255," + (0.42 + 0.36 * dk) + ")";
+          ctx.lineWidth = 2 + (dl % 3) * 1.6;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(lx + llen, ly);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
     // Portrait: the play field is letterboxed, so nudge toward landscape.
     if (device.portrait && !designOpen) {
@@ -11964,14 +12066,18 @@
     if (phase !== "playing") return;
     var jf = juiceFactor();
     var d = clamp(jf / 6, 0, 1);
-    var n = Math.round(lerp(12, 38, d) + Math.min(levelIdx, 5) * 5);
+    var dashK = dashTimer > 0 ? clamp(dashTimer / DASH_DUR, 0, 1) : 0;
+    var dashBoost = 1 + dashK * 3.4;
+    var n =
+      Math.round(lerp(12, 38, d) + Math.min(levelIdx, 5) * 5) +
+      Math.round(44 * dashK);
     ctx.save();
     ctx.lineCap = "round";
     for (var pass = 0; pass < 2; pass++) {
       for (var i = 0; i < n; i++) {
         var span = world.w + 420;
         var pos =
-          (anim * (speed * (1.6 + pass * 0.9)) +
+          (anim * (speed * (1.6 + pass * 0.9) * dashBoost) +
             hash(i * 5.3 + pass * 9) * span) %
           span;
         var x = world.w + 160 - pos;
@@ -11979,21 +12085,88 @@
         var len =
           (lerp(26, 110, d) + Math.min(levelIdx, 5) * 9) *
           (0.45 + hash(i * 2.1 + pass * 4)) *
-          (pass === 0 ? 1 : 1.7);
+          (pass === 0 ? 1 : 1.7) *
+          (1 + dashK * 2.1);
         ctx.strokeStyle =
-          i % 5 === 0
-            ? css(PAL.accent, 0.16 + d * 0.32)
-            : i % 5 === 1
-              ? css(PAL.track[0], 0.12 + d * 0.24)
-              : "rgba(255,255,255," + (0.08 + d * 0.28) + ")";
+          dashK > 0 && i % 3 === 0
+            ? "rgba(190,244,255," + (0.35 + 0.45 * dashK) + ")"
+            : i % 5 === 0
+              ? css(PAL.accent, 0.16 + d * 0.32)
+              : i % 5 === 1
+                ? css(PAL.track[0], 0.12 + d * 0.24)
+                : "rgba(255,255,255," + (0.08 + d * 0.28) + ")";
         ctx.lineWidth =
           (1.5 + (i % 4) + Math.min(levelIdx, 5) * 0.35) *
-          (pass === 0 ? 0.8 : 1.4);
+          (pass === 0 ? 0.8 : 1.4) *
+          (1 + dashK * 0.8);
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(x + len, y);
         ctx.stroke();
       }
+    }
+    ctx.restore();
+  }
+
+  // Dash afterimages: cyan glass silhouettes of the hero and bright streaks
+  // that sweep left behind, so a dash reads as a blue comet rush.
+  function drawDashTrail() {
+    if (!dashTrail.length && !dashStreaks.length) return;
+    ctx.save();
+    ctx.lineCap = "round";
+    // Dark cyan drop shadow behind each ghost so it reads on bright skies.
+    for (var si = 0; si < dashTrail.length; si++) {
+      var sg = dashTrail[si];
+      var sa = clamp(1 - sg.age / sg.life, 0, 1);
+      if (sa <= 0) continue;
+      ctx.fillStyle = "rgba(24,104,160," + 0.22 * sa + ")";
+      roundRectPath(
+        sg.x - 50 * (sg.sx || 1),
+        sg.y - 34 * (sg.sy || 1) + 4,
+        52 * (sg.sx || 1),
+        52 * (sg.sy || 1),
+        16,
+      );
+      ctx.fill();
+    }
+    for (var i = 0; i < dashTrail.length; i++) {
+      var g = dashTrail[i];
+      var a = clamp(1 - g.age / g.life, 0, 1);
+      if (a <= 0) continue;
+      var ww = 50 * (g.sx || 1);
+      var hh = 46 * (g.sy || 1);
+      var gx0 = g.x - ww * 1.9;
+      var grd = ctx.createLinearGradient(gx0, 0, g.x + 14, 0);
+      grd.addColorStop(0, "rgba(56,170,238,0)");
+      grd.addColorStop(0.5, "rgba(56,170,238," + 0.34 * a + ")");
+      grd.addColorStop(1, "rgba(150,228,255," + 0.6 * a + ")");
+      ctx.fillStyle = grd;
+      roundRectPath(gx0, g.y - hh * 0.72, ww * 1.9, hh * 1.44, 18);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(g.x - 6, g.y - 16, 23, 0, TAU);
+      ctx.fill();
+      // bright speed slits inside the ghost
+      ctx.strokeStyle = "rgba(255,255,255," + 0.85 * a + ")";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(g.x - 56 - (1 - a) * 90, g.y - 12);
+      ctx.lineTo(g.x - 2, g.y - 12);
+      ctx.moveTo(g.x - 40 - (1 - a) * 90, g.y + 8);
+      ctx.lineTo(g.x - 2, g.y + 8);
+      ctx.stroke();
+    }
+    for (var j = 0; j < dashStreaks.length; j++) {
+      var st2 = dashStreaks[j];
+      var al = clamp(1 - st2.age / st2.life, 0, 1);
+      if (al <= 0) continue;
+      ctx.globalAlpha = al * 0.9;
+      ctx.strokeStyle = st2.col;
+      ctx.lineWidth = st2.w;
+      ctx.beginPath();
+      ctx.moveTo(st2.x, st2.y);
+      ctx.lineTo(st2.x + st2.len * (0.55 + 0.45 * al), st2.y);
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -14452,6 +14625,8 @@
   function drawHero() {
     var blink = invuln > 0 && Math.floor(invuln * 10) % 2 === 0;
     var jfh = juiceFactor();
+    var dashAmt =
+      dashTimer > 0 ? 0.55 + 0.45 * clamp(dashTimer / DASH_DUR, 0, 1) : 0;
     // Radiant aura behind Pandacorn, louder with juice.
     ctx.save();
     var auraR = 58 + jfh * 5 + Math.sin(anim * 6) * 4;
@@ -14471,6 +14646,60 @@
     ctx.arc(hero.x, hero.y, auraR, 0, TAU);
     ctx.fill();
     ctx.restore();
+    // Dash flame cone, trailing chevrons and an electric zigzag behind hero.
+    if (dashAmt > 0) {
+      ctx.save();
+      var fx = hero.x - 18;
+      var fy = hero.y - 2;
+      var fg = ctx.createLinearGradient(fx - 150, 0, fx + 30, 0);
+      fg.addColorStop(0, "rgba(56,170,238,0)");
+      fg.addColorStop(0.5, "rgba(56,170,238," + 0.36 * dashAmt + ")");
+      fg.addColorStop(1, "rgba(150,228,255," + 0.62 * dashAmt + ")");
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.moveTo(fx - 140 - 20 * Math.sin(anim * 40), fy);
+      ctx.lineTo(fx + 18, fy - 34);
+      ctx.lineTo(fx + 30, fy);
+      ctx.lineTo(fx + 18, fy + 34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineJoin = "round";
+      for (var dc = 0; dc < 3; dc++) {
+        var cx2 = hero.x - 58 - dc * 30 - ((anim * 260) % 26);
+        ctx.globalAlpha = dashAmt * (1 - dc * 0.26);
+        ctx.strokeStyle = "#1f9fd8";
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(cx2 + 16, fy - 20);
+        ctx.lineTo(cx2 - 4, fy);
+        ctx.lineTo(cx2 + 16, fy + 20);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(cx2 + 16, fy - 20);
+        ctx.lineTo(cx2 - 4, fy);
+        ctx.lineTo(cx2 + 16, fy + 20);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#1f9fd8";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      var zx = hero.x - 26;
+      var zy = fy - 24;
+      ctx.moveTo(zx, zy);
+      for (var zi = 0; zi < 5; zi++) {
+        zx -= 13;
+        zy += (zi % 2 ? -10 : 12) + Math.sin(anim * 50 + zi) * 3;
+        ctx.lineTo(zx, zy);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = "#eafaff";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.save();
     if (blink) ctx.globalAlpha = 0.45;
     // Flip swoosh arcs during a double-jump.
@@ -14519,6 +14748,11 @@
         ctx.translate(0, R.heroHalfHeight * 0.42 * hero.slide);
         ctx.rotate(-0.07 * hero.slide);
       }
+      // Dash lunge: lean into the rush and stretch forward.
+      if (dashTimer > 0) {
+        ctx.rotate(0.14);
+        ctx.translate(6, 0);
+      }
       // Wing flight: little feathered wings behind the hero.
       if (hero.flight > 0) {
         var flap = Math.sin(anim * 24) * 0.45;
@@ -14546,8 +14780,14 @@
         ctx.restore();
       }
       ctx.scale(
-        hero.sx * (1 + runBreath) * (1 + 0.32 * hero.slide),
-        hero.sy * (1 - runBreath) * (1 - 0.42 * hero.slide),
+        hero.sx *
+          (1 + runBreath) *
+          (1 + 0.32 * hero.slide) *
+          (1 + 0.34 * dashAmt),
+        hero.sy *
+          (1 - runBreath) *
+          (1 - 0.42 * hero.slide) *
+          (1 - 0.18 * dashAmt),
       );
     }
     drawCustomHeroArt(ctx, size, cust, anim, {
@@ -20027,6 +20267,44 @@
       hero.slide = 1;
       hero.sliding = true;
       hero.x = 470;
+    } else if (name === "dash") {
+      place(
+        {
+          pits: [{ dx: 330, w: 560, gate: 1 }],
+          pickups: [
+            { dx: 360, dy: 110, kind: "gem" },
+            { dx: 470, dy: 110, kind: "gem" },
+            { dx: 580, dy: 110, kind: "gem" },
+            { dx: 690, dy: 110, kind: "gem" },
+            { dx: 800, dy: 110, kind: "gem" },
+          ],
+        },
+        60,
+        "dashGate",
+      );
+      dashTimer = DASH_DUR * 0.8;
+      invuln = 1;
+      for (i = 0; i < 7; i++) {
+        dashTrail.push({
+          x: hero.x - i * 14,
+          y: hero.y,
+          age: i * 0.035,
+          life: 0.3,
+          sx: 1.35,
+          sy: 0.84,
+        });
+      }
+      for (i = 0; i < 26; i++) {
+        dashStreaks.push({
+          x: hero.x + rand(-260, 60),
+          y: hero.y + rand(-70, 70),
+          len: rand(130, 300),
+          w: rand(2, 5.5),
+          life: 0.3,
+          age: rand(0, 0.1),
+          col: i % 3 ? "#2bb3f0" : "#ffffff",
+        });
+      }
     }
   }
 
