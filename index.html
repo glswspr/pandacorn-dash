@@ -6337,8 +6337,6 @@
       addRing(hero.x, hero.y, css(PAL.accent), 4, 60 + jf2 * 8, 0.3, 4);
       zoomPulse = Math.max(zoomPulse, 0.007 + jf2 * 0.002);
       cameraRoll = 0.012;
-      flashCol = css(PAL.accent);
-      flash = Math.max(flash, 0.05);
       tutorialNoteAction("flip");
       sfx.djump();
     } else {
@@ -6379,9 +6377,12 @@
       sx: 1.4,
       sy: 0.8,
     });
-    flashCol = "#c9f1ff";
-    flash = Math.max(flash, 0.1);
     if (sfx.dash) sfx.dash();
+  }
+  function startDashBurst() {
+    dashTimer = DASH_DUR;
+    invuln = Math.max(invuln, DASH_DUR + 0.12);
+    dashBurst();
   }
   function tryDash() {
     if (phase !== "playing" || paused) return;
@@ -6392,10 +6393,20 @@
     // Keep any recharge already in progress instead of restarting it, so a
     // steady rhythm of dashes is sustainable (one refill every 3.5 s).
     if (dashRecharge <= 0) dashRecharge = dashRechargeTime();
-    dashTimer = DASH_DUR;
-    invuln = Math.max(invuln, DASH_DUR + 0.12);
+    startDashBurst();
     tutorialNoteAction("dash");
-    dashBurst();
+    // Race dash is shared: the server relays it so every racer rides along.
+    if (raceActive || endlessRace) raceSend({ type: "dash" });
+  }
+  function racePeerDash() {
+    // A racer dashed. Ride the same burst without spending a charge, and
+    // clear stun/knockback so the whole field really moves together.
+    if (phase !== "playing" || paused) return;
+    if (!(raceActive || endlessRace) || raceLocalFinished) return;
+    if (dashTimer > 0) return;
+    raceStun = 0;
+    knockbackLeft = 0;
+    startDashBurst();
   }
   function dashPuff() {
     // Streak particles while the dash runs.
@@ -7121,8 +7132,6 @@
     addParticles(hero.x, hero.y, "#ffffff", 16, { speed: 240 });
     addRing(hero.x, hero.y, css(PAL.accent), 16, 200, 0.6, 10);
     addRing(hero.x, hero.y, "#ffffff", 8, 130, 0.45, 6);
-    flashCol = css(PAL.accent);
-    flash = Math.max(flash, 0.2);
     zoomPulse = Math.max(zoomPulse, 0.02);
     slowmo = Math.max(slowmo, 0.12);
     sfx.star();
@@ -9228,8 +9237,6 @@
         T("floatStar", { n: levelStarsCollected }) + "!",
         "#ffe066",
       );
-      flashCol = "#ffe066";
-      flash = Math.max(flash, 0.22);
       zoomPulse = Math.max(zoomPulse, 0.026 + jf * 0.003);
       slowmo = Math.max(slowmo, 0.24);
       cameraRoll = -0.012;
@@ -9247,8 +9254,6 @@
       burstStars(p.x, p.y, Math.round(14 + jf * 3));
       addRing(p.x, p.y, "#ffd66b", 10, 110 + jf * 8, 0.45, 7);
       if (shielded) {
-        flashCol = "#ffd66b";
-        flash = Math.max(flash, 0.18);
         addFloater(
           p.x,
           p.y - 28,
@@ -9298,8 +9303,6 @@
       addParticles(p.x, p.y, "#ffffff", 8, { speed: 180, shape: "star" });
       addRing(p.x, p.y, "#ffe9a8", 10, 140, 0.45, 7);
       addFloater(p.x, p.y - 26, T("floatWings"), "#ffe9a8");
-      flashCol = "#fff3c4";
-      flash = Math.max(flash, 0.12);
       zoomPulse = Math.max(zoomPulse, 0.02);
       sfx.star();
     } else if (p.kind === "feather") {
@@ -9330,8 +9333,6 @@
         T("floatGem", { n: N(5 * gemMult) }),
         "#9fe8ff",
       );
-      flashCol = "#9fe8ff";
-      flash = Math.max(flash, 0.1);
       zoomPulse = Math.max(zoomPulse, 0.016);
       sfx.star();
     } else if (p.kind === "dashcell") {
@@ -9442,8 +9443,6 @@
     invuln = Math.max(invuln, 1.2);
     shake = Math.max(shake, 0.16);
     hudShake = Math.max(hudShake, 0.14);
-    flashCol = "#9fe8ff";
-    flash = Math.max(flash, 0.2);
     addParticles(hero.x, hero.y, "#9fe8ff", 26);
     burstStars(hero.x, hero.y, 14);
     addRing(hero.x, hero.y, "#9fe8ff", 10, 140, 0.5, 8);
@@ -9613,8 +9612,6 @@
     addRing(hero.x, GY - 8, "#ffffff", 6, 86 + jf * 10, 0.34, 4);
     zoomPulse = Math.max(zoomPulse, 0.016 + jf * 0.0025);
     cameraRoll = 0.012;
-    flashCol = css(PAL.accent);
-    flash = Math.max(flash, 0.12);
     slowmo = Math.max(slowmo, 0.08);
     addFloater(hero.x, hero.y - 44, T("floatPad"), "#ffe066");
     sfx.pad();
@@ -9844,8 +9841,6 @@
       shape: "diamond",
     });
     addParticles(x, y, "#ffffff", 10, { speed: 220, shape: "spark" });
-    flashCol = "#ffd08a";
-    flash = Math.max(flash, 0.15);
     shake = Math.max(shake, 0.2);
     hudShake = Math.max(hudShake, 0.16);
     zoomPulse = Math.max(zoomPulse, 0.013);
@@ -9927,8 +9922,6 @@
     addParticles(hero.x, hero.y, dir < 0 ? "#9fe8ff" : "#ffb3c7", 22, {
       speed: 280,
     });
-    flashCol = dir < 0 ? "#bfe6ff" : "#ffd6e6";
-    flash = Math.max(flash, 0.12);
     zoomPulse = Math.max(zoomPulse, 0.014);
     slowmo = Math.max(slowmo, 0.06);
     if (sfx.flip) sfx.flip();
@@ -10118,8 +10111,6 @@
     invuln = Math.max(invuln, 0.9);
     addRing(hero.x, hero.y, "#bfe6ff", 10, 160, 0.42, 8);
     addParticles(hero.x, hero.y, "#bfe6ff", 24, { speed: 270 });
-    flashCol = "#bfe6ff";
-    flash = Math.max(flash, 0.14);
     addFloater(hero.x, hero.y - 52, T("floatBubble"), "#bfe6ff");
     if (sfx.bubble) sfx.bubble();
     else sfx.fly();
@@ -10314,8 +10305,6 @@
       burstStars(hero.x, hero.y - 10, 14 + Math.round(jf * 2));
       addParticles(hero.x, hero.y - 10, css(PAL.accent), 20, { speed: 260 });
       addRing(hero.x, hero.y, css(PAL.accent), 14, 180 + jf * 14, 0.55, 8);
-      flashCol = css(PAL.accent);
-      flash = Math.max(flash, 0.18);
       zoomPulse = Math.max(zoomPulse, 0.012 + Math.min(levelIdx, 5) * 0.002);
       cameraRoll = 0.012;
       slowmo = Math.max(slowmo, 0.1);
@@ -18025,6 +18014,10 @@
       }
       return;
     }
+    if (msg.type === "dash") {
+      if (msg.id !== raceNet.playerId) racePeerDash();
+      return;
+    }
     if (msg.type === "results") {
       raceNet.results = msg.results || [];
       if (msg.room) {
@@ -19840,11 +19833,16 @@
       error: raceNet.error,
       notice: raceNet.notice,
       ghosts: Object.keys(raceGhosts).length,
+      stun: round(raceStun),
     };
   };
   window.__startRaceRun = function (level, seed) {
     startLevel(level, { race: true, seed: seed || 1 });
     return raceTrack;
+  };
+  window.__raceComms = {
+    net: raceNet,
+    handle: raceHandleMessage,
   };
   window.__deviceState = function () {
     var d = {};
