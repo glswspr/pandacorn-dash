@@ -9834,9 +9834,9 @@
     addRing(cx, cy, "#ffe066", 8, BOMB_BLAST * 1.5, 0.34, 6);
     addParticles(cx, cy, "#ff8a6e", 26, { speed: 320, grav: 140 });
     addParticles(cx, cy, "#ffe066", 12, { speed: 260, shape: "spark" });
-    flashCol = "#ffb27a";
-    flash = Math.max(flash, 0.14);
-    shake = Math.max(shake, 0.2);
+    // A bomb blast stays local: no full-screen flash, only the blast circle,
+    // ring, particles and a light camera shake. (A hit still flashes red.)
+    shake = Math.max(shake, 0.16);
     hudShake = Math.max(hudShake, 0.16);
     zoomPulse = Math.max(zoomPulse, 0.013);
     if (sfx.boom) sfx.boom();
@@ -19601,6 +19601,7 @@
       fps: round(fps),
       lowFx: lowFx,
       renderQ: round(renderQ * 100) / 100,
+      flash: round(flash * 100) / 100,
       music: { playing: music.playing, muted: muted, step: music.step },
       finishFx: { active: finishFxTimer > 0, timer: round(finishFxTimer) },
       gate: {
