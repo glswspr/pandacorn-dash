@@ -145,6 +145,9 @@
     gravityRun: 0.42,
     hopperRun: 0.44,
     bombPair: 0.46,
+    crumbleBridge: 0.34,
+    sawPatrol: 0.36,
+    doubleWall: 0.5,
   };
   var THEMES = [
     {
@@ -519,6 +522,9 @@
   var endless = null;
   var endlessTop = [];
   var endlessLast = null;
+  // First-sight mechanic tips: shown once per mechanic, saved in progress.
+  var hintsSeen = {};
+  var hintToast = null;
   var scoresOpen = false;
   // Global endless leaderboard (server-backed); the local endlessTop stays as
   // the offline fallback.
@@ -536,6 +542,13 @@
       var n = Number(data && data.cleared);
       if (isFinite(n)) cleared = clamp(Math.floor(n), 0, LEVELS.length);
       tutorialDone = !!(data && data.tutorialDone);
+      hintsSeen = {};
+      if (data && data.hintsSeen && typeof data.hintsSeen === "object") {
+        for (var hk in data.hintsSeen) {
+          if (data.hintsSeen[hk] && typeof hk === "string" && hk.length < 16)
+            hintsSeen[hk] = 1;
+        }
+      }
       if (data && data.stars && data.stars.length) {
         for (var i = 0; i < bestStars.length; i++) {
           var sv = Number(data.stars[i]);
@@ -729,6 +742,7 @@
           tutorialDone: tutorialDone,
           endlessTop: endlessTop,
           customLevels: customLevels,
+          hintsSeen: hintsSeen,
         }),
       );
     } catch (e) {
@@ -741,6 +755,8 @@
     tutorialDone = false;
     endlessTop = [];
     endlessLast = null;
+    hintsSeen = {};
+    hintToast = null;
     pickedLevel = 0;
     levelIdx = 0;
     saveProgress();
@@ -1446,6 +1462,9 @@
       floatBuddyBomber: "{name}: grenade bomber!",
       floatBuddyBubble: "{name}: bubble shield!",
       floatBombArm: "Bomb!",
+      floatSquish: "Squish!",
+      floatGem: "Gem +{n}!",
+      floatDashCell: "Dash +1!",
       wingTime: "Wings {n}s",
       bomberTime: "Bomber {n}s",
       magnetTime: "Magnet {n}s",
@@ -1453,6 +1472,12 @@
       slideAria: "Slide",
       grenadeAria: "Throw grenade",
       hintWild: "X dash · G grenade · S slide",
+      hint_slide: "Crouch bar! Hold S or ⬇ to slide under",
+      hint_wall: "Cracked wall! Press G (or 💣) to throw a grenade",
+      hint_bomb: "Fuse bomb! Dash through the blast, or be far away",
+      hint_enemy: "Enemy! Jump on its head to squash it, or blast it",
+      hint_water: "Pool ahead! Tap in the water to swim upward",
+      hint_grav: "Gravity portal! You run on the ceiling for a while",
       upDash: "Extra Dash",
       upDashDesc: "+1 dash charge",
       upCharge: "Quick Charge",
@@ -1823,6 +1848,9 @@
       floatBuddyBomber: "{name}: نارنجک‌انداز!",
       floatBuddyBubble: "{name}: سپر حبابی!",
       floatBombArm: "بمب!",
+      floatSquish: "له شد!",
+      floatGem: "جواهر +{n}!",
+      floatDashCell: "جهش +۱!",
       wingTime: "بال {n} ث",
       bomberTime: "نارنجک‌انداز {n} ث",
       magnetTime: "آهنربا {n} ث",
@@ -1830,6 +1858,12 @@
       slideAria: "سُر خوردن",
       grenadeAria: "پرتاب نارنجک",
       hintWild: "X شیرجه · G نارنجک · S سر خوردن",
+      hint_slide: "مانع کوتاه! S یا ⬇ را نگه دار تا سر بخوری",
+      hint_wall: "دیوار ترک‌خورده! G (یا 💣) را بزن تا نارنجک بیندازی",
+      hint_bomb: "بمب ساعتی! با جهش از انفجار رد شو، یا از آن دور باش",
+      hint_enemy: "دشمن! روی سرش بپر تا له شود، یا با نارنجک منفجرش کن",
+      hint_water: "استخر! داخل آب ضربه بزن تا بالا شوی",
+      hint_grav: "دروازهٔ جاذبه! مدتی روی سقف می‌دوی",
       upDash: "جهشِ بیشتر",
       upDashDesc: "+۱ بار جهش",
       upCharge: "شارژ سریع",
@@ -2200,6 +2234,9 @@
       floatBuddyBomber: "{name}: Narenjak-andaz!",
       floatBuddyBubble: "{name}: Separ-e Hobabi!",
       floatBombArm: "Bomb!",
+      floatSquish: "Squish!",
+      floatGem: "Javaher +{n}!",
+      floatDashCell: "Dash +1!",
       wingTime: "Bal {n}s",
       bomberTime: "Narenjak-andaz {n}s",
       magnetTime: "Ahanroba {n}s",
@@ -2207,6 +2244,15 @@
       slideAria: "Sor khordan",
       grenadeAria: "Partab-e narenjak",
       hintWild: "X dash · G narenjak · S sor khordan",
+      hint_slide: "Mane'-e kootah! S ya ⬇ ra negah dar ta sor bokhori",
+      hint_wall:
+        "Divar-e tarak-khorde! G (ya 💣) ra bezan ta narenjak biandazi",
+      hint_bomb:
+        "Bomb-e sa'ati! Ba dash az enfejar rad sho, ya az an door bash",
+      hint_enemy:
+        "Doshman! Rooye sarash bepar ta leh shavad, ya monfajerash kon",
+      hint_water: "Estakhr! Dakhel-e ab zarbe bezan ta bala shavi",
+      hint_grav: "Darvaze-ye jozbe! Moddati rooye saghf midavi",
       upDash: "Dash-e Bishtar",
       upDashDesc: "+1 dash charge",
       upCharge: "Charge-e Sari",
@@ -4948,6 +4994,7 @@
   var SWIM_STROKE = 520; // swim stroke speed
   var SWIM_TOP_PAD = 20; // hero cannot rise closer than this to the surface
   var WING_TIME = 3.2; // seconds of flight from a wing pickup
+  var CRUMBLE_TIME = 0.38; // seconds a crumble deck holds after you land on it
   var FEATHER_GLIDE = 2.0; // seconds of glide added by a feather pickup
   var buddy = { magnet: 0, bomber: 0, bomberTick: 0 };
   var bubble = 0; // 1 while a friend bubble absorbs the next hit
@@ -4964,6 +5011,7 @@
     swimFrames: 0,
     flightFrames: 0,
     flippedFrames: 0,
+    crumbles: 0,
     patterns: {},
   };
   function resetStats() {
@@ -4975,6 +5023,7 @@
     stats.swimFrames = 0;
     stats.flightFrames = 0;
     stats.flippedFrames = 0;
+    stats.crumbles = 0;
     stats.patterns = {};
   }
   var raceActive = false; // true during an online race run
@@ -5295,6 +5344,10 @@
     splash: function () {
       tone(520, 0.08, "sine", 0.04, 180);
       tone(260, 0.14, "triangle", 0.04, 120, 0.04);
+    },
+    crumble: function () {
+      tone(190, 0.16, "square", 0.05, 80);
+      tone(120, 0.22, "triangle", 0.05, 55, 0.06);
     },
     landSoft: function () {
       tone(180, 0.07, "sine", 0.05, 90);
@@ -7997,6 +8050,92 @@
           };
         },
       },
+      // --- Fragile decks and patrol saws: timing and route reading. Crumble
+      // decks hold for CRUMBLE_TIME after landing; hop deck to deck.
+      {
+        name: "crumbleBridge",
+        minD: 0.34,
+        build: function () {
+          var n = 4;
+          var flat = Math.round(speed * 0.77);
+          var blocks = [];
+          var spikes = [];
+          var treats = [];
+          var x = 30;
+          for (var i = 0; i < n; i++) {
+            // Three blocks wide: wide enough to stand on for a beat, short
+            // enough that the deck gives way under a slow runner.
+            for (var c = 0; c < 3; c++)
+              blocks.push({ dx: x + c * bs, above: 0, h: bs, crumble: 1 });
+            treats.push(pu(x + bs * 1.5, bs + 50));
+            if (i < n - 1) {
+              var gmid = x + 3 * bs + (flat - 3 * bs) * 0.5;
+              spikes.push(sp(gmid - sh * 0.5, sh - 2));
+            }
+            x += flat;
+          }
+          return {
+            w: x - flat + 3 * bs + 70,
+            blocks: blocks,
+            spikes: spikes,
+            pickups: treats,
+          };
+        },
+      },
+      {
+        name: "sawPatrol",
+        minD: 0.36,
+        build: function () {
+          var gapS = Math.round(speed * 1.3);
+          var saws = [];
+          var treats = [];
+          for (var i = 0; i < 3; i++) {
+            var sx = 70 + i * gapS;
+            saws.push({
+              dx: sx,
+              above: 44,
+              r: 28,
+              slideAmp: 56 + (i % 2) * 16,
+              slidePeriod: 1.5 + i * 0.15,
+              slidePhase: i * 1.7,
+            });
+            treats.push(pu(sx + 28 - 54, 112));
+            treats.push(pu(sx + 28, 150));
+            treats.push(pu(sx + 28 + 54, 112));
+          }
+          return {
+            w: 70 + 2 * gapS + 56 + 100,
+            saws: saws,
+            blocks: [],
+            spikes: [],
+            pickups: treats,
+          };
+        },
+      },
+      {
+        name: "doubleWall",
+        minD: 0.5,
+        hasWall: true,
+        build: function () {
+          var w1 = 40;
+          var w2 = 40 + Math.round(speed * 2.5);
+          return {
+            w: w2 + 190,
+            blocks: [],
+            spikes: [],
+            walls: [
+              { dx: w1, hp: 1 },
+              { dx: w2, hp: 1 },
+            ],
+            pickups: [
+              pu(w1 + 96, 84),
+              { dx: w1 + 176, dy: 76, kind: "ammo" },
+              pu(w2 - 96, 124),
+              pu(w2 + 120, 86),
+            ],
+          };
+        },
+      },
     ];
   }
 
@@ -8052,6 +8191,11 @@
         w: R.blockSize,
         h: b.h,
         ceil: b.ceil ? 1 : 0,
+        // Crumble blocks: land on one and it shakes, then falls away.
+        crumble: b.crumble ? 1 : 0,
+        crumbleT: 0,
+        crumbleFall: 0,
+        crumbleVy: 0,
       });
     }
     var spikes = layout.spikes || [];
@@ -8191,6 +8335,11 @@
         w: sw.r * 2,
         h: sw.r * 2,
         r: sw.r,
+        // Sliding saws patrol left and right on a short rail.
+        baseX: spawnX + sw.dx,
+        slideAmp: sw.slideAmp || 0,
+        slidePeriod: sw.slidePeriod || 0,
+        slidePhase: sw.slidePhase || rand(0, TAU),
       });
     }
     var pits = layout.pits || [];
@@ -8364,9 +8513,18 @@
     } else {
       var r = layoutRandom();
       if (r < 0.1) {
-        var bonus = ["feather", "ammo", "heart", "buddy"][
-          Math.floor(layoutRandom() * 4) % 4
+        var bonusList = [
+          "feather",
+          "ammo",
+          "heart",
+          "buddy",
+          "gem",
+          "dashcell",
         ];
+        var bonus =
+          bonusList[
+            Math.floor(layoutRandom() * bonusList.length) % bonusList.length
+          ];
         pickups.push({ kind: bonus, x: gapMid, y: GY - 78, age: 0 });
       } else if (r < 0.34) {
         pickups.push({ kind: "fly", x: gapMid, y: GY - 152, age: 0 });
@@ -8513,6 +8671,35 @@
       addRing(p.x, p.y, "#ffd08a", 8, 100, 0.36, 5);
       addFloater(p.x, p.y - 26, T("floatAmmo"), "#ffd08a");
       sfx.pad();
+    } else if (p.kind === "gem") {
+      var gemMult = addScore(5);
+      addParticles(p.x, p.y, "#7fe7ff", 18, { speed: 240, shape: "diamond" });
+      addParticles(p.x, p.y, "#ffffff", 10, { speed: 190, shape: "spark" });
+      addRing(p.x, p.y, "#7fe7ff", 10, 130, 0.42, 6);
+      addFloater(
+        p.x,
+        p.y - 26,
+        T("floatGem", { n: N(5 * gemMult) }),
+        "#9fe8ff",
+      );
+      flashCol = "#9fe8ff";
+      flash = Math.max(flash, 0.1);
+      zoomPulse = Math.max(zoomPulse, 0.016);
+      sfx.star();
+    } else if (p.kind === "dashcell") {
+      if (dashCharges < dashMax) {
+        dashCharges = Math.min(dashMax, dashCharges + 1);
+        if (dashCharges >= dashMax) dashRecharge = 0;
+        dashChargeFx();
+        addFloater(p.x, p.y - 26, T("floatDashCell"), "#9fe8ff");
+      } else {
+        addScore(2);
+        addFloater(p.x, p.y - 26, "+" + N(2), "#9fe8ff");
+      }
+      addParticles(p.x, p.y, "#9fe8ff", 14, { speed: 230, shape: "spark" });
+      addRing(p.x, p.y, "#9fe8ff", 8, 96, 0.34, 5);
+      zoomPulse = Math.max(zoomPulse, 0.012);
+      sfx.dashReady();
     } else if (p.kind === "heart") {
       if (endlessActive || raceActive) {
         hearts = Math.min(maxHearts, hearts + 1);
@@ -9140,6 +9327,33 @@
         if (ob.goneT > 0.2) obstacles.splice(i, 1);
         continue;
       }
+      // Crumble decks: count down once landed on, then drop off the track.
+      if (ob.type === "block" && ob.crumbleFall > 0) {
+        ob.crumbleFall += dt;
+        ob.crumbleVy += 2400 * dt;
+        ob.y += ob.crumbleVy * dt;
+        if (ob.crumbleFall > 0.8) ob.dead = true;
+        continue;
+      }
+      if (ob.type === "block" && ob.crumble && ob.crumbleT > 0) {
+        ob.crumbleT -= dt;
+        if (ob.crumbleT <= 0) {
+          ob.crumbleT = 0;
+          if (hero.support === ob) {
+            hero.grounded = false;
+            hero.support = null;
+            hero.coyote = JUMP_COYOTE * 0.5;
+          }
+          startCrumbleFall(ob);
+        }
+        continue;
+      }
+      // Sliding saws patrol their rail left and right.
+      if (ob.type === "saw" && ob.slideAmp) {
+        ob.x =
+          ob.baseX +
+          Math.sin(anim * ob.slidePeriod + ob.slidePhase) * ob.slideAmp;
+      }
       if (ob.type === "bomb") {
         if (ob.boom) {
           ob.boom -= dt;
@@ -9176,6 +9390,79 @@
           setGravityDir(ob.dir);
         }
       }
+    }
+  }
+  // Start the countdown for a whole contiguous crumble deck at once, so the
+  // deck gives way together instead of re-arming block by block underfoot.
+  function armCrumbleDeck(blk) {
+    if (blk.crumbleT > 0 || blk.crumbleFall > 0) return;
+    var deck = [blk];
+    blk.crumbleT = CRUMBLE_TIME;
+    var grew = true;
+    while (grew) {
+      grew = false;
+      for (var i = 0; i < obstacles.length; i++) {
+        var o = obstacles[i];
+        if (
+          o.type !== "block" ||
+          !o.crumble ||
+          o.crumbleT > 0 ||
+          o.crumbleFall > 0
+        )
+          continue;
+        if (Math.abs(o.y - blk.y) > 1 || o.h !== blk.h) continue;
+        for (var d = 0; d < deck.length; d++) {
+          var rightEdge = deck[d].x + deck[d].w;
+          if (
+            (o.x >= rightEdge - 2 && o.x <= rightEdge + 6) ||
+            (o.x + o.w >= deck[d].x - 6 && o.x + o.w <= deck[d].x + 2)
+          ) {
+            deck.push(o);
+            o.crumbleT = CRUMBLE_TIME;
+            grew = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+  function startCrumbleFall(ob) {
+    if (ob.crumbleFall > 0) return;
+    ob.crumbleFall = 0.001;
+    ob.crumbleVy = -40;
+    stats.crumbles = (stats.crumbles || 0) + 1;
+    addParticles(ob.x + ob.w / 2, ob.y + 12, "#ffcf8a", 14, {
+      speed: 210,
+      grav: 700,
+      shape: "diamond",
+    });
+    addRing(ob.x + ob.w / 2, ob.y + ob.h / 2, "#ffcf8a", 6, 70, 0.3, 4);
+    if (sfx.crumble) sfx.crumble();
+  }
+  // First-sight mechanic tips: the first time a hazard type enters the screen
+  // outside the tutorial, show a short tip pill naming the move that beats it.
+  function updateHintToast(dt) {
+    if (hintToast) {
+      hintToast.t -= dt;
+      if (hintToast.t <= 0) hintToast = null;
+    }
+    if (phase !== "playing" || tutorialActive || raceActive || endlessRace)
+      return;
+    for (var i = 0; i < obstacles.length; i++) {
+      var ob = obstacles[i];
+      if (ob.dead || ob.x + ob.w < hero.x - 40 || ob.x > world.w + 80) continue;
+      var key = null;
+      if (ob.type === "bar") key = "slide";
+      else if (ob.type === "wall" && ob.hp > 0) key = "wall";
+      else if (ob.type === "bomb") key = "bomb";
+      else if (ob.type === "enemy") key = "enemy";
+      else if (ob.type === "water") key = "water";
+      else if (ob.type === "grav") key = "grav";
+      if (!key || hintsSeen[key]) continue;
+      hintsSeen[key] = 1;
+      saveProgress();
+      hintToast = { key: key, t: 3.4 };
+      break;
     }
   }
   function popBubble() {
@@ -9424,6 +9711,7 @@
     for (i = obstacles.length - 1; i >= 0; i--) {
       var ob = obstacles[i];
       ob.x -= scroll;
+      if (ob.baseX !== undefined) ob.baseX -= scroll;
       if (ob.type === "pad" && ob.hit > 0) ob.hit -= dt;
       if (ob.x + ob.w < -120) {
         if (hero.support === ob) hero.support = null;
@@ -9448,15 +9736,50 @@
     if (hero.grounded) {
       if (hero.support) {
         var sb = hero.support;
-        if (sb.dead || hero.x < sb.x - 10 || hero.x > sb.x + sb.w + 10) {
-          hero.grounded = false;
-          hero.support = null;
-          hero.coyote = JUMP_COYOTE;
+        if (
+          sb.dead ||
+          sb.crumbleFall > 0 ||
+          hero.x < sb.x - 10 ||
+          hero.x > sb.x + sb.w + 10
+        ) {
+          // Stepping off one block of a deck onto the next: re-attach to the
+          // neighbour at the same surface instead of micro-falling each block.
+          var feetAt = hero.y + R.heroHalfHeight * gravityDir;
+          var nextSup = null;
+          for (var si2 = 0; si2 < obstacles.length; si2++) {
+            var cand = obstacles[si2];
+            if (
+              cand.type !== "block" ||
+              cand.dead ||
+              cand.crumbleFall > 0 ||
+              cand === sb
+            )
+              continue;
+            if (hero.x < cand.x - 10 || hero.x > cand.x + cand.w + 10) continue;
+            var csurf = gravityDir > 0 ? cand.y : cand.y + cand.h;
+            if (Math.abs(csurf - feetAt) > 14) continue;
+            nextSup = cand;
+            break;
+          }
+          if (nextSup) {
+            hero.support = nextSup;
+            if (nextSup.crumble) armCrumbleDeck(nextSup);
+            hero.y =
+              gravityDir > 0
+                ? nextSup.y - R.heroHalfHeight
+                : nextSup.y + nextSup.h + R.heroHalfHeight;
+          } else {
+            hero.grounded = false;
+            hero.support = null;
+            hero.coyote = JUMP_COYOTE;
+          }
         } else {
-          hero.y =
-            gravityDir > 0
-              ? sb.y - R.heroHalfHeight
-              : sb.y + sb.h + R.heroHalfHeight;
+          if (hero.support === sb) {
+            hero.y =
+              gravityDir > 0
+                ? sb.y - R.heroHalfHeight
+                : sb.y + sb.h + R.heroHalfHeight;
+          }
         }
       } else if (gravityDir > 0 && dashTimer <= 0 && overPit(hero.x)) {
         // The ground fell away underfoot: start falling into the pit.
@@ -9665,6 +9988,7 @@
         for (i = 0; i < obstacles.length; i++) {
           var blk = obstacles[i];
           if (blk.type !== "block" || blk.dead) continue;
+          if (blk.crumbleFall > 0) continue;
           var bsurf = gd > 0 ? blk.y : blk.y + blk.h;
           var crosses =
             gd > 0
@@ -9683,6 +10007,7 @@
             hero.jumpsUsed = 0;
             hero.rot = 0;
             hero.flip = 0;
+            if (blk.crumble) armCrumbleDeck(blk);
             puff(
               hero.x,
               hero.y + hhL * gd,
@@ -9793,6 +10118,7 @@
         }
       } else if (o.type === "block") {
         if (hero.support === o) continue;
+        if (o.crumbleFall > 0) continue;
         var bx1 = o.x + 3,
           bx2 = o.x + o.w - 3;
         var by1 = o.y + 3,
@@ -9837,7 +10163,30 @@
           hy2 > ey + 6 &&
           hy1 < ey + o.h - 6
         ) {
-          hurtHero(o);
+          // Stomp: coming down on top of an enemy squashes it and bounces the
+          // hero off instead of hurting. Sideways contact still hurts.
+          var feetNow = hero.y + hh * 0.88;
+          var fromAbove = hero.vy > 110 && feetNow < ey + 30 && gravityDir > 0;
+          if (fromAbove) {
+            var sx = o.x + o.w * 0.5;
+            var sy = ey + o.h * 0.5;
+            killEnemy(o);
+            hero.vy = -R.jumpVelocity * 0.74;
+            hero.grounded = false;
+            hero.support = null;
+            hero.jumpsUsed = Math.min(hero.jumpsUsed, 1);
+            hero.coyote = 0;
+            hero.flip = 0;
+            hero.sx = 1.22;
+            hero.sy = 0.78;
+            addRing(sx, sy, "#ffe066", 8, 100, 0.34, 6);
+            addParticles(sx, sy, "#ffffff", 12, { speed: 220 });
+            addFloater(sx, sy - 40, T("floatSquish"), "#ffe066");
+            zoomPulse = Math.max(zoomPulse, 0.012);
+            if (sfx.pad) sfx.pad();
+          } else {
+            hurtHero(o);
+          }
         }
       }
     }
@@ -11983,7 +12332,92 @@
     ctx.stroke();
   }
 
+  // Crumble block: a brittle sandstone slab with cracks. It shakes when the
+  // hero lands on it, drops crumbs, then tumbles off the track.
+  function drawCrumbleBlock(ob) {
+    var x = ob.x,
+      y = ob.y,
+      w = ob.w,
+      h = ob.h;
+    var falling = ob.crumbleFall > 0;
+    var armed = !falling && ob.crumbleT > 0;
+    var urgent = armed && ob.crumbleT < 0.42;
+    ctx.save();
+    if (falling) {
+      ctx.globalAlpha = Math.max(0, 1 - ob.crumbleFall / 0.8);
+      var pivot = Math.round(x) % 2 === 0 ? 1 : -1;
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.rotate(ob.crumbleFall * 2.4 * pivot);
+      ctx.translate(-(x + w / 2), -(y + h / 2));
+    } else if (armed) {
+      var shk = urgent ? 3.4 : 1.5;
+      ctx.translate(Math.sin(anim * 72) * shk, Math.cos(anim * 58) * shk * 0.5);
+    }
+    var g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, "#ffd9a0");
+    g.addColorStop(1, "#e8a35f");
+    ctx.fillStyle = g;
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = 5;
+    roundRectPath(x, y, w, h, 12);
+    ctx.fill();
+    ctx.stroke();
+    // top landing ledge highlight
+    ctx.fillStyle = "#fff1d6";
+    roundRectPath(x + 5, y + 4, w - 10, 9, 4);
+    ctx.fill();
+    // crack lines
+    ctx.strokeStyle = "rgba(43,35,64,0.65)";
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.22, y + 5);
+    ctx.lineTo(x + w * 0.36, y + h * 0.38);
+    ctx.lineTo(x + w * 0.28, y + h * 0.58);
+    ctx.lineTo(x + w * 0.42, y + h * 0.82);
+    ctx.moveTo(x + w * 0.36, y + h * 0.38);
+    ctx.lineTo(x + w * 0.62, y + h * 0.46);
+    ctx.lineTo(x + w * 0.78, y + h * 0.22);
+    ctx.moveTo(x + w * 0.62, y + h * 0.46);
+    ctx.lineTo(x + w * 0.58, y + h * 0.74);
+    ctx.stroke();
+    // small "fragile" crack badge at the centre
+    ctx.fillStyle = "#fffaf2";
+    ctx.strokeStyle = "#2b2340";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h * 0.56, 12, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#c96a1e";
+    ctx.font = "900 15px Fredoka, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("!", x + w / 2, y + h * 0.56 + 0.5);
+    if (armed) {
+      var n = urgent ? 4 : 2;
+      ctx.fillStyle = "#c98a4d";
+      for (var ci = 0; ci < n; ci++) {
+        var ph = (anim * 3.2 + ci * 0.37) % 1;
+        ctx.beginPath();
+        ctx.arc(
+          x + w * (0.2 + ci * 0.2),
+          y + h + ph * (urgent ? 30 : 16),
+          3.2 - ci * 0.4,
+          0,
+          TAU,
+        );
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawBlock(ob) {
+    if (ob.crumble) {
+      drawCrumbleBlock(ob);
+      return;
+    }
     var x = ob.x,
       y = ob.y,
       w = ob.w,
@@ -12512,6 +12946,38 @@
       cy = saw.y + saw.r;
     var rr = saw.r;
     var rot = anim * 9 + saw.x * 0.02;
+    if (saw.slideAmp) {
+      // Patrol rail behind the saw so its sliding path reads at a glance.
+      ctx.save();
+      var rx0 = saw.baseX - saw.slideAmp - 6;
+      var rx1 = saw.baseX + saw.w + saw.slideAmp + 6;
+      var ry = cy;
+      ctx.strokeStyle = "#2b2340";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(rx0, ry);
+      ctx.lineTo(rx1, ry);
+      ctx.stroke();
+      ctx.strokeStyle = "#ffd66b";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(rx0, ry);
+      ctx.lineTo(rx1, ry);
+      ctx.stroke();
+      for (var re = 0; re < 2; re++) {
+        var ex = re ? rx1 : rx0;
+        ctx.fillStyle = "#2b2340";
+        ctx.beginPath();
+        ctx.arc(ex, ry, 10, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "#fffaf2";
+        ctx.beginPath();
+        ctx.arc(ex, ry, 4, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     ctx.save();
     ctx.translate(cx, cy);
     // Danger glow.
@@ -12668,7 +13134,9 @@
       p.kind === "feather" ||
       p.kind === "ammo" ||
       p.kind === "heart" ||
-      p.kind === "buddy"
+      p.kind === "buddy" ||
+      p.kind === "gem" ||
+      p.kind === "dashcell"
     ) {
       var iy = p.y + bob;
       var ip = 0.5 + 0.5 * Math.sin(p.age * 4.2);
@@ -12776,6 +13244,62 @@
         ctx.rotate(anim * 2);
         drawDoodleStar(6, "#ffe08a", "#2b2340");
         ctx.restore();
+      } else if (p.kind === "gem") {
+        // Jackpot gem: faceted cyan diamond with a glint.
+        ctx.rotate(Math.sin(anim * 3) * 0.16);
+        var gg = ctx.createLinearGradient(0, -28, 0, 26);
+        gg.addColorStop(0, "#e6fcff");
+        gg.addColorStop(0.45, "#7fe7ff");
+        gg.addColorStop(1, "#3f9fe0");
+        ctx.fillStyle = gg;
+        ctx.strokeStyle = "#2b2340";
+        ctx.lineWidth = 3.5;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(-18, -10);
+        ctx.lineTo(0, -28);
+        ctx.lineTo(18, -10);
+        ctx.lineTo(0, 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-18, -10);
+        ctx.lineTo(18, -10);
+        ctx.moveTo(0, -28);
+        ctx.lineTo(0, 28);
+        ctx.strokeStyle = "rgba(43,35,64,0.35)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath();
+        ctx.moveTo(-9, -10);
+        ctx.lineTo(-2, -21);
+        ctx.lineTo(1, -10);
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.kind === "dashcell") {
+        // Dash cell: battery disc with a lightning bolt.
+        ctx.fillStyle = "#d9f4ff";
+        ctx.strokeStyle = "#2b2340";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 21, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#3d9be8";
+        ctx.beginPath();
+        ctx.moveTo(3, -15);
+        ctx.lineTo(-9, 3);
+        ctx.lineTo(-1, 3);
+        ctx.lineTo(-4, 15);
+        ctx.lineTo(9, -4);
+        ctx.lineTo(1, -4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#2b2340";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
       } else {
         drawFlyFriend(
           Math.sin(anim * 9) * 6,
@@ -14615,6 +15139,44 @@
     var barY = hudNarrow ? hy + fontSize * 1.25 : hy;
     var by = barY - bh / 2;
     var hudLayout = { narrow: hudNarrow, barY: barY, barH: bh };
+    // First-sight mechanic tip: a dark pill under the HUD naming the move.
+    if (hintToast && phase === "playing") {
+      var hAlpha =
+        clamp(hintToast.t / 0.35, 0, 1) *
+        clamp((3.4 - hintToast.t) / 0.2, 0, 1);
+      var hText = T("hint_" + hintToast.key);
+      var hFp = Math.round(16 * s);
+      ctx.save();
+      ctx.font =
+        "bold " + hFp + "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+      var hMaxW = cssW - 40 * s;
+      var hTw = ctx.measureText(hText).width;
+      if (hTw > hMaxW) {
+        hFp = Math.max(11, Math.round(hFp * (hMaxW / hTw)));
+        ctx.font =
+          "bold " +
+          hFp +
+          "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+        hTw = ctx.measureText(hText).width;
+      }
+      var hPadX = 18 * s;
+      var hPw = hTw + hPadX * 2;
+      var hPh = hFp + 16 * s;
+      var hPx = (cssW - hPw) / 2;
+      var hPy = hudNarrow ? barY + 132 * s : 112 * s;
+      ctx.globalAlpha = hAlpha;
+      ctx.fillStyle = "#2b2340";
+      roundRectPath(hPx, hPy, hPw, hPh, hPh / 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffe08a";
+      ctx.lineWidth = 3.5 * s;
+      ctx.stroke();
+      ctx.fillStyle = "#ffe9a8";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(hText, cssW / 2, hPy + hPh / 2 + 1);
+      ctx.restore();
+    }
     var progress = phase === "title" ? 0 : courseProgress();
     ctx.fillStyle = "rgba(255,255,255,0.65)";
     ctx.strokeStyle = "rgba(43,35,64,0.75)";
@@ -17485,6 +18047,7 @@
         raceSendState();
       }
     }
+    updateHintToast(dt);
     if (!window.__headless) render();
   }
 
@@ -17582,11 +18145,14 @@
         fuse: o.fuse === undefined ? -1 : o.fuse,
         dir: o.dir || 0,
         ceil: o.ceil ? 1 : 0,
+        crumble: o.crumble ? 1 : 0,
+        slideAmp: o.slideAmp || 0,
       });
     }
     var secNow = sectionFor(currentLevel(), currentProgress());
     return {
       phase: phase,
+      hint: hintToast ? hintToast.key : "",
       gravityDir: gravityDir,
       slide: hero.slide,
       sliding: hero.sliding,
@@ -17606,6 +18172,7 @@
         swimFrames: stats.swimFrames,
         flightFrames: stats.flightFrames,
         flippedFrames: stats.flippedFrames,
+        crumbles: stats.crumbles || 0,
         patterns: stats.patterns,
       },
       designOpen: designOpen,
@@ -17824,6 +18391,16 @@
     materializeLayout(layout, hero.x + (at || 500), name);
     return layout.w || 0;
   };
+  // Place the hero anywhere with a starting vertical speed (test hook).
+  window.__placeHero = function (x, y, vy) {
+    hero.x = x;
+    hero.y = y;
+    hero.vy = vy || 0;
+    hero.grounded = false;
+    hero.support = null;
+    hero.coyote = 0;
+    return true;
+  };
   // Level creator hooks for tests.
   window.__editor = {
     open: openCreator,
@@ -18041,7 +18618,10 @@
           continue;
         if (ob.type === "pit" && ob.gate) continue;
         if (gate && ob.x > gate.x) continue;
-        var gapToLeft = ob.x - (hero.x + hw);
+        var gapToLeft =
+          ob.x -
+          (hero.x + hw) -
+          (ob.type === "saw" && ob.slideAmp ? ob.slideAmp : 0);
         if (ob.type === "block") {
           if (hero.support === ob) continue;
           var bsurf = gdir > 0 ? ob.y : ob.y + ob.h;
@@ -18208,9 +18788,13 @@
         Math.abs(dep(gdir > 0 ? ob.y : ob.y + ob.h) - landBlockSurfD) < 1
       )
         continue;
-      var tEnter = Math.max(0, (ob.x - 4 - (hero.x + lead)) / speed);
+      var sawPad = ob.type === "saw" && ob.slideAmp ? ob.slideAmp : 0;
+      var tEnter = Math.max(0, (ob.x - sawPad - 4 - (hero.x + lead)) / speed);
       if (tEnter >= landT - 0.005 || tEnter > 0.6) continue;
-      var tExit = Math.max(0, (ob.x + ob.w + 4 - (hero.x - lead)) / speed);
+      var tExit = Math.max(
+        0,
+        (ob.x + ob.w + sawPad + 4 - (hero.x - lead)) / speed,
+      );
       if (ob.type === "block") {
         var sDep = dep(gdir > 0 ? ob.y : ob.y + ob.h);
         if (arcAtD(tEnter) < sDep - 6) dangerBlock = true;
@@ -18432,6 +19016,7 @@
     { id: "spike", icon: "\u25b2", span: 1, label: "Spike" },
     { id: "block", icon: "\u25a0", span: 1, label: "Block" },
     { id: "tall", icon: "\u25ae", span: 1, label: "Tall" },
+    { id: "crumble", icon: "\u25e7", span: 4, label: "Crumble deck" },
     { id: "saw", icon: "\u2699", span: 1, label: "Saw" },
     { id: "pad", icon: "\u23d7", span: 2, label: "Pad" },
     { id: "pit", icon: "\u25ad", span: 2, label: "Pit" },
@@ -18486,6 +19071,16 @@
         blocks: [{ dx: 0, above: 0, h: 128 }],
         pickups: [tk(32, 184)],
       };
+    if (type === "crumble") {
+      var cb = [];
+      for (var ci = 0; ci < 4; ci++)
+        cb.push({ dx: ci * 64, above: 0, h: 64, crumble: 1 });
+      return {
+        w: 256,
+        blocks: cb,
+        pickups: [tk(64, 116), tk(192, 116)],
+      };
+    }
     if (type === "saw")
       return {
         w: 64,
@@ -19343,6 +19938,102 @@
       }
       bubble = 1;
       buddy.magnet = 6;
+    } else if (name === "crumble") {
+      place(
+        {
+          blocks: [
+            { dx: 0, above: 0, h: 64, crumble: 1 },
+            { dx: 64, above: 0, h: 64, crumble: 1 },
+            { dx: 128, above: 0, h: 64, crumble: 1 },
+            { dx: 292, above: 0, h: 64, crumble: 1 },
+            { dx: 356, above: 0, h: 64, crumble: 1 },
+            { dx: 420, above: 0, h: 64, crumble: 1 },
+          ],
+          spikes: [
+            { dx: 245, w: 48, h: 44 },
+            { dx: 538, w: 48, h: 44 },
+          ],
+          pickups: [
+            { dx: 96, dy: 116, kind: "sushi" },
+            { dx: 356, dy: 116, kind: "sushi" },
+          ],
+        },
+        330,
+        "crumbleBridge",
+      );
+      for (i = 0; i < obstacles.length; i++) {
+        if (obstacles[i].type === "block" && obstacles[i].crumble) {
+          armCrumbleDeck(obstacles[i]);
+          if (obstacles[i].x < 900) {
+            obstacles[i].crumbleT = 0.27;
+          } else {
+            obstacles[i].crumbleT = 0;
+          }
+        }
+      }
+    } else if (name === "patrol") {
+      place(
+        {
+          saws: [
+            {
+              dx: 60,
+              above: 44,
+              r: 28,
+              slideAmp: 60,
+              slidePeriod: 1.5,
+              slidePhase: 0.5,
+            },
+            {
+              dx: 420,
+              above: 44,
+              r: 28,
+              slideAmp: 56,
+              slidePeriod: 1.65,
+              slidePhase: 2.1,
+            },
+            {
+              dx: 780,
+              above: 44,
+              r: 28,
+              slideAmp: 72,
+              slidePeriod: 1.8,
+              slidePhase: 3.4,
+            },
+          ],
+          blocks: [],
+          spikes: [],
+          pickups: [
+            { dx: 30, dy: 112, kind: "sushi" },
+            { dx: 88, dy: 150, kind: "sushi" },
+            { dx: 142, dy: 112, kind: "sushi" },
+            { dx: 392, dy: 112, kind: "gem" },
+            { dx: 448, dy: 150, kind: "gem" },
+            { dx: 504, dy: 112, kind: "sushi" },
+            { dx: 752, dy: 112, kind: "sushi" },
+            { dx: 808, dy: 150, kind: "dashcell" },
+            { dx: 864, dy: 112, kind: "sushi" },
+          ],
+        },
+        250,
+        "sawPatrol",
+      );
+    } else if (name === "hint") {
+      hintToast = { key: "slide", t: 2.3 };
+      place(
+        {
+          bars: [{ dx: 0, w: 350 }],
+          pickups: [
+            { dx: 40, dy: 36, kind: "sushi" },
+            { dx: 170, dy: 36, kind: "sushi" },
+            { dx: 300, dy: 36, kind: "sushi" },
+          ],
+        },
+        400,
+        "slideBar",
+      );
+      hero.slide = 1;
+      hero.sliding = true;
+      hero.x = 470;
     }
   }
 
