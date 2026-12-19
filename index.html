@@ -638,6 +638,40 @@
     }
     return "https://studio.b3z.tech/pandacorn/api/endless";
   }
+  // One table for the scoreboard: world rows (when the server answered or is
+  // refreshing) plus the runs saved on this device, with exact copies removed.
+  // A short world board must never replace and shrink the local history.
+  function endlessBoardRows(limit) {
+    var rows = [];
+    var seen = {};
+    var world =
+      globalStatus === "ok" || globalStatus === "loading" ? globalTop : [];
+    var sources = [world, endlessTop];
+    for (var si = 0; si < sources.length; si++) {
+      var src = sources[si];
+      for (var i = 0; i < src.length; i++) {
+        var r = src[i];
+        var key =
+          r.name +
+          "\u0001" +
+          r.score +
+          "\u0001" +
+          r.m +
+          "\u0001" +
+          r.t +
+          "\u0001" +
+          r.tier;
+        if (seen[key]) continue;
+        seen[key] = 1;
+        rows.push(r);
+      }
+    }
+    rows.sort(function (a, b) {
+      return b.score - a.score || b.m - a.m || a.t - b.t;
+    });
+    if (limit && rows.length > limit) rows.length = limit;
+    return rows;
+  }
   function normalizeBoardRows(raw) {
     var out = [];
     if (!raw || !raw.length) return out;
@@ -16283,9 +16317,7 @@
       ctx.strokeText(note, cssW / 2, cssH * 0.168);
       ctx.fillText(note, cssW / 2, cssH * 0.168);
     }
-    var board =
-      globalStatus === "ok" && globalTop.length ? globalTop : endlessTop;
-    var rows = board.slice(0, 8);
+    var rows = endlessBoardRows(8);
     drawEndlessTable(cssW, cssH, s, cssH * 0.2, cssH * 0.83, rows, -1);
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "rgba(43,35,64,0.8)";
@@ -16362,8 +16394,7 @@
 
     // The world board when the server answered (the run is on it if it placed);
     // otherwise the runs saved on this device.
-    var board =
-      globalStatus === "ok" && globalTop.length ? globalTop : endlessTop;
+    var board = endlessBoardRows(0);
     var rows = board.slice(0, 5);
     var hi = -1;
     for (var i = 0; i < rows.length; i++) {
@@ -16383,7 +16414,7 @@
     ctx.lineWidth = 6;
     ctx.fillStyle = "#ffe9a8";
     var hint =
-      globalStatus === "off" && board === endlessTop
+      globalStatus === "off"
         ? T("endlessAgain") + "  \u00b7  " + T("endlessOffline")
         : T("endlessAgain");
     fitFont(hint, 17 * s, cssW - 36 * s, "bold");
@@ -18736,6 +18767,7 @@
       scoresOpen: scoresOpen,
       endlessTop: endlessTop.slice(),
       globalTop: globalTop.slice(),
+      boardRows: endlessBoardRows(0),
       globalStatus: globalStatus,
       globalTotal: endlessTotal,
     };
