@@ -62,6 +62,46 @@
     canvas.style.background = "#000";
     (document.body || document.documentElement).appendChild(canvas);
   }
+  // Mobile game UI: disable text selection, callouts, and double-tap zoom
+  // everywhere except text-entry controls, where selection must still work.
+  var inputStyle = document.createElement("style");
+  inputStyle.textContent =
+    "*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}" +
+    "html,body,body *{touch-action:manipulation}" +
+    "input,textarea,[contenteditable='true']{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}" +
+    "canvas{touch-action:none}";
+  (document.head || document.documentElement).appendChild(inputStyle);
+  document.addEventListener("selectstart", function (e) {
+    var t = e.target;
+    if (
+      t &&
+      (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)
+    )
+      return;
+    e.preventDefault();
+  });
+  document.addEventListener("dblclick", function (e) {
+    var t = e.target;
+    if (
+      t &&
+      (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)
+    )
+      return;
+    e.preventDefault();
+  });
+  document.addEventListener(
+    "gesturestart",
+    function (e) {
+      e.preventDefault();
+    },
+    { passive: false },
+  );
+  document.addEventListener("contextmenu", function (e) {
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+    e.preventDefault();
+  });
+
   var ctx = canvas.getContext("2d");
 
   var ASSETS = GAME.assets || {};
@@ -5413,6 +5453,25 @@
   var lastTime = 0;
   var fps = 0;
   var fpsAccum = 0;
+  // Adaptive quality: slow machines drop canvas pixel scale and decorative
+  // effects so the game stays responsive on weak laptops.
+  var renderQ = 1; // canvas pixel scale multiplier (1, 0.8 or 0.65)
+  var lowFx = false; // skip heavy decorative layers when true
+  var baseDpr = 1;
+  var lastCssW = 1280;
+  var lastCssH = 720;
+  var slowWindows = 0;
+  var fastWindows = 0;
+  try {
+    var hwCores = navigator.hardwareConcurrency || 8;
+    var hwMem = navigator.deviceMemory || 8;
+    if (hwCores <= 4 || hwMem <= 4) {
+      renderQ = 0.8;
+      lowFx = true;
+    }
+  } catch (e) {
+    /* ignore */
+  }
   var fpsFrames = 0;
   var guardian = { active: false, flee: 0, fx: 0, fy: 0, name: "Parde" };
   var lastHazard = null;
@@ -7095,7 +7154,10 @@
   // Once it is on screen it is part of the course: it slides with the ground at
   // the ground's own speed, so a dash or a knockback moves it exactly as far as
   // that moves the track.
-  var FINISH_GATE_LEAD = 900; // px of track left when the gate opens
+  // The finish is announced early: from this far out the gate is tracked,
+  // approach markers + an edge beacon lead the eye in, and the arch becomes
+  // visible as soon as it enters the screen.
+  var FINISH_GATE_LEAD = 2600; // px of track left when the finish announces
   function finishGateVisible() {
     if (phase !== "playing" && !heroInPortal()) return false;
     return raceActive || gateShown;
@@ -10849,15 +10911,27 @@
   function drawDesignScene() {
     var cssW = canvas.width / dpr;
     var cssH = canvas.height / dpr;
-    var mobile = cssW <= 760;
-    var panelW = mobile ? 0 : Math.min(420, cssW * 0.44);
-    var panelH = mobile ? cssH * 0.58 : 0;
-    var stageW = cssW - panelW;
-    var stageH = cssH - panelH;
+    // Measure the real panel box so the character sits in the uncovered
+    // stage for every layout: bottom sheet on portrait phones, right-hand
+    // panel on landscape phones, tablets, and desktop.
+    var panelEl = designUI && designUI.panel;
+    var pw = panelEl ? panelEl.offsetWidth : 0;
+    var ph = panelEl ? panelEl.offsetHeight : 0;
+    var px = panelEl ? panelEl.offsetLeft : 0;
+    var py = panelEl ? panelEl.offsetTop : 0;
+    var stageW = cssW;
+    var stageH = cssH;
+    if (pw > 0 && ph > 0) {
+      if (pw >= cssW * 0.85) {
+        stageH = Math.max(120, py);
+      } else {
+        stageW = Math.max(120, px);
+      }
+    }
     var cx = stageW / 2;
     var cy = stageH / 2;
-    // Zoomed character: fills the stage square.
-    var size = Math.min(stageW * 0.98, stageH * 0.84);
+    // Zoomed character: fills the stage square without crossing the panel.
+    var size = Math.min(stageW * 0.94, stageH * 0.84);
     var pedY = cy + size * 0.46;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -11017,7 +11091,10 @@
     if (dashTimer > 0) drawSpeedLines();
     drawGround();
     drawProps();
-    if (finishGateVisible()) drawFinishGate();
+    if (finishGateVisible()) {
+      drawFinishApproach();
+      drawFinishGate();
+    }
 
     var i;
     for (i = 0; i < obstacles.length; i++) {
@@ -11115,21 +11192,23 @@
         edge.addColorStop(1, "rgba(200,248,255," + 0.2 * dk + ")");
         ctx.fillStyle = edge;
         ctx.fillRect(0, 0, cw, ch);
-        var rush = ctx.createRadialGradient(
-          cw * 0.32,
-          ch * 0.5,
-          ch * 0.18,
-          cw * 0.32,
-          ch * 0.5,
-          ch * 0.8,
-        );
-        rush.addColorStop(0, "rgba(190,244,255," + 0.14 * dk + ")");
-        rush.addColorStop(1, "rgba(190,244,255,0)");
-        ctx.fillStyle = rush;
-        ctx.fillRect(0, 0, cw, ch);
+        if (!lowFx) {
+          var rush = ctx.createRadialGradient(
+            cw * 0.32,
+            ch * 0.5,
+            ch * 0.18,
+            cw * 0.32,
+            ch * 0.5,
+            ch * 0.8,
+          );
+          rush.addColorStop(0, "rgba(190,244,255," + 0.14 * dk + ")");
+          rush.addColorStop(1, "rgba(190,244,255,0)");
+          ctx.fillStyle = rush;
+          ctx.fillRect(0, 0, cw, ch);
+        }
         ctx.save();
         ctx.lineCap = "round";
-        for (var dl = 0; dl < 16; dl++) {
+        for (var dl = 0; dl < (lowFx ? 8 : 16); dl++) {
           var ly =
             ((dl * 67.3 + anim * 420 * (1 + (dl % 3) * 0.5)) % (ch + 60)) - 30;
           var lx =
@@ -11192,9 +11271,9 @@
     var theme = currentLevel().theme;
     ctx.save();
 
-    // Soft watercolor washes.
+    // Soft watercolor washes (skipped in low-effects mode).
     var washCols = [PAL.track[0], PAL.track[4] || PAL.accent, PAL.accent];
-    for (var w = 0; w < 3; w++) {
+    for (var w = 0; w < (lowFx ? 0 : 3); w++) {
       var wx = world.w * (0.16 + w * 0.34) + Math.sin(anim * 0.12 + w) * 26;
       var wy = 160 + (w % 2) * 95;
       var wg = ctx.createRadialGradient(wx, wy, 8, wx, wy, 170);
@@ -11207,13 +11286,15 @@
       ctx.fill();
     }
 
-    // Paper grid dots.
-    ctx.fillStyle = "rgba(255,255,255,0.22)";
-    for (var gx = 26; gx < world.w; gx += 58) {
-      for (var gy = 98; gy < GY - 8; gy += 54) {
-        ctx.beginPath();
-        ctx.arc(gx, gy, 1.7, 0, TAU);
-        ctx.fill();
+    // Paper grid dots (skipped in low-effects mode).
+    if (!lowFx) {
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      for (var gx = 26; gx < world.w; gx += 58) {
+        for (var gy = 98; gy < GY - 8; gy += 54) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 1.7, 0, TAU);
+          ctx.fill();
+        }
       }
     }
 
@@ -11797,7 +11878,7 @@
   }
 
   function drawForegroundFoliage() {
-    var period = 215;
+    var period = lowFx ? 430 : 215;
     var par = 0.9;
     var off = -(((dist * par) % period) + period) % period;
     var count = Math.ceil(world.w / period) + 3;
@@ -11953,6 +12034,7 @@
     // Twinkling stars arrive in the night skies; the count shifts per level.
     if (PAL.stars > 0.02) {
       var starN = Math.max(8, vBg.stars);
+      if (lowFx) starN = Math.min(starN, 8);
       for (var t = 0; t < starN; t++) {
         var tw = 0.5 + 0.5 * Math.sin(anim * (1.4 + hash(t) * 1.6) + t * 2.1);
         ctx.save();
@@ -12056,6 +12138,7 @@
           ? 3
           : 5;
     var cloudN = Math.min(vBg.clouds, cloudMax);
+    if (lowFx) cloudN = Math.min(cloudN, 2);
     for (var c = 0; c < cloudN; c++) {
       var span = world.w + 360;
       var cx =
@@ -12067,6 +12150,7 @@
 
     // Little paper birds on the outdoor themes; none on the night or stage.
     var birdN = themeBg === "wizard" || themeBg === "jazz" ? 0 : vBg.birds;
+    if (lowFx) birdN = 0;
     for (var bb = 0; bb < birdN; bb++) {
       var bSpan = world.w + 220;
       var bx =
@@ -12090,12 +12174,13 @@
     }
 
     // Paper bunting on some levels only (the night and stage themes skip it).
-    if (vBg.bunting && themeBg !== "wizard" && themeBg !== "jazz") {
+    if (!lowFx && vBg.bunting && themeBg !== "wizard" && themeBg !== "jazz") {
       drawBunting();
     }
 
     // Floating doodles in the distance, drawn as each theme's own motifs.
     var doodleCount = Math.round(8 + juiceFactor() * 1.3);
+    if (lowFx) doodleCount = Math.min(doodleCount, 4);
     for (var k = 0; k < doodleCount; k++) {
       var dspan = world.w + 260;
       var dx = ((((k * 211 + 70 - dist * 0.14) % dspan) + dspan) % dspan) - 130;
@@ -12628,6 +12713,7 @@
     var n =
       Math.round(lerp(12, 38, d) + Math.min(levelIdx, 5) * 5) +
       Math.round(44 * dashK);
+    if (lowFx) n = Math.round(n * 0.55);
     ctx.save();
     ctx.lineCap = "round";
     for (var pass = 0; pass < 2; pass++) {
@@ -12671,8 +12757,9 @@
     if (!dashTrail.length && !dashStreaks.length) return;
     ctx.save();
     ctx.lineCap = "round";
+    var dashStep = lowFx ? 2 : 1;
     // Dark cyan drop shadow behind each ghost so it reads on bright skies.
-    for (var si = 0; si < dashTrail.length; si++) {
+    for (var si = 0; si < (lowFx ? 0 : dashTrail.length); si++) {
       var sg = dashTrail[si];
       var sa = clamp(1 - sg.age / sg.life, 0, 1);
       if (sa <= 0) continue;
@@ -12686,7 +12773,7 @@
       );
       ctx.fill();
     }
-    for (var i = 0; i < dashTrail.length; i++) {
+    for (var i = 0; i < dashTrail.length; i += dashStep) {
       var g = dashTrail[i];
       var a = clamp(1 - g.age / g.life, 0, 1);
       if (a <= 0) continue;
@@ -12713,7 +12800,7 @@
       ctx.lineTo(g.x - 2, g.y + 8);
       ctx.stroke();
     }
-    for (var j = 0; j < dashStreaks.length; j++) {
+    for (var j = 0; j < dashStreaks.length; j += dashStep) {
       var st2 = dashStreaks[j];
       var al = clamp(1 - st2.age / st2.life, 0, 1);
       if (al <= 0) continue;
@@ -12925,10 +13012,10 @@
     gg.addColorStop(1, css(mixColor(groundBase, PAL.accent, 0.18)));
     ctx.fillStyle = gg;
     ctx.fillRect(0, GY, world.w, world.h - GY);
-    // Paper grain speckles.
+    // Paper grain speckles (skipped in low-FX).
     ctx.save();
     ctx.fillStyle = "rgba(43,35,64,0.09)";
-    for (var gs = 0; gs < 36; gs++) {
+    for (var gs = 0; gs < (lowFx ? 0 : 36); gs++) {
       var sx =
         ((((gs * 173 + 31 - dist * 0.5) % (world.w + 40)) + (world.w + 40)) %
           (world.w + 40)) -
@@ -14167,6 +14254,27 @@
 
   function drawTrail() {
     var style = cust.trailStyle || "rainbow";
+    // Low-FX trail: a single pass of every other bead, no ribbons or glows.
+    if (lowFx) {
+      ctx.save();
+      for (var lfi = 0; lfi < trail.length; lfi += 2) {
+        var tlf = trail[lfi];
+        var alf = 1 - tlf.age / tlf.life;
+        if (alf <= 0) continue;
+        ctx.globalAlpha = alf * 0.8;
+        ctx.fillStyle =
+          style === "rainbow"
+            ? "hsl(" + tlf.hue + ", 95%, 68%)"
+            : lfi % 2
+              ? cust.trailColor2 || "#8fd9ff"
+              : cust.trailColor || "#ff8fd0";
+        ctx.beginPath();
+        ctx.arc(tlf.x, tlf.y, tlf.r * (0.5 + 0.5 * alf), 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
     if (style === "rainbow") {
       // Flowing neon ribbon connecting the trail beads.
       ctx.save();
@@ -14328,6 +14436,95 @@
     }
   }
 
+  // Finish approach: checkered run-in strips on the ground and, while the
+  // arch is still off-screen, a pulsing edge beacon with a flag and chevrons
+  // pointing the way, so the portal never pops out of nowhere.
+  function drawFinishApproach() {
+    if (raceActive || endlessActive || tutorialActive) return;
+    if (phase !== "playing" || !gateShown) return;
+    var gx = finishGateX();
+    ctx.save();
+    for (var k = 1; k <= 6; k++) {
+      var mx = gx - k * 400;
+      if (mx < -220 || mx > world.w + 60) continue;
+      // Checkered run-in strip on the ground.
+      for (var c = 0; c < 5; c++) {
+        ctx.fillStyle = (c + k) % 2 ? "#2b2340" : "#fffaf2";
+        ctx.fillRect(mx + c * 34, GY + 8, 34, 12);
+      }
+      ctx.strokeStyle = "rgba(43,35,64,0.4)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(mx, GY + 8, 170, 12);
+      // Pulsing chevrons pointing toward the portal.
+      var chA = 0.35 + 0.3 * Math.sin(anim * 4 - k * 0.7);
+      ctx.globalAlpha = chA;
+      ctx.fillStyle = css(PAL.accent);
+      for (var a = 0; a < 2; a++) {
+        var ax = mx + 186 + a * 24;
+        ctx.beginPath();
+        ctx.moveTo(ax, GY - 26);
+        ctx.lineTo(ax + 14, GY - 14);
+        ctx.lineTo(ax, GY - 2);
+        ctx.lineTo(ax + 9, GY - 14);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    // Off-screen arch: right-edge beacon.
+    if (gx > world.w - 30) {
+      var near = clamp(1 - (gx - world.w) / 1400, 0, 1);
+      var bx = world.w - 66;
+      var by = 214;
+      // Soft glow pillar growing as the finish gets closer.
+      var bg = ctx.createLinearGradient(world.w - 150, 0, world.w, 0);
+      bg.addColorStop(0, "rgba(255,224,138,0)");
+      bg.addColorStop(
+        1,
+        "rgba(255,224,138," +
+          (0.14 + near * 0.24 + 0.06 * Math.sin(anim * 5)) +
+          ")",
+      );
+      ctx.fillStyle = bg;
+      ctx.fillRect(world.w - 150, 0, 150, GY);
+      ctx.translate(bx, by);
+      var bsc = 0.9 + near * 0.3;
+      ctx.scale(bsc, bsc);
+      // Bouncing chevrons leading in from the left.
+      ctx.fillStyle = css(PAL.accent);
+      for (var q = 0; q < 3; q++) {
+        var ph = (anim * 2.2 + q * 0.33) % 1;
+        ctx.globalAlpha = 0.85 * (1 - ph);
+        var cxq = -84 + ph * 46;
+        ctx.beginPath();
+        ctx.moveTo(cxq - 12, -20);
+        ctx.lineTo(cxq + 10, 0);
+        ctx.lineTo(cxq - 12, 20);
+        ctx.lineTo(cxq - 3, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // Checkered-flag disc.
+      ctx.fillStyle = "#fffaf2";
+      ctx.strokeStyle = "#2b2340";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#2b2340";
+      ctx.fillRect(-19, -16, 5, 36);
+      for (var fx2 = 0; fx2 < 3; fx2++) {
+        for (var fy2 = 0; fy2 < 3; fy2++) {
+          ctx.fillStyle = (fx2 + fy2) % 2 ? "#2b2340" : "#ffffff";
+          ctx.fillRect(-14 + fx2 * 10, -14 + fy2 * 10, 10, 10);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   function drawFinishGate() {
     var gx = finishGateX();
     if (gx > world.w + 320 || gx < -340) return;
@@ -14357,6 +14554,14 @@
     ctx.beginPath();
     ctx.arc(cx, py, auraR, 0, TAU);
     ctx.fill();
+    // Light column rising into the sky so the portal reads from far away.
+    var beamW = 120 + pulse * 26;
+    var beam = ctx.createLinearGradient(cx - beamW, 0, cx + beamW, 0);
+    beam.addColorStop(0, "rgba(255,255,255,0)");
+    beam.addColorStop(0.5, css(PAL.sun, 0.16 + pulse * 0.07 + fx * 0.18));
+    beam.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = beam;
+    ctx.fillRect(cx - beamW, 0, beamW * 2, baseY - 24);
     // Rotating rays behind the arch.
     ctx.save();
     ctx.translate(cx, py);
@@ -15333,21 +15538,28 @@
     // Radiant aura behind Pandacorn, louder with juice.
     ctx.save();
     var auraR = 58 + jfh * 5 + Math.sin(anim * 6) * 4;
-    var aura = ctx.createRadialGradient(
-      hero.x,
-      hero.y,
-      8,
-      hero.x,
-      hero.y,
-      auraR,
-    );
-    aura.addColorStop(0, colorCss(cust.aura, 0.24 + jfh * 0.025));
-    aura.addColorStop(0.55, "rgba(255,255,255,0.12)");
-    aura.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = aura;
-    ctx.beginPath();
-    ctx.arc(hero.x, hero.y, auraR, 0, TAU);
-    ctx.fill();
+    if (lowFx) {
+      ctx.fillStyle = colorCss(cust.aura, 0.18);
+      ctx.beginPath();
+      ctx.arc(hero.x, hero.y, auraR * 0.85, 0, TAU);
+      ctx.fill();
+    } else {
+      var aura = ctx.createRadialGradient(
+        hero.x,
+        hero.y,
+        8,
+        hero.x,
+        hero.y,
+        auraR,
+      );
+      aura.addColorStop(0, colorCss(cust.aura, 0.24 + jfh * 0.025));
+      aura.addColorStop(0.55, "rgba(255,255,255,0.12)");
+      aura.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(hero.x, hero.y, auraR, 0, TAU);
+      ctx.fill();
+    }
     ctx.restore();
     // Dash flame cone, trailing chevrons and an electric zigzag behind hero.
     if (dashAmt > 0) {
@@ -15558,23 +15770,25 @@
     }
     ctx.restore();
 
-    // Little orbiting aura sparkles around the hero.
-    ctx.save();
-    var spk = 0.55 + 0.45 * Math.sin(anim * 5);
-    ctx.globalAlpha = 0.55 * spk;
-    for (var hs = 0; hs < 3; hs++) {
-      var hsa = anim * 1.4 + (hs * TAU) / 3;
-      var hsr = 46 + Math.sin(anim * 3 + hs) * 5;
+    // Little orbiting aura sparkles around the hero (skipped in low-FX).
+    if (!lowFx) {
       ctx.save();
-      ctx.translate(
-        hero.x + Math.cos(hsa) * hsr,
-        hero.y - 6 + Math.sin(hsa) * hsr * 0.72,
-      );
-      ctx.rotate(anim * 2 + hs);
-      drawDoodleStar(6.5, cust.aura, "rgba(43,35,64,0.25)");
+      var spk = 0.55 + 0.45 * Math.sin(anim * 5);
+      ctx.globalAlpha = 0.55 * spk;
+      for (var hs = 0; hs < 3; hs++) {
+        var hsa = anim * 1.4 + (hs * TAU) / 3;
+        var hsr = 46 + Math.sin(anim * 3 + hs) * 5;
+        ctx.save();
+        ctx.translate(
+          hero.x + Math.cos(hsa) * hsr,
+          hero.y - 6 + Math.sin(hsa) * hsr * 0.72,
+        );
+        ctx.rotate(anim * 2 + hs);
+        drawDoodleStar(6.5, cust.aura, "rgba(43,35,64,0.25)");
+        ctx.restore();
+      }
       ctx.restore();
     }
-    ctx.restore();
 
     if (hero.gliding && phase === "playing") {
       // Soft feathery wings while Unicorn Glide is active.
@@ -15692,6 +15906,7 @@
 
   function drawParticles() {
     for (var i = 0; i < particles.length; i++) {
+      if (lowFx && i % 2 === 1) continue;
       var p = particles[i];
       var a = 1 - p.age / p.life;
       ctx.globalAlpha = Math.max(0, a);
@@ -19109,6 +19324,60 @@
       titleUI.reset.classList.toggle("is-armed", armed);
   }
 
+  // Step render quality down when fps stays below 42, and back up when it is
+  // comfortably high (56+) for a while. Hysteresis prevents flapping.
+  function adjustQuality() {
+    if (fps <= 0) return;
+    if (fps < 42) {
+      slowWindows++;
+      fastWindows = 0;
+      if (slowWindows >= 2) {
+        slowWindows = 0;
+        if (renderQ > 0.66) {
+          renderQ = renderQ > 0.8 ? 0.8 : 0.65;
+          lowFx = true;
+          applyCanvasScale();
+        } else if (!lowFx) {
+          lowFx = true;
+        }
+      }
+    } else if (fps >= 56) {
+      fastWindows++;
+      slowWindows = 0;
+      if (fastWindows >= 8) {
+        fastWindows = 0;
+        if (renderQ < 1) {
+          renderQ = renderQ < 0.75 ? 0.8 : 1;
+          applyCanvasScale();
+        } else if (lowFx && fps >= 58) {
+          lowFx = false;
+        }
+      }
+    } else {
+      slowWindows = 0;
+      fastWindows = 0;
+    }
+  }
+  function applyCanvasScale() {
+    baseDpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.max(0.6, baseDpr * renderQ);
+    canvas.width = Math.round(lastCssW * dpr);
+    canvas.height = Math.round(lastCssH * dpr);
+    canvas.style.width = lastCssW + "px";
+    canvas.style.height = lastCssH + "px";
+  }
+  window.__forceQuality = function (q, lf) {
+    if (typeof q === "number") renderQ = clamp(q, 0.5, 1);
+    if (typeof lf === "boolean") lowFx = lf;
+    applyCanvasScale();
+    return {
+      renderQ: renderQ,
+      lowFx: lowFx,
+      w: canvas.width,
+      h: canvas.height,
+    };
+  };
+
   /* 10. MAIN LOOP */
   function frame(now) {
     requestAnimationFrame(frame);
@@ -19122,6 +19391,7 @@
       fps = Math.round(fpsFrames / fpsAccum);
       fpsFrames = 0;
       fpsAccum = 0;
+      adjustQuality();
     }
     var key = phase + (paused && phase === "playing" ? "-paused" : "");
     if (key !== overlayKey) {
@@ -19329,6 +19599,8 @@
       jumpsUsed: hero.jumpsUsed,
       world: { w: round(world.w), h: round(world.h) },
       fps: round(fps),
+      lowFx: lowFx,
+      renderQ: round(renderQ * 100) / 100,
       music: { playing: music.playing, muted: muted, step: music.step },
       finishFx: { active: finishFxTimer > 0, timer: round(finishFxTimer) },
       gate: {
@@ -19962,7 +20234,10 @@
   function resize() {
     var cssW = window.innerWidth || canvas.clientWidth || 1280;
     var cssH = window.innerHeight || canvas.clientHeight || 720;
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    lastCssW = cssW;
+    lastCssH = cssH;
+    baseDpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.max(0.6, baseDpr * renderQ);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     canvas.style.width = cssW + "px";
@@ -21188,6 +21463,11 @@
           col: i % 3 ? "#2bb3f0" : "#ffffff",
         });
       }
+    } else if (name === "finish_far" || name === "finish_near") {
+      gateShown = true;
+      gateRemaining = name === "finish_far" ? 2100 : 760;
+      trackLen = dist + gateRemaining;
+      phase = "playing";
     }
   }
 
