@@ -3556,7 +3556,7 @@
         ".pd-langrow{display:flex;gap:6px;flex-wrap:wrap}",
         ".pd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}",
         ".pd-thumb{display:flex;flex-direction:column;align-items:center;gap:3px;border:3px solid #2b2340;border-radius:14px;background:#fff;padding:6px 5px 5px;cursor:pointer;box-shadow:0 3px 0 #2b2340;transition:transform .12s ease,box-shadow .12s ease}",
-        ".pd-thumb-art{width:100%;aspect-ratio:1;border-radius:9px;background:#fff7ea;display:block}",
+        ".pd-thumb-art{width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:9px;background:#fff7ea;display:block}",
         ".pd-thumb-label{font:800 12px/1.15 system-ui,'Segoe UI',Tahoma,sans-serif;color:#2b2340;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}",
         ".pd-colorhead input[type=color]{width:42px;height:30px;padding:0;border:3px solid #2b2340;border-radius:10px;background:#fff;cursor:pointer;flex:none}",
         ".pd-colorrow{display:flex;flex-direction:column;gap:6px;padding:7px 0;border-bottom:1.5px dashed rgba(43,35,64,.14)}",
@@ -16635,18 +16635,6 @@
       ctx.fillText(pillText, 0, 1.5 * s);
       ctx.restore();
 
-      // Shortcut line under the play button (keyboard only).
-      var shortHint = titleShortcutHint();
-      if (shortHint) {
-        ctx.fillStyle = "#ffffff";
-        ctx.strokeStyle = "rgba(43,35,64,0.7)";
-        ctx.lineWidth = 3.5;
-        fitFont(shortHint, 15 * s, maxW);
-        var shortY = playY + btnH * 0.5 + 18 * s;
-        ctx.strokeText(shortHint, cssW / 2, shortY);
-        ctx.fillText(shortHint, cssW / 2, shortY);
-      }
-
       ctx.restore();
       ctx.textAlign = "left";
     } else if (phase === "won") {
@@ -18345,20 +18333,24 @@
       if (typeof document.body.appendChild !== "function") return;
       var style = document.createElement("style");
       style.textContent = [
-        ".pd-titlebar{position:fixed;left:22px;bottom:22px;z-index:45;display:none;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;max-width:calc(100vw - 44px)}",
-        ".pd-tutbtn{display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:4px solid #2b2340;background:linear-gradient(135deg,#c9f1ff,#d9ccff);color:#2b2340;font:800 19px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 5px 0 #2b2340;touch-action:manipulation}",
-        ".pd-tutbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #2b2340}",
-        ".pd-endlessbtn{background:linear-gradient(135deg,#ffe08a,#ffb3d9)}",
-        ".pd-scorebtn{background:rgba(255,250,242,.95)}",
-        ".pd-createbtn{background:linear-gradient(135deg,#d9ccff,#ffd1dc)}",
-        ".pd-resetbtn{padding:8px 14px;border-radius:999px;border:3px solid rgba(43,35,64,.75);background:rgba(255,250,242,.9);color:#2b2340;font:800 13px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(43,35,64,.55);touch-action:manipulation}",
-        ".pd-resetbtn.is-armed{background:#ffd6dc;border-color:#a3223f;color:#8e1f3c}",
+        // One docked menu bar holds every secondary action, so the title
+        // screen has a single control area: title, level card, Play, dock.
+        ".pd-titlebar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:45;display:none;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;padding:10px 12px;width:max-content;max-width:calc(100vw - 20px);box-sizing:border-box;border:4px solid #2b2340;border-radius:26px;background:rgba(255,250,242,.96);box-shadow:0 8px 0 rgba(43,35,64,.28)}",
+        ".pd-titlebar .pd-tutbtn,.pd-titlebar .pd-fab,.pd-titlebar .pd-racebtn{position:static!important;right:auto!important;left:auto!important;top:auto!important;bottom:auto!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 15px!important;border-radius:999px;border:3px solid #2b2340!important;background:#fff!important;color:#2b2340!important;font:800 16px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif!important;cursor:pointer;box-shadow:0 3px 0 #2b2340!important;touch-action:manipulation;animation:none!important;white-space:nowrap;transform:none;transition:transform .12s ease,box-shadow .12s ease,background .14s ease}",
+        ".pd-titlebar .pd-tutbtn:hover,.pd-titlebar .pd-fab:hover,.pd-titlebar .pd-racebtn:hover{background:#fff1c9!important;transform:translateY(-2px);box-shadow:0 5px 0 #2b2340!important}",
+        ".pd-titlebar .pd-tutbtn:active,.pd-titlebar .pd-fab:active,.pd-titlebar .pd-racebtn:active{transform:translateY(1px);box-shadow:0 1px 0 #2b2340!important}",
+        ".pd-titlebar .pd-resetbtn{padding:7px 11px!important;border-radius:999px;border:2.5px solid rgba(43,35,64,.75)!important;background:rgba(255,250,242,.9);color:#2b2340;font:800 12px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 2px 0 rgba(43,35,64,.55);touch-action:manipulation}",
+        ".pd-titlebar .pd-resetbtn.is-armed{background:#ffd6dc;border-color:#a3223f;color:#8e1f3c}",
         ".pd-resetbtn[hidden]{display:none!important}",
-        ".pd-tutbtn:focus-visible,.pd-resetbtn:focus-visible{outline:3px solid #8f5bff;outline-offset:2px}",
-        "@media (max-width:760px){.pd-titlebar{left:12px;bottom:14px;gap:6px}.pd-tutbtn{font-size:15px;padding:10px 15px}.pd-resetbtn{font-size:11px;padding:6px 10px}}",
-        ".dev-phone .pd-tutbtn{font-size:15px;padding:9px 14px}",
-        ".dev-phone .pd-resetbtn{font-size:11px;padding:6px 10px}",
-        ".dev-tablet .pd-tutbtn{font-size:21px;padding:14px 22px}",
+        ".pd-titlebar .pd-lang{position:static!important;right:auto!important;left:auto!important;top:auto!important;bottom:auto!important;display:none;gap:4px;align-items:center;padding:0 0 0 8px!important;margin:0;border:0!important;border-left:3px solid rgba(43,35,64,.16)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}",
+        ".pd-titlebar .pd-langbtn{padding:5px 9px!important;font-size:12px!important;border-width:2px!important;box-shadow:none!important}",
+        ".pd-tutbtn:focus-visible,.pd-fab:focus-visible,.pd-racebtn:focus-visible,.pd-resetbtn:focus-visible,.pd-langbtn:focus-visible{outline:3px solid #8f5bff;outline-offset:2px}",
+        "@media (max-width:760px){.pd-titlebar{bottom:10px;gap:6px;padding:8px 9px;border-radius:22px}.pd-titlebar .pd-tutbtn,.pd-titlebar .pd-fab,.pd-titlebar .pd-racebtn{font-size:14px!important;padding:8px 12px!important}.pd-titlebar .pd-resetbtn{font-size:11px!important;padding:6px 9px!important}}",
+        ".dev-phone .pd-titlebar .pd-tutbtn,.dev-phone .pd-titlebar .pd-fab,.dev-phone .pd-titlebar .pd-racebtn{font-size:13px!important;padding:7px 10px!important}",
+        ".dev-phone .pd-titlebar .pd-langbtn{font-size:11px!important;padding:4px 7px!important}",
+        ".dev-tablet .pd-titlebar .pd-tutbtn,.dev-tablet .pd-titlebar .pd-fab,.dev-tablet .pd-titlebar .pd-racebtn{font-size:18px!important;padding:11px 18px!important}",
+        // Short landscape screens keep the dock on a single row.
+        "@media (max-height:520px){.pd-titlebar{bottom:8px;gap:4px;padding:6px 8px;border-radius:20px;border-width:3px}.pd-titlebar .pd-tutbtn,.pd-titlebar .pd-fab,.pd-titlebar .pd-racebtn{font-size:13px!important;padding:6px 10px!important;gap:4px;border-width:2.5px!important}.pd-titlebar .pd-lang{padding-left:6px!important;gap:3px}.pd-titlebar .pd-langbtn{font-size:10px!important;padding:3px 6px!important}.pd-titlebar .pd-resetbtn{font-size:10px!important;padding:5px 7px!important}}",
       ].join("\n");
       (document.head || document.documentElement).appendChild(style);
       var bar = document.createElement("div");
@@ -18405,11 +18397,22 @@
         resetArmedUntil = Date.now() + 3500;
         refreshTitleChrome(true);
       });
-      bar.appendChild(endlessBtn);
+      // One dock, fixed order: Tutorial, Endless, Race, Scores, Creator,
+      // Customize, Reset (only when progress exists), then languages.
+      // Race and Customize buttons are the elements owned by their modules, so
+      // their existing show/hide logic keeps working inside the dock.
+      tut.title = T("tutorial") + " (T)";
+      endlessBtn.title = T("endless") + " (E)";
+      scoresBtn.title = T("endlessScores") + " (B)";
+      creatorBtn.title = T("creator") + " (Y)";
       bar.appendChild(tut);
+      bar.appendChild(endlessBtn);
+      if (raceUI && raceUI.fab) bar.appendChild(raceUI.fab);
       bar.appendChild(scoresBtn);
       bar.appendChild(creatorBtn);
+      if (designUI && designUI.fab) bar.appendChild(designUI.fab);
       bar.appendChild(reset);
+      if (designUI && designUI.langBar) bar.appendChild(designUI.langBar);
       document.body.appendChild(bar);
       titleUI = {
         bar: bar,
