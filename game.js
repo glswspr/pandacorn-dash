@@ -4945,6 +4945,7 @@
   var buddy = { magnet: 0, bomber: 0, bomberTick: 0 };
   var bubble = 0; // 1 while a friend bubble absorbs the next hit
   var lastBombDist = -1e9; // spawn dist of the last bomb or gate pattern
+  var prevChunkGapPx = 0; // clear gap the previous chunk left before the next one
   var shotMode = false; // ?shot=<scene> visual QA freeze-frame
   // Lightweight counters (reset every run) for tests and balancing.
   var stats = {
@@ -6191,6 +6192,7 @@
     recentPatterns = [];
     lastGateDist = -1e9;
     lastBombDist = -1e9;
+    prevChunkGapPx = speed;
     resetStats();
     lostByTime = false;
     bannerText = T("bannerLevel", {
@@ -7808,6 +7810,7 @@
       {
         name: "wallSingle",
         minD: 0.22,
+        hasWall: true,
         build: function () {
           return {
             w: 270,
@@ -8316,6 +8319,17 @@
     materializeLayout(layout, spawnX, pat.name);
     var layoutPickups = layout.pickups || [];
 
+    // A wall must never arrive without a grenade in hand: any chunk holding a
+    // destructible wall gets a grenade refill in the clear approach gap just
+    // before it. The gap is on the running line, so every runner passes it.
+    if (pat.hasWall) {
+      var approach = Math.max(
+        70,
+        Math.min(prevChunkGapPx * 0.55, speed * 0.78),
+      );
+      pickups.push({ kind: "ammo", x: spawnX - approach, y: GY - 64, age: 0 });
+    }
+
     // A hidden golden star appears at each milestone, above the best treat.
     var starSlots = lv.starAt || [];
     if (starMark < starSlots.length && d >= starSlots[starMark]) {
@@ -8369,6 +8383,7 @@
     spawnProp(spawnX + layout.w + gapPx * 0.1);
     spawnProp(spawnX + layout.w + gapPx * 0.84);
 
+    prevChunkGapPx = gapPx;
     nextChunkDist = dist + layout.w + gapPx;
   }
   function addScore(base) {
