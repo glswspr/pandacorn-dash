@@ -413,12 +413,15 @@
       var th = THEMES[i % THEMES.length];
       var world = Math.floor(i / THEMES.length) + 1;
       var t = total === 1 ? 0 : i / (total - 1);
-      var duration = Math.round(lerp(90, 160, t));
-      var speedStart = Math.round(lerp(320, 660, t));
-      var speedEnd = Math.round(lerp(470, 830, t));
-      var gapStart = Math.round(lerp(1.45, 0.9, t) * 100) / 100;
-      var gapEnd = Math.round(lerp(1.12, 0.74, t) * 100) / 100;
-      var ats = [0, 0.24, 0.5, 0.74];
+      // Each level carries its own deterministic variant: tempo, gaps, pace
+      // and the timing of its four sections all shift from level to level.
+      var variant = levelVariant(i);
+      var duration = Math.round(lerp(90, 160, t) + (variant.hue - 0.5) * 16);
+      var speedStart = Math.round(lerp(320, 660, t) * variant.speed);
+      var speedEnd = Math.round(lerp(470, 830, t) * variant.speed);
+      var gapStart = Math.round(lerp(1.45, 0.9, t) * variant.gap * 100) / 100;
+      var gapEnd = Math.round(lerp(1.12, 0.74, t) * variant.gap * 100) / 100;
+      var ats = [0, variant.sec1, variant.sec2, variant.sec3];
       var base = [0.03, 0.14, 0.26, 0.38];
       var sections = [];
       for (var sn = 0; sn < SECTION_NAMES.length; sn++) {
@@ -441,11 +444,19 @@
         pickupSize: th.pickupSize,
         propKinds: th.propKinds,
         sections: sections,
-        starAt: [0.24, 0.5, 0.76],
+        starAt: [ats[1], ats[2], Math.min(0.94, ats[3] + 0.02)],
         music: {
-          trans: th.music.trans,
-          tempoStart: th.music.tempoStart + Math.round(t * 8),
-          tempoEnd: th.music.tempoEnd + Math.round(t * 8),
+          trans:
+            th.music.trans +
+            (variant.layout === 3 ? 2 : variant.layout === 1 ? -2 : 0),
+          tempoStart:
+            th.music.tempoStart +
+            Math.round(t * 8) +
+            Math.round((variant.light - 0.5) * 12),
+          tempoEnd:
+            th.music.tempoEnd +
+            Math.round(t * 8) +
+            Math.round((variant.light - 0.5) * 12),
           lead: th.music.lead,
           leadVol: th.music.leadVol,
           arp: th.music.arp,
@@ -2641,12 +2652,103 @@
     }
     return out.length ? out : DEFAULT_FLY_NAMES.slice();
   }
+  // Deterministic per-level variation: every level of a theme gets its own
+  // palette tint, backdrop composition and section rhythm, so two levels of
+  // the same theme never look or play the same.
+  function levelVariant(i) {
+    var n = ((Math.floor(i || 0) % TOTAL_LEVELS) + TOTAL_LEVELS) % TOTAL_LEVELS;
+    return {
+      hue: hash(n * 11.3 + 2.1),
+      sat: hash(n * 7.7 + 9.4),
+      light: hash(n * 5.1 + 4.2),
+      layout: Math.floor(hash(n * 3.3 + 1.7) * 4),
+      clouds: Math.floor(hash(n * 2.9 + 6.6) * 6),
+      bunting: hash(n * 4.3 + 0.8) > 0.4,
+      birds: Math.floor(hash(n * 6.1 + 3.9) * 4),
+      sunSide: hash(n * 8.7 + 5.5) > 0.5 ? 1 : -1,
+      sunY: 92 + hash(n * 4.8 + 7.7) * 84,
+      sunSize: 54 + hash(n * 6.4 + 3.1) * 18,
+      stars: Math.floor(hash(n * 9.2 + 1.4) * 26),
+      sec1: 0.2 + hash(n * 12.1 + 0.3) * 0.1,
+      sec2: 0.44 + hash(n * 13.7 + 0.6) * 0.12,
+      sec3: 0.67 + hash(n * 15.3 + 0.9) * 0.12,
+      speed: 0.95 + hash(n * 9.7 + 2.8) * 0.1,
+      gap: 0.94 + hash(n * 8.3 + 4.6) * 0.12,
+    };
+  }
+  function rgbHueShift(c, deg, satMul, lightAdd) {
+    var r = c[0] / 255,
+      g = c[1] / 255,
+      b = c[2] / 255;
+    var mx = Math.max(r, g, b),
+      mn = Math.min(r, g, b);
+    var h = 0,
+      s = 0,
+      l = (mx + mn) / 2;
+    if (mx !== mn) {
+      var d = mx - mn;
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (mx === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    h = (((h + deg / 360) % 1) + 1) % 1;
+    s = clamp(s * satMul, 0, 1);
+    l = clamp(l + lightAdd, 0.04, 0.96);
+    function hue2(p, q, t) {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    }
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    var p = 2 * l - q;
+    return [
+      Math.round(hue2(p, q, h + 1 / 3) * 255),
+      Math.round(hue2(p, q, h) * 255),
+      Math.round(hue2(p, q, h - 1 / 3) * 255),
+    ];
+  }
+  function themedPalette(base, i) {
+    var v = levelVariant(i);
+    var deg = (v.hue - 0.5) * 44; // -22..+22 degrees
+    var sat = 0.92 + v.sat * 0.24;
+    var light = (v.light - 0.5) * 0.08;
+    function adj(c, degMul, lightMul) {
+      return rgbHueShift(
+        c,
+        deg * (degMul === undefined ? 1 : degMul),
+        sat,
+        light * (lightMul === undefined ? 1 : lightMul),
+      );
+    }
+    var track = [];
+    for (var t = 0; t < base.track.length; t++)
+      track.push(adj(base.track[t], 0.7, 0.6));
+    return {
+      sky: [adj(base.sky[0]), adj(base.sky[1]), adj(base.sky[2])],
+      hills: [adj(base.hills[0], 0.85), adj(base.hills[1], 0.85)],
+      sun: adj(base.sun, 0.45, 0.5),
+      ground: adj(base.ground, 0.3, 0.45),
+      cloud: adj(base.cloud, 0.35, 0.4),
+      accent: adj(base.accent),
+      core: adj(base.core),
+      track: track,
+      stars: base.stars,
+    };
+  }
   function paletteForLevel(i) {
     var lv =
       typeof i === "object" && i
         ? i
         : LEVELS[clamp(Math.round(i), 0, LEVELS.length - 1)] || LEVELS[0];
-    if (!cust.worldCustom) return lv.palette;
+    if (!cust.worldCustom) {
+      var idx = typeof i === "number" ? i : endlessTierOf(elapsed);
+      return themedPalette(lv.palette, idx);
+    }
     var top = hexToRgb(cust.skyTop);
     var bot = hexToRgb(cust.skyBottom);
     var mid = mixColor(top, bot, 0.5);
@@ -8489,6 +8591,14 @@
     }
   }
 
+  function patternAffinity(name) {
+    var key = 0;
+    for (var i = 0; i < name.length; i++)
+      key = (key * 31 + name.charCodeAt(i)) % 9973;
+    var n = endlessActive ? endlessTierOf(elapsed) : levelIdx;
+    var h = hash(n * 17.3 + key * 0.137 + 5.1);
+    return 0.45 + h * 1.7;
+  }
   function spawnChunk() {
     var lv = currentLevel();
     var d = currentProgress();
@@ -8541,6 +8651,9 @@
     for (var wi = 0; wi < options.length; wi++) {
       var w =
         1 + (options[wi].minD || 0) * (0.5 + Math.min(levelIdx, 12) * 0.45);
+      // Per-level pattern affinity: each level favours its own mix of
+      // patterns, so two levels at the same difficulty still play differently.
+      w *= patternAffinity(options[wi].name);
       totalW += w;
       weights.push(totalW);
     }
@@ -10668,7 +10781,8 @@
       return;
     }
     drawBackground();
-    drawSpeedLines();
+    // Speed streaks belong to the dash rush only; plain running has no wind.
+    if (dashTimer > 0) drawSpeedLines();
     drawGround();
     drawProps();
     if (finishGateVisible()) drawFinishGate();
@@ -11580,6 +11694,15 @@
     }
   }
   function drawBackground() {
+    var lvBg = currentLevel();
+    var themeBg = lvBg.theme;
+    var vBg = levelVariant(
+      endlessActive && phase !== "title" && !designOpen
+        ? endlessTierOf(elapsed)
+        : phase === "title" || designOpen
+          ? pickedLevel
+          : levelIdx,
+    );
     // Colour-blended sky per zone, with the scrapbook paper texture on top.
     var sky = ctx.createLinearGradient(0, 0, 0, GY);
     sky.addColorStop(0, css(PAL.sky[0]));
@@ -11595,9 +11718,10 @@
       ctx.restore();
     }
 
-    // Twinkling stars arrive in the wizard and unicorn skies.
+    // Twinkling stars arrive in the night skies; the count shifts per level.
     if (PAL.stars > 0.02) {
-      for (var t = 0; t < 26; t++) {
+      var starN = Math.max(8, vBg.stars);
+      for (var t = 0; t < starN; t++) {
         var tw = 0.5 + 0.5 * Math.sin(anim * (1.4 + hash(t) * 1.6) + t * 2.1);
         ctx.save();
         ctx.globalAlpha = PAL.stars * (0.35 + 0.65 * tw);
@@ -11614,56 +11738,93 @@
     drawThemeBackdrop();
     drawFineBackdrop();
 
-    // Paper sun with a sleepy face and turning rays, top right.
-    ctx.save();
-    var sunX = world.w - 150,
-      sunY = 118 + Math.round((PAL.sunset || 0) * 96);
-    ctx.fillStyle = css(PAL.sun, 0.22);
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 96 + Math.sin(anim * 2) * 5, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = css(PAL.sun, 0.9);
-    ctx.lineWidth = 6;
-    ctx.lineCap = "round";
-    for (var ray = 0; ray < 12; ray++) {
-      var ra = anim * 0.25 + ray * (TAU / 12);
-      var r1 = 82,
-        r2 = ray % 2 ? 92 : 100;
+    // Sky orb: a paper sun (or sleepy moon) whose side, height and size come
+    // from the level variant. The jazz stage keeps only its spotlights.
+    if (themeBg !== "jazz") {
+      ctx.save();
+      var sunR = vBg.sunSize;
+      var sunX =
+        vBg.sunSide > 0
+          ? world.w - (110 + vBg.layout * 34)
+          : 110 + vBg.layout * 34;
+      var sunY = vBg.sunY + Math.round((PAL.sunset || 0) * 96);
+      var fs = sunR / 64;
+      ctx.fillStyle = css(PAL.sun, 0.22);
       ctx.beginPath();
-      ctx.moveTo(sunX + Math.cos(ra) * r1, sunY + Math.sin(ra) * r1);
-      ctx.lineTo(sunX + Math.cos(ra) * r2, sunY + Math.sin(ra) * r2);
+      ctx.arc(sunX, sunY, sunR * 1.5 + Math.sin(anim * 2) * 5, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = css(PAL.sun, 0.9);
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      for (var ray = 0; ray < 12; ray++) {
+        var ra = anim * 0.25 + ray * (TAU / 12);
+        var r1 = sunR + 18 * fs,
+          r2 = sunR + (ray % 2 ? 28 : 38) * fs;
+        ctx.beginPath();
+        ctx.moveTo(sunX + Math.cos(ra) * r1, sunY + Math.sin(ra) * r1);
+        ctx.lineTo(sunX + Math.cos(ra) * r2, sunY + Math.sin(ra) * r2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = css(PAL.sun);
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(43,35,64,0.16)";
+      ctx.lineWidth = 4;
       ctx.stroke();
+      // Sleepy face.
+      ctx.strokeStyle = "rgba(43,35,64,0.45)";
+      ctx.fillStyle = "rgba(43,35,64,0.45)";
+      ctx.lineWidth = 3.5;
+      var blinkOrb = (anim * 0.6 + vBg.light * 3) % 4 < 0.16;
+      if (blinkOrb) {
+        ctx.beginPath();
+        ctx.moveTo(sunX - 31 * fs, sunY - 8 * fs);
+        ctx.lineTo(sunX - 13 * fs, sunY - 4 * fs);
+        ctx.moveTo(sunX + 31 * fs, sunY - 8 * fs);
+        ctx.lineTo(sunX + 13 * fs, sunY - 4 * fs);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(
+          sunX - 22 * fs,
+          sunY - 8 * fs,
+          11 * fs,
+          0.15 * Math.PI,
+          0.85 * Math.PI,
+        );
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(
+          sunX + 22 * fs,
+          sunY - 8 * fs,
+          11 * fs,
+          0.15 * Math.PI,
+          0.85 * Math.PI,
+        );
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(sunX, sunY + 12 * fs, 13 * fs, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sunX - 38 * fs, sunY + 14 * fs, 7 * fs, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(sunX + 38 * fs, sunY + 14 * fs, 7 * fs, 0, TAU);
+      ctx.fill();
+      ctx.restore();
     }
-    ctx.fillStyle = css(PAL.sun);
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 64, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(43,35,64,0.16)";
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    // Sleepy face.
-    ctx.strokeStyle = "rgba(43,35,64,0.45)";
-    ctx.fillStyle = "rgba(43,35,64,0.45)";
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.arc(sunX - 22, sunY - 8, 11, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(sunX + 22, sunY - 8, 11, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(sunX, sunY + 12, 13, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(sunX - 38, sunY + 14, 7, 0, TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(sunX + 38, sunY + 14, 7, 0, TAU);
-    ctx.fill();
-    ctx.restore();
 
-    // Paper clouds drifting slowly.
-    for (var c = 0; c < 5; c++) {
+    // Paper clouds drifting slowly. Count varies per level and per theme.
+    var cloudMax =
+      themeBg === "wizard"
+        ? 2
+        : themeBg === "jazz" || themeBg === "boardgame"
+          ? 3
+          : 5;
+    var cloudN = Math.min(vBg.clouds, cloudMax);
+    for (var c = 0; c < cloudN; c++) {
       var span = world.w + 360;
       var cx =
         ((((c * 320 + 120 - dist * 0.06 - anim * 9) % span) + span) % span) -
@@ -11672,8 +11833,9 @@
       drawCloud(cx, cy, 0.82 + (c % 3) * 0.13);
     }
 
-    // Little paper birds gliding across the sky with flapping wings.
-    for (var bb = 0; bb < 3; bb++) {
+    // Little paper birds on the outdoor themes; none on the night or stage.
+    var birdN = themeBg === "wizard" || themeBg === "jazz" ? 0 : vBg.birds;
+    for (var bb = 0; bb < birdN; bb++) {
       var bSpan = world.w + 220;
       var bx =
         ((((bb * 431 + 160 - dist * 0.09 - anim * (22 + bb * 9)) % bSpan) +
@@ -11695,12 +11857,13 @@
       ctx.restore();
     }
 
-    // Paper bunting strung across the sky.
-    drawBunting();
+    // Paper bunting on some levels only (the night and stage themes skip it).
+    if (vBg.bunting && themeBg !== "wizard" && themeBg !== "jazz") {
+      drawBunting();
+    }
 
-    // Floating doodles in the distance: more of them as the juice climbs.
+    // Floating doodles in the distance, drawn as each theme's own motifs.
     var doodleCount = Math.round(8 + juiceFactor() * 1.3);
-    var theme = currentLevel().theme;
     for (var k = 0; k < doodleCount; k++) {
       var dspan = world.w + 260;
       var dx = ((((k * 211 + 70 - dist * 0.14) % dspan) + dspan) % dspan) - 130;
@@ -11710,21 +11873,57 @@
       ctx.rotate(Math.sin(anim * 0.45 + k) * 0.35);
       ctx.globalAlpha = 0.58 + clamp(juiceFactor() * 0.03, 0, 0.14);
       var dc = css(PAL.track[k % PAL.track.length]);
-      if (theme === "wizard") {
-        drawDoodleStar(14 + (k % 3) * 6, dc, "rgba(43,35,64,0.22)");
-      } else if (k % 3 === 0) {
-        drawDoodleStar(21, dc, "rgba(43,35,64,0.22)");
-      } else if (k % 3 === 1) {
-        drawDoodleCard(29, dc);
+      if (themeBg === "wizard" || themeBg === "unicorn") {
+        if (themeBg === "unicorn" && k % 4 === 3) {
+          heroHeartPath(ctx, 0, 0, 15);
+          ctx.fillStyle = dc;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(43,35,64,0.22)";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        } else {
+          drawDoodleStar(14 + (k % 3) * 6, dc, "rgba(43,35,64,0.22)");
+        }
+      } else if (themeBg === "boardgame") {
+        if (k % 2 === 0) drawDoodleCard(29, dc);
+        else drawDoodleDie(25, dc);
+      } else if (themeBg === "jazz") {
+        drawNote(0, 0, 22 + (k % 3) * 6, dc, Math.sin(anim * 0.45 + k) * 0.3);
+      } else if (themeBg === "sushi") {
+        if (k % 3 === 0) {
+          heroHeartPath(ctx, 0, 0, 13);
+          ctx.fillStyle = dc;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(43,35,64,0.22)";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        } else {
+          drawDoodleStar(16 + (k % 3) * 5, dc, "rgba(43,35,64,0.22)");
+        }
       } else {
-        drawDoodleDie(25, dc);
+        drawDoodleStar(18 + (k % 3) * 6, dc, "rgba(43,35,64,0.22)");
       }
       ctx.restore();
     }
 
-    // Layered paper hills behind the ground.
-    drawHills(PAL.hills[0], 0.22, 340, 185, 20, 1);
-    drawHills(PAL.hills[1], 0.38, 280, 135, 48, 2);
+    // Layered paper hills behind the ground; skyline shape shifts per level.
+    var hillShift = (vBg.layout - 1.5) * 18;
+    drawHills(
+      PAL.hills[0],
+      0.22,
+      320 + vBg.layout * 34,
+      178 + hillShift,
+      20,
+      1,
+    );
+    drawHills(
+      PAL.hills[1],
+      0.38,
+      268 + vBg.layout * 22,
+      128 - hillShift * 0.6,
+      48,
+      2,
+    );
     drawForegroundFoliage();
   }
 
