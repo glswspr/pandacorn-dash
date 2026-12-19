@@ -632,31 +632,42 @@
     return "https://studio.b3z.tech/pandacorn/api/endless";
   }
   // One table for the scoreboard: world rows (when the server answered or is
-  // refreshing) plus the runs saved on this device, with exact copies removed.
-  // A short world board must never replace and shrink the local history.
+  // refreshing) plus the runs saved on this device. Each row is tagged global,
+  // device, or both. Runs with the same player name and score merge into one
+  // row; every different score stays in the list.
   function endlessBoardRows(limit) {
     var rows = [];
-    var seen = {};
+    var byKey = {};
     var world =
       globalStatus === "ok" || globalStatus === "loading" ? globalTop : [];
-    var sources = [world, endlessTop];
+    var sources = [
+      { list: world, isWorld: true },
+      { list: endlessTop, isWorld: false },
+    ];
     for (var si = 0; si < sources.length; si++) {
-      var src = sources[si];
+      var src = sources[si].list;
       for (var i = 0; i < src.length; i++) {
         var r = src[i];
-        var key =
-          r.name +
-          "\u0001" +
-          r.score +
-          "\u0001" +
-          r.m +
-          "\u0001" +
-          r.t +
-          "\u0001" +
-          r.tier;
-        if (seen[key]) continue;
-        seen[key] = 1;
-        rows.push(r);
+        var key = r.name + "\u0001" + r.score;
+        var row = byKey[key];
+        if (!row) {
+          row = {
+            name: r.name,
+            score: r.score,
+            m: r.m,
+            t: r.t,
+            tier: r.tier,
+            world: false,
+            device: false,
+          };
+          byKey[key] = row;
+          rows.push(row);
+        }
+        if (sources[si].isWorld) row.world = true;
+        else row.device = true;
+        if (r.m > row.m) row.m = r.m;
+        if (r.t > row.t) row.t = r.t;
+        if (r.tier > row.tier) row.tier = r.tier;
       }
     }
     rows.sort(function (a, b) {
@@ -1481,6 +1492,8 @@
       endlessOffline: "Offline: showing runs saved on this device",
       endlessRank: "World rank #{n}",
       endlessGlobalLine: "{n} players on the board",
+      endlessBoardGlobal: "GLOBAL",
+      endlessBoardDevice: "DEVICE",
       floatBoom: "BOOM!",
       floatWall: "Wall down!",
       floatBubble: "Bubble shield!",
@@ -1867,6 +1880,8 @@
       endlessOffline: "آفلاین: رکوردهای ذخیره‌شده روی این دستگاه",
       endlessRank: "رتبهٔ جهانی #{n}",
       endlessGlobalLine: "{n} بازیکن در جدول",
+      endlessBoardGlobal: "جهانی",
+      endlessBoardDevice: "دستگاه",
       floatBoom: "بوم!",
       floatWall: "دیوار ترکید!",
       floatBubble: "سپر حبابی!",
@@ -2253,6 +2268,8 @@
       endlessOffline: "Offline: runhaye zakhire-shode bar in dastgah",
       endlessRank: "Rank-e jahani #{n}",
       endlessGlobalLine: "{n} bazikon dar jadval",
+      endlessBoardGlobal: "Jahani",
+      endlessBoardDevice: "Dastgah",
       floatBoom: "BOOM!",
       floatWall: "Divar tarakid!",
       floatBubble: "Separ-e Hobabi!",
@@ -2303,6 +2320,10 @@
       upMaxedDesc: "+250 emtiaz-e jayeze va yek separ",
     },
   };
+  // Modes panel strings (main-menu play modes hub).
+  TX.en.modes = "Modes";
+  TX.fa.modes = "حالت\u200cها";
+  TX.fi.modes = "Halat-ha";
   function curLang() {
     return cust && cust.lang && TX[cust.lang] ? cust.lang : "en";
   }
@@ -3184,10 +3205,27 @@
         T(presetKeys[pn]) +
         "</button>";
     }
-    // The Me tab leads with the dress-up choices (head close-up thumbnails),
-    // then colours, then identity. Language sits at the end.
+    // The Me tab leads with identity (name, title, language) so those
+    // settings sit at the top with no scrolling, then the dress-up choices
+    // (head close-up thumbnails) and colours.
     var heroTab =
       '<section class="pd-tabpanel is-on" data-panel="hero">' +
+      '<div class="pd-group"><h3>' +
+      T("groupNameTitle") +
+      "</h3>" +
+      stackTextRow(
+        T("labelHeroName"),
+        "heroName",
+        16,
+        T("placeholderHeroName"),
+      ) +
+      stackTextRow(T("labelGameTitle"), "title", 24, T("placeholderTitle")) +
+      "</div>" +
+      '<div class="pd-group"><h3>' +
+      T("groupLanguage") +
+      '</h3><div class="pd-langrow">' +
+      languageButtonsHtml() +
+      "</div></div>" +
       thumbRow(T("labelAccessory"), "accessory", [
         ["none", T("optionAccNone")],
         ["bow", T("optionAccBow")],
@@ -3247,22 +3285,6 @@
       colorRow(T("labelTrailA"), "trailColor") +
       colorRow(T("labelTrailB"), "trailColor2") +
       "</div>" +
-      '<div class="pd-group"><h3>' +
-      T("groupNameTitle") +
-      "</h3>" +
-      stackTextRow(
-        T("labelHeroName"),
-        "heroName",
-        16,
-        T("placeholderHeroName"),
-      ) +
-      stackTextRow(T("labelGameTitle"), "title", 24, T("placeholderTitle")) +
-      "</div>" +
-      '<div class="pd-group"><h3>' +
-      T("groupLanguage") +
-      '</h3><div class="pd-langrow">' +
-      languageButtonsHtml() +
-      "</div></div>" +
       "</section>";
     var friendsTab =
       '<section class="pd-tabpanel" data-panel="friends">' +
@@ -3763,8 +3785,9 @@
     if (state === designChromeState) return;
     designChromeState = state;
     designUI.fab.style.display = showFab ? "flex" : "none";
-    if (designUI.langBar)
-      designUI.langBar.style.display = showFab ? "flex" : "none";
+    // Language switching lives inside Customize (top of the Me tab), so the
+    // old floating top-right language bar stays hidden.
+    if (designUI.langBar) designUI.langBar.style.display = "none";
   }
   function openDesign() {
     if (designOpen || phase !== "title") return;
@@ -4908,6 +4931,7 @@
       phase === "title" &&
       !designOpen &&
       !racePanelOpen &&
+      !modesOpen &&
       !(raceNet.pending && !raceNet.startFired)
     ) {
       var maxPick = Math.min(LEVELS.length - 1, cleared);
@@ -4937,13 +4961,13 @@
     gamepadPrev.dash = dash;
   }
   function gamepadPause() {
-    if (finishFxTimer > 0 || designOpen || racePanelOpen) return;
+    if (finishFxTimer > 0 || designOpen || racePanelOpen || modesOpen) return;
     if (raceNet.pending && !raceNet.startFired) return;
     if (phase === "playing" && !raceActive) paused = !paused;
     else if (paused) paused = false;
   }
   function gamepadAction() {
-    if (finishFxTimer > 0 || designOpen || racePanelOpen) return;
+    if (finishFxTimer > 0 || designOpen || racePanelOpen || modesOpen) return;
     if (raceNet.pending && !raceNet.startFired) return;
     if (phase === "title") {
       startFromTitle();
@@ -6034,6 +6058,13 @@
       if (lower === "escape") {
         e.preventDefault();
         closeCreator();
+      }
+      return;
+    }
+    if (modesOpen) {
+      if (lower === "escape") {
+        e.preventDefault();
+        closeModes();
       }
       return;
     }
@@ -16249,15 +16280,54 @@
       ctx.textBaseline = "middle";
       ctx.font = "bold " + Math.round(Math.min(13 * s, rowH * 0.34)) + fontFam;
       ctx.fillText(N(i + 1), rx, ry + 1);
-      // Name over detail, left column beside the rank disc.
+      // Name over detail, left column beside the rank disc, with a source
+      // badge after the name: GLOBAL, DEVICE, or both.
       var nameX = px + 48 * s;
       var scoreRoom = 76 * s;
       var nameMax = pw - 48 * s - scoreRoom - 14 * s;
+      var badgeFont = Math.round(Math.min(10 * s, rowH * 0.22));
+      var badgeH = badgeFont + 7 * s;
+      var badgePad = 5 * s;
+      var badgeGap = 4 * s;
+      var badgeY = ry - rowH * 0.17;
+      var badges = [];
+      if (r.world)
+        badges.push({ text: T("endlessBoardGlobal"), fill: "#bfe9ff" });
+      if (r.device)
+        badges.push({ text: T("endlessBoardDevice"), fill: "#ffe3ad" });
+      ctx.font = "bold " + badgeFont + fontFam;
+      var badgeTotal = 0;
+      for (var bi = 0; bi < badges.length; bi++) {
+        badges[bi].w = ctx.measureText(badges[bi].text).width + badgePad * 2;
+        if (bi) badgeTotal += badgeGap;
+        badgeTotal += badges[bi].w;
+      }
+      var nameW = Math.max(
+        28 * s,
+        nameMax - badgeTotal - (badges.length ? 6 * s : 0),
+      );
       ctx.textAlign = "left";
       ctx.font = "bold " + Math.round(Math.min(16 * s, rowH * 0.36)) + fontFam;
       ctx.fillStyle = "#2b2340";
-      var shownName = r.name || heroDisplayName();
-      ctx.fillText(clipBoardText(shownName, nameMax), nameX, ry - rowH * 0.17);
+      var shownName = clipBoardText(r.name || heroDisplayName(), nameW);
+      var nameDrawnW = ctx.measureText(shownName).width;
+      ctx.fillText(shownName, nameX, badgeY);
+      var badgeX = nameX + nameDrawnW + 6 * s;
+      for (var bj = 0; bj < badges.length; bj++) {
+        var bd = badges[bj];
+        ctx.fillStyle = bd.fill;
+        ctx.strokeStyle = "#2b2340";
+        ctx.lineWidth = 1.5 * s;
+        roundRectPath(badgeX, badgeY - badgeH / 2, bd.w, badgeH, badgeH / 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#2b2340";
+        ctx.textAlign = "center";
+        ctx.font = "bold " + badgeFont + fontFam;
+        ctx.fillText(bd.text, badgeX + bd.w / 2, badgeY + 1);
+        badgeX += bd.w + badgeGap;
+      }
+      ctx.textAlign = "left";
       ctx.font = "bold " + Math.round(Math.min(12 * s, rowH * 0.26)) + fontFam;
       ctx.fillStyle = "#5b4f78";
       var detail =
@@ -18347,9 +18417,23 @@
       deviceUI.slide.setAttribute("aria-label", T("slideAria"));
   }
 
-  /* Title chrome: Endless, Tutorial, Scores and a two-tap Reset progress. */
+  /* Title chrome: a three-button dock (Modes, Customize, Scores) and the
+   * Modes card holding Endless, Race, Tutorial, Creator and reset progress. */
   var titleUI = null;
   var resetArmedUntil = 0;
+  var modesOpen = false;
+  function openModes() {
+    if (phase !== "title" || designOpen || racePanelOpen) return;
+    modesOpen = true;
+    if (titleUI && titleUI.modes) titleUI.modes.hidden = false;
+    syncDesignChrome();
+  }
+  function closeModes() {
+    if (!modesOpen) return;
+    modesOpen = false;
+    if (titleUI && titleUI.modes) titleUI.modes.hidden = true;
+    syncDesignChrome();
+  }
   function initTitleChrome() {
     titleUI = null;
     try {
@@ -18357,41 +18441,46 @@
       if (typeof document.body.appendChild !== "function") return;
       var style = document.createElement("style");
       style.textContent = [
-        // One docked menu bar holds every secondary action, so the title
-        // screen has a single control area: title, level card, Play, dock.
-        ".pd-titlebar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:45;display:none;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;padding:10px 12px;width:max-content;max-width:calc(100vw - 20px);box-sizing:border-box;border:4px solid #2b2340;border-radius:26px;background:rgba(255,250,242,.96);box-shadow:0 8px 0 rgba(43,35,64,.28)}",
-        ".pd-titlebar .pd-tutbtn,.pd-titlebar .pd-fab,.pd-titlebar .pd-racebtn{position:static!important;right:auto!important;left:auto!important;top:auto!important;bottom:auto!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 15px!important;border-radius:999px;border:3px solid #2b2340!important;background:#fff!important;color:#2b2340!important;font:800 16px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif!important;cursor:pointer;box-shadow:0 3px 0 #2b2340!important;touch-action:manipulation;animation:none!important;white-space:nowrap;transform:none;transition:transform .12s ease,box-shadow .12s ease,background .14s ease}",
-        ".pd-titlebar .pd-tutbtn:hover,.pd-titlebar .pd-fab:hover,.pd-titlebar .pd-racebtn:hover{background:#fff1c9!important;transform:translateY(-2px);box-shadow:0 5px 0 #2b2340!important}",
-        ".pd-titlebar .pd-tutbtn:active,.pd-titlebar .pd-fab:active,.pd-titlebar .pd-racebtn:active{transform:translateY(1px);box-shadow:0 1px 0 #2b2340!important}",
-        ".pd-titlebar .pd-resetbtn{padding:7px 11px!important;border-radius:999px;border:2.5px solid rgba(43,35,64,.75)!important;background:rgba(255,250,242,.9);color:#2b2340;font:800 12px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 2px 0 rgba(43,35,64,.55);touch-action:manipulation}",
-        ".pd-titlebar .pd-resetbtn.is-armed{background:#ffd6dc;border-color:#a3223f;color:#8e1f3c}",
+        // Main menu chrome is kept minimal: one dock with three equal buttons
+        // (Modes, Customize, Scores). The secondary play modes live together
+        // in one Modes card (Endless, Race, Tutorial, Creator) plus progress
+        // reset. Language and identity live in Customize.
+        ".pd-titlebar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:45;display:none;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 12px;width:max-content;max-width:calc(100vw - 20px);box-sizing:border-box;border:4px solid #2b2340;border-radius:26px;background:rgba(255,250,242,.96);box-shadow:0 8px 0 rgba(43,35,64,.28)}",
+        ".pd-titlebar .pd-tutbtn,.pd-titlebar .pd-fab{position:static!important;right:auto!important;left:auto!important;top:auto!important;bottom:auto!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px!important;border-radius:999px;border:3px solid #2b2340!important;background:#fff!important;color:#2b2340!important;font:800 16px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif!important;cursor:pointer;box-shadow:0 3px 0 #2b2340!important;touch-action:manipulation;animation:none!important;white-space:nowrap;transform:none;transition:transform .12s ease,box-shadow .12s ease,background .14s ease}",
+        ".pd-titlebar .pd-tutbtn:hover,.pd-titlebar .pd-fab:hover{background:#fff1c9!important;transform:translateY(-2px);box-shadow:0 5px 0 #2b2340!important}",
+        ".pd-titlebar .pd-tutbtn:active,.pd-titlebar .pd-fab:active{transform:translateY(1px);box-shadow:0 1px 0 #2b2340!important}",
+        // Race now launches from the Modes card; its old floating button stays hidden.
+        ".pd-racebtn{display:none!important}",
+        // Modes card overlay.
+        ".pd-modes{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(43,32,64,.46);font-family:Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}",
+        ".pd-modes[hidden]{display:none!important}",
+        ".pd-modescard{width:min(430px,94vw);max-height:92vh;overflow-y:auto;background:rgba(255,250,242,.98);border:5px solid #2b2340;border-radius:26px;box-shadow:0 10px 0 rgba(43,35,64,.25);padding:14px 16px 16px;color:#2b2340;animation:pdModesIn .24s cubic-bezier(.2,.9,.25,1.08) both}",
+        "@keyframes pdModesIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}",
+        ".pd-modesgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}",
+        ".pd-modetile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:16px 10px 13px;border:3px solid #2b2340;border-radius:20px;background:#fff;color:#2b2340;font:800 17px/1.15 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 4px 0 #2b2340;touch-action:manipulation;transition:transform .12s ease,box-shadow .12s ease,background .14s ease}",
+        ".pd-modetile:hover{background:#fff1c9;transform:translateY(-2px);box-shadow:0 6px 0 #2b2340}",
+        ".pd-modetile:active{transform:translateY(1px);box-shadow:0 1px 0 #2b2340}",
+        ".pd-modeico{font-size:32px;line-height:1;font-weight:400}",
+        ".pd-modename{text-align:center}",
+        ".pd-modesfoot{display:flex;justify-content:center;margin-top:12px}",
+        ".pd-resetbtn{padding:7px 12px;border-radius:999px;border:2.5px solid rgba(43,35,64,.75);background:rgba(255,250,242,.9);color:#2b2340;font:800 12px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 2px 0 rgba(43,35,64,.55);touch-action:manipulation}",
+        ".pd-resetbtn.is-armed{background:#ffd6dc;border-color:#a3223f;color:#8e1f3c}",
         ".pd-resetbtn[hidden]{display:none!important}",
-        ".pd-titlebar .pd-lang{position:static!important;right:auto!important;left:auto!important;top:auto!important;bottom:auto!important;display:none;gap:4px;align-items:center;padding:0 0 0 8px!important;margin:0;border:0!important;border-left:3px solid rgba(43,35,64,.16)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}",
-        ".pd-titlebar .pd-langbtn{padding:5px 9px!important;font-size:12px!important;border-width:2px!important;box-shadow:none!important}",
-        ".pd-tutbtn:focus-visible,.pd-fab:focus-visible,.pd-racebtn:focus-visible,.pd-resetbtn:focus-visible,.pd-langbtn:focus-visible{outline:3px solid #8f5bff;outline-offset:2px}",
-        "@media (max-width:760px){.pd-titlebar{bottom:10px;gap:6px;padding:8px 9px;border-radius:22px}.pd-titlebar .pd-tutbtn,.pd-titlebar .pd-fab,.pd-titlebar .pd-racebtn{font-size:14px!important;padding:8px 12px!important}.pd-titlebar .pd-resetbtn{font-size:11px!important;padding:6px 9px!important}}",
-        ".dev-phone .pd-titlebar .pd-tutbtn,.dev-phone .pd-titlebar .pd-fab,.dev-phone .pd-titlebar .pd-racebtn{font-size:13px!important;padding:7px 10px!important}",
-        ".dev-phone .pd-titlebar .pd-langbtn{font-size:11px!important;padding:4px 7px!important}",
-        ".dev-tablet .pd-titlebar .pd-tutbtn,.dev-tablet .pd-titlebar .pd-fab,.dev-tablet .pd-titlebar .pd-racebtn{font-size:18px!important;padding:11px 18px!important}",
-        // Short landscape screens keep the dock on a single row.
-        "@media (max-height:520px){.pd-titlebar{bottom:8px;gap:4px;padding:6px 8px;border-radius:20px;border-width:3px}.pd-titlebar .pd-tutbtn,.pd-titlebar .pd-fab,.pd-titlebar .pd-racebtn{font-size:13px!important;padding:6px 10px!important;gap:4px;border-width:2.5px!important}.pd-titlebar .pd-lang{padding-left:6px!important;gap:3px}.pd-titlebar .pd-langbtn{font-size:10px!important;padding:3px 6px!important}.pd-titlebar .pd-resetbtn{font-size:10px!important;padding:5px 7px!important}}",
+        ".pd-tutbtn:focus-visible,.pd-fab:focus-visible,.pd-modetile:focus-visible,.pd-iconbtn:focus-visible,.pd-resetbtn:focus-visible{outline:3px solid #8f5bff;outline-offset:2px}",
+        "@media (max-width:760px){.pd-titlebar{bottom:10px;gap:6px;padding:8px 10px;border-radius:22px}.pd-titlebar .pd-tutbtn,.pd-titlebar .pd-fab{font-size:14px!important;padding:8px 13px!important}}",
+        ".dev-phone .pd-titlebar .pd-tutbtn,.dev-phone .pd-titlebar .pd-fab{font-size:13px!important;padding:7px 11px!important}",
+        ".dev-tablet .pd-titlebar .pd-tutbtn,.dev-tablet .pd-titlebar .pd-fab{font-size:18px!important;padding:12px 20px!important}",
+        "@media (max-height:520px){.pd-titlebar{bottom:8px;gap:4px;padding:6px 8px;border-radius:20px;border-width:3px}.pd-titlebar .pd-tutbtn,.pd-titlebar .pd-fab{font-size:13px!important;padding:6px 11px!important}}",
       ].join("\n");
       (document.head || document.documentElement).appendChild(style);
       var bar = document.createElement("div");
       bar.className = "pd-titlebar";
-      var endlessBtn = document.createElement("button");
-      endlessBtn.type = "button";
-      endlessBtn.className = "pd-tutbtn pd-endlessbtn";
-      endlessBtn.addEventListener("click", function () {
+      var modesBtn = document.createElement("button");
+      modesBtn.type = "button";
+      modesBtn.className = "pd-tutbtn pd-modesbtn";
+      modesBtn.addEventListener("click", function () {
         ensureAudio();
-        startEndless();
-      });
-      var tut = document.createElement("button");
-      tut.type = "button";
-      tut.className = "pd-tutbtn";
-      tut.addEventListener("click", function () {
-        ensureAudio();
-        startTutorial();
+        openModes();
       });
       var scoresBtn = document.createElement("button");
       scoresBtn.type = "button";
@@ -18400,13 +18489,11 @@
         ensureAudio();
         openScoresBoard();
       });
+      // Detached buttons kept only so refreshTitleChrome's text updates stay
+      // harmless; the visible entry points are the Modes card and Customize.
+      var endlessBtn = document.createElement("button");
+      var tut = document.createElement("button");
       var creatorBtn = document.createElement("button");
-      creatorBtn.type = "button";
-      creatorBtn.className = "pd-tutbtn pd-createbtn";
-      creatorBtn.addEventListener("click", function () {
-        ensureAudio();
-        openCreator();
-      });
       var reset = document.createElement("button");
       reset.type = "button";
       reset.className = "pd-resetbtn";
@@ -18421,25 +18508,67 @@
         resetArmedUntil = Date.now() + 3500;
         refreshTitleChrome(true);
       });
-      // One dock, fixed order: Tutorial, Endless, Race, Scores, Creator,
-      // Customize, Reset (only when progress exists), then languages.
-      // Race and Customize buttons are the elements owned by their modules, so
-      // their existing show/hide logic keeps working inside the dock.
-      tut.title = T("tutorial") + " (T)";
-      endlessBtn.title = T("endless") + " (E)";
       scoresBtn.title = T("endlessScores") + " (B)";
-      creatorBtn.title = T("creator") + " (Y)";
-      bar.appendChild(tut);
-      bar.appendChild(endlessBtn);
-      if (raceUI && raceUI.fab) bar.appendChild(raceUI.fab);
-      bar.appendChild(scoresBtn);
-      bar.appendChild(creatorBtn);
+      // Three-button dock: Modes, Customize (the design module's button),
+      // Scores. Customize keeps its own show/hide logic.
+      bar.appendChild(modesBtn);
       if (designUI && designUI.fab) bar.appendChild(designUI.fab);
-      bar.appendChild(reset);
-      if (designUI && designUI.langBar) bar.appendChild(designUI.langBar);
+      bar.appendChild(scoresBtn);
+      // Modes card: the one place for every secondary play mode.
+      var modesRoot = document.createElement("div");
+      modesRoot.id = "pd-modes";
+      modesRoot.className = "pd-modes";
+      modesRoot.hidden = true;
+      var modesCard = document.createElement("div");
+      modesCard.className = "pd-modescard";
+      modesCard.setAttribute("role", "dialog");
+      modesCard.setAttribute("aria-modal", "true");
+      modesCard.innerHTML =
+        '<div class="pd-rp-head"><div class="pd-rp-title" data-modes-title></div><button type="button" class="pd-iconbtn" data-modes-close></button></div>' +
+        '<div class="pd-modesgrid">' +
+        '<button type="button" class="pd-modetile" data-mode="endless"><span class="pd-modeico">\u221e</span><span class="pd-modename" data-mode-name></span></button>' +
+        '<button type="button" class="pd-modetile" data-mode="race"><span class="pd-modeico">\ud83c\udfc1</span><span class="pd-modename" data-mode-name></span></button>' +
+        '<button type="button" class="pd-modetile" data-mode="tutorial"><span class="pd-modeico">\u25b6</span><span class="pd-modename" data-mode-name></span></button>' +
+        '<button type="button" class="pd-modetile" data-mode="creator"><span class="pd-modeico">\u270e</span><span class="pd-modename" data-mode-name></span></button>' +
+        "</div>" +
+        '<div class="pd-modesfoot"></div>';
+      modesCard.querySelector(".pd-modesfoot").appendChild(reset);
+      modesRoot.appendChild(modesCard);
+      var modesTitle = modesCard.querySelector("[data-modes-title]");
+      var modesClose = modesCard.querySelector("[data-modes-close]");
+      var modeTiles = modesCard.querySelectorAll("[data-mode]");
+      for (var mti = 0; mti < modeTiles.length; mti++) {
+        modeTiles[mti].addEventListener("click", function (e) {
+          var m = e.currentTarget.getAttribute("data-mode");
+          closeModes();
+          ensureAudio();
+          if (m === "endless") startEndless();
+          else if (m === "race") openRaceMenu();
+          else if (m === "tutorial") startTutorial();
+          else if (m === "creator") openCreator();
+        });
+      }
+      modesClose.addEventListener("click", function () {
+        closeModes();
+      });
+      modesRoot.addEventListener("click", function (e) {
+        if (e.target === modesRoot) closeModes();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (modesOpen && (e.key === "Escape" || e.key === "Esc")) {
+          e.preventDefault();
+          closeModes();
+        }
+      });
       document.body.appendChild(bar);
+      document.body.appendChild(modesRoot);
       titleUI = {
         bar: bar,
+        modesBtn: modesBtn,
+        modes: modesRoot,
+        modesTitle: modesTitle,
+        modesClose: modesClose,
+        modeTiles: modeTiles,
         endless: endlessBtn,
         tut: tut,
         scores: scoresBtn,
@@ -18453,16 +18582,52 @@
   }
   function refreshTitleChrome(force) {
     if (!titleUI) return;
+    if (modesOpen && phase !== "title") {
+      modesOpen = false;
+      if (titleUI.modes) titleUI.modes.hidden = true;
+    }
     var show =
       phase === "title" &&
       !designOpen &&
       !editorOpen &&
       !racePanelOpen &&
       !scoresOpen &&
+      !modesOpen &&
       !(raceNet.pending && !raceNet.startFired);
     var disp = show ? "flex" : "none";
     if (force || titleUI.bar.style.display !== disp)
       titleUI.bar.style.display = disp;
+    var modesText = "\ud83c\udfae " + T("modes");
+    if (
+      titleUI.modesBtn &&
+      (force || titleUI.modesBtn.textContent !== modesText)
+    )
+      titleUI.modesBtn.textContent = modesText;
+    if (titleUI.modesTitle) {
+      var mTitle = "\ud83c\udfae " + T("modes");
+      if (force || titleUI.modesTitle.textContent !== mTitle)
+        titleUI.modesTitle.textContent = mTitle;
+    }
+    if (titleUI.modesClose) {
+      var mClose = T("done");
+      if (force || titleUI.modesClose.textContent !== mClose)
+        titleUI.modesClose.textContent = mClose;
+    }
+    if (titleUI.modeTiles) {
+      var modeLabels = {
+        endless: T("endless"),
+        race: T("raceTitle"),
+        tutorial: T("tutorial"),
+        creator: T("creator"),
+      };
+      for (var mti = 0; mti < titleUI.modeTiles.length; mti++) {
+        var tile = titleUI.modeTiles[mti];
+        var nameEl = tile.querySelector("[data-mode-name]");
+        var mName = modeLabels[tile.getAttribute("data-mode")] || "";
+        if (nameEl && (force || nameEl.textContent !== mName))
+          nameEl.textContent = mName;
+      }
+    }
     var creatorText = "\u270e " + T("creator");
     if (
       titleUI.creator &&
@@ -19403,7 +19568,7 @@
       editorCanvasPointer(e);
       return;
     }
-    if (designOpen || racePanelOpen) return;
+    if (designOpen || racePanelOpen || modesOpen) return;
     if (raceNet.pending && !raceNet.startFired) return;
     if (raceActive && (phase === "won" || phase === "lost")) return;
     if (phase === "title") {
