@@ -3802,6 +3802,12 @@
     var fallSpeed = motion && motion.vy ? motion.vy : 0;
     var blink = t % 3.8 > 3.6;
     var stride = runMoving ? Math.sin(t * 17) : 0;
+    // Ear wiggle: bouncing while running, flapping a touch in the air.
+    var earWiggle = runMoving
+      ? Math.sin(t * 17) * 5
+      : airBorne
+        ? Math.sin(t * 10) * 4
+        : Math.sin(t * 2.4) * 2.2;
     var k = size / 256;
     g.save();
     g.scale(k, k);
@@ -3839,8 +3845,10 @@
       ];
       for (var mt = 0; mt < tufts.length; mt++) {
         var mf = tufts[mt];
+        var msway =
+          Math.sin(t * 7 + mt * 1.3) * 3.5 + (runMoving ? stride * 4 : 0);
         g.beginPath();
-        g.arc(mf[0], mf[1], mf[2], 0, TAU);
+        g.arc(mf[0] + msway, mf[1], mf[2], 0, TAU);
         g.fillStyle = maneCols[mf[3] % maneCols.length];
         g.fill();
         g.strokeStyle = "rgba(43,35,64,0.35)";
@@ -3856,16 +3864,17 @@
     var earType = o.earStyle;
     if (earType === "panda" || earType === "bear") {
       for (var es = -1; es <= 1; es += 2) {
-        var ex = 128 + es * 56;
+        var ex = 128 + es * (56 + earWiggle * 0.35);
+        var ey = 72 - Math.abs(earWiggle) * 0.55;
         g.beginPath();
-        g.arc(ex, 72, 31, 0, TAU);
+        g.arc(ex, ey, 31, 0, TAU);
         g.fillStyle = earType === "panda" ? patch : fur;
         g.fill();
         g.strokeStyle = ink;
         g.lineWidth = 8;
         g.stroke();
         g.beginPath();
-        g.arc(ex, 72, 13, 0, TAU);
+        g.arc(ex, ey, 13, 0, TAU);
         g.fillStyle = earCol;
         g.fill();
         g.strokeStyle = "rgba(43,35,64,0.28)";
@@ -3878,6 +3887,7 @@
         g.save();
         g.translate(128, 0);
         g.scale(ec, 1);
+        g.rotate(0.035 * earWiggle + (airBorne ? 0.05 : 0));
         g.beginPath();
         g.moveTo(-78, 122);
         g.lineTo(-66, earH + 14);
@@ -3913,7 +3923,7 @@
       for (var eb = -1; eb <= 1; eb += 2) {
         g.save();
         g.translate(128 + eb * 42, 42);
-        g.rotate(eb * 0.16);
+        g.rotate(eb * (0.16 + 0.035 * earWiggle) + (airBorne ? -eb * 0.1 : 0));
         g.beginPath();
         g.ellipse(0, 0, 23, 58, 0, 0, TAU);
         g.fillStyle = fur;
@@ -4225,21 +4235,27 @@
     // Paws with a springy running step.
     for (var pw = -1; pw <= 1; pw += 2) {
       var pawPhase = t * 17 + (pw > 0 ? Math.PI : 0);
-      var pawLift = runMoving ? Math.max(0, Math.sin(pawPhase)) * 9 : 0;
-      var pawSwing = runMoving ? Math.cos(pawPhase) * 4 : 0;
+      var pawLift = runMoving
+        ? Math.max(0, Math.sin(pawPhase)) * 12
+        : airBorne
+          ? 4 + Math.sin(t * 10 + pw) * 2
+          : Math.sin(t * 2.6 + pw) * 1.6;
+      var pawSwing = runMoving ? Math.cos(pawPhase) * 7 : 0;
       var pawX = 128 + pw * 32 + pawSwing;
       var pawY = 228 - pawLift;
       // Motion dash behind a lifted paw.
-      if (runMoving && pawLift > 3) {
-        g.strokeStyle = "rgba(255,255,255,0.7)";
+      if (runMoving && pawLift > 4) {
+        g.strokeStyle = "rgba(255,255,255,0.75)";
         g.lineWidth = 4;
         g.beginPath();
         g.moveTo(pawX - pw * 26, pawY - 6);
-        g.lineTo(pawX - pw * 38, pawY - 8);
+        g.lineTo(pawX - pw * 40, pawY - 8);
+        g.moveTo(pawX - pw * 22, pawY + 2);
+        g.lineTo(pawX - pw * 32, pawY + 1);
         g.stroke();
       }
       g.beginPath();
-      g.ellipse(pawX, pawY, 22, 15, 0, 0, TAU);
+      g.ellipse(pawX, pawY, 22, 15, pawSwing * 0.03, 0, TAU);
       g.fillStyle = patch;
       g.fill();
       g.strokeStyle = ink;
@@ -4483,16 +4499,18 @@
     var bodyLight = mixColor(body, [255, 255, 255], 0.35);
     var bodyDark = mixColor(body, [43, 35, 64], 0.2);
     var wing = mixColor(body, [255, 255, 255], 0.68);
-    var flap = 1 + Math.sin(anim * 20 + x * 0.03) * 0.1;
+    var flapWave = Math.sin(anim * 26 + x * 0.03);
+    var flap = 1 + flapWave * 0.22;
+    var flapRot = flapWave * 0.34;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    // Wings.
+    // Wings flap up and down as they pivot from the shoulders.
     ctx.fillStyle = colorCss(mixColor(wing, [255, 255, 255], 0), 0.9);
     ctx.strokeStyle = ink;
     ctx.lineWidth = 5;
     ctx.save();
     ctx.translate(42, 46);
-    ctx.rotate(-0.5);
+    ctx.rotate(-0.5 + flapRot);
     ctx.scale(flap, 1);
     ctx.beginPath();
     ctx.ellipse(0, 0, 25, 15, 0, 0, TAU);
@@ -4501,26 +4519,27 @@
     ctx.restore();
     ctx.save();
     ctx.translate(86, 46);
-    ctx.rotate(0.5);
+    ctx.rotate(0.5 - flapRot);
     ctx.scale(flap, 1);
     ctx.beginPath();
     ctx.ellipse(0, 0, 25, 15, 0, 0, TAU);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    // Antennae.
+    // Antennae bob with the flap.
+    var antBob = flapWave * 3;
     ctx.strokeStyle = ink;
     ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.moveTo(58, 48);
-    ctx.lineTo(54, 34);
+    ctx.lineTo(54 + antBob, 34);
     ctx.moveTo(70, 48);
-    ctx.lineTo(74, 34);
+    ctx.lineTo(74 + antBob, 34);
     ctx.stroke();
     ctx.fillStyle = ink;
     ctx.beginPath();
-    ctx.arc(54, 33, 4.5, 0, TAU);
-    ctx.arc(74, 33, 4.5, 0, TAU);
+    ctx.arc(54 + antBob, 33, 4.5, 0, TAU);
+    ctx.arc(74 + antBob, 33, 4.5, 0, TAU);
     ctx.fill();
     // Body with gradient.
     var bg = ctx.createRadialGradient(54, 60, 5, 64, 74, 34);
@@ -11569,6 +11588,29 @@
       drawCloud(cx, cy, 0.82 + (c % 3) * 0.13);
     }
 
+    // Little paper birds gliding across the sky with flapping wings.
+    for (var bb = 0; bb < 3; bb++) {
+      var bSpan = world.w + 220;
+      var bx =
+        ((((bb * 431 + 160 - dist * 0.09 - anim * (22 + bb * 9)) % bSpan) +
+          bSpan) %
+          bSpan) -
+        110;
+      var by = 120 + bb * 54 + Math.sin(anim * 1.1 + bb * 2.3) * 12;
+      var wing = Math.sin(anim * 9 + bb * 1.7) * 7;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.strokeStyle = "rgba(43,35,64,0.42)";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-14, wing);
+      ctx.quadraticCurveTo(-5, -5 - wing * 0.4, 0, 0);
+      ctx.quadraticCurveTo(5, -5 - wing * 0.4, 14, wing);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Paper bunting strung across the sky.
     drawBunting();
 
@@ -13327,6 +13369,10 @@
       ctx.translate(p.x, iy);
       if (p.kind === "wing") {
         ctx.rotate(Math.sin(anim * 8) * 0.16);
+        ctx.scale(
+          1 + Math.sin(anim * 16) * 0.12,
+          1 - Math.sin(anim * 16) * 0.08,
+        );
         ctx.fillStyle = "#fff3c4";
         ctx.strokeStyle = "#2b2340";
         ctx.lineWidth = 3.5;
@@ -13403,16 +13449,39 @@
         ctx.moveTo(3, -20);
         ctx.quadraticCurveTo(14, -27, 15, -18);
         ctx.stroke();
+        // Fuse spark flickers at the top of the grenade.
+        var ember = 0.5 + 0.5 * Math.sin(anim * 18 + p.age * 5);
+        ctx.fillStyle = "rgba(255,200,90," + (0.5 + ember * 0.5) + ")";
+        ctx.beginPath();
+        ctx.arc(
+          16 + Math.sin(anim * 22) * 2,
+          -21 + Math.cos(anim * 17) * 2,
+          3 + ember * 2.5,
+          0,
+          TAU,
+        );
+        ctx.fill();
       } else if (p.kind === "heart") {
-        drawHeart(0, 0, 20 + Math.sin(anim * 6) * 1.5, true);
+        // Lub-dub heartbeat: two quick pulses per beat.
+        var hbT = (anim * 1.4) % 1;
+        var beat =
+          Math.pow(Math.max(0, Math.sin(hbT * Math.PI * 2)), 6) +
+          0.5 * Math.pow(Math.max(0, Math.sin((hbT - 0.22) * Math.PI * 2)), 6);
+        ctx.save();
+        ctx.scale(1 + beat * 0.14, 1 + beat * 0.14);
+        drawHeart(0, 0, 20, true);
+        ctx.restore();
         ctx.save();
         ctx.translate(16, -16);
         ctx.rotate(anim * 2);
         drawDoodleStar(6, "#ffe08a", "#2b2340");
         ctx.restore();
       } else if (p.kind === "gem") {
-        // Jackpot gem: faceted cyan diamond with a glint.
-        ctx.rotate(Math.sin(anim * 3) * 0.16);
+        // Jackpot gem: faceted cyan diamond that twinkle-spins on its axis.
+        var gemSpin = 0.6 + 0.4 * Math.abs(Math.cos(p.age * 2.8));
+        ctx.save();
+        ctx.rotate(Math.sin(anim * 3) * 0.12);
+        ctx.scale(gemSpin, 1);
         var gg = ctx.createLinearGradient(0, -28, 0, 26);
         gg.addColorStop(0, "#e6fcff");
         gg.addColorStop(0.45, "#7fe7ff");
@@ -13444,8 +13513,29 @@
         ctx.lineTo(1, -10);
         ctx.closePath();
         ctx.fill();
+        // Glint sweep across the facet.
+        var glint = (p.age * 1.6) % 1;
+        ctx.globalAlpha = Math.max(0, Math.sin(glint * Math.PI)) * 0.85;
+        drawDoodleStar(
+          7 + Math.sin(glint * Math.PI) * 4,
+          "#ffffff",
+          "rgba(255,255,255,0)",
+        );
+        ctx.globalAlpha = 1;
+        ctx.restore();
+        // Two tiny stars orbiting the gem.
+        for (var gs = 0; gs < 2; gs++) {
+          var ga = anim * 2.2 + gs * Math.PI;
+          ctx.save();
+          ctx.translate(Math.cos(ga) * 31, Math.sin(ga) * 10 - 4);
+          ctx.rotate(anim * 3 + gs);
+          drawDoodleStar(4.5 + gs, "#e6fcff", "rgba(43,35,64,0.25)");
+          ctx.restore();
+        }
       } else if (p.kind === "dashcell") {
-        // Dash cell: battery disc with a lightning bolt.
+        // Dash cell: battery disc with a lightning bolt and crackling arcs.
+        ctx.save();
+        ctx.rotate(Math.sin(anim * 9 + p.age) * 0.08);
         ctx.fillStyle = "#d9f4ff";
         ctx.strokeStyle = "#2b2340";
         ctx.lineWidth = 3.5;
@@ -13454,18 +13544,40 @@
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = "#3d9be8";
+        var zj = Math.sin(anim * 30) * 1.5;
         ctx.beginPath();
-        ctx.moveTo(3, -15);
-        ctx.lineTo(-9, 3);
-        ctx.lineTo(-1, 3);
-        ctx.lineTo(-4, 15);
-        ctx.lineTo(9, -4);
-        ctx.lineTo(1, -4);
+        ctx.moveTo(3 + zj, -15);
+        ctx.lineTo(-9 + zj, 3);
+        ctx.lineTo(-1 + zj, 3);
+        ctx.lineTo(-4 + zj, 15);
+        ctx.lineTo(9 + zj, -4);
+        ctx.lineTo(1 + zj, -4);
         ctx.closePath();
         ctx.fill();
         ctx.strokeStyle = "#2b2340";
         ctx.lineWidth = 2.5;
         ctx.stroke();
+        // Crackling arcs hopping around the disc.
+        ctx.strokeStyle = "rgba(61,155,232,0.9)";
+        ctx.lineWidth = 2;
+        for (var da = 0; da < 2; da++) {
+          var daA = anim * 4 + da * Math.PI + p.age;
+          var dr = 27 + Math.sin(anim * 14 + da) * 4;
+          var dx0 = Math.cos(daA) * dr;
+          var dy0 = Math.sin(daA) * dr;
+          ctx.beginPath();
+          ctx.moveTo(dx0, dy0);
+          ctx.lineTo(
+            dx0 + Math.cos(daA + 1.2) * 7,
+            dy0 + Math.sin(daA + 1.2) * 7,
+          );
+          ctx.lineTo(
+            dx0 + Math.cos(daA + 0.5) * 12,
+            dy0 + Math.sin(daA + 0.5) * 12,
+          );
+          ctx.stroke();
+        }
+        ctx.restore();
       } else {
         drawFlyFriend(
           Math.sin(anim * 9) * 6,
@@ -14373,7 +14485,25 @@
     var cy = ob.y + ob.h / 2;
     ctx.save();
     if (ob.kind === "roller") {
-      ctx.translate(cx, cy + 2);
+      // A little rolling bounce and dust trail behind the wheel.
+      var rollBounce = Math.abs(Math.sin(anim * 13 + (ob.phase || 0))) * 3.5;
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = "#2b2340";
+      ctx.beginPath();
+      ctx.ellipse(cx + 22, GY + 3, 26 + rollBounce * 2, 5.5, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 3;
+      for (var rl = 0; rl < 2; rl++) {
+        var rlx = cx + 26 + rl * 12 + ((anim * 90 + rl * 14) % 18);
+        ctx.beginPath();
+        ctx.moveTo(rlx, cy - 6 + rl * 12);
+        ctx.lineTo(rlx + 12, cy - 6 + rl * 12);
+        ctx.stroke();
+      }
+      ctx.translate(cx, cy + 2 - rollBounce);
       ctx.save();
       ctx.rotate(ob.spin || 0);
       ctx.fillStyle = "#2b2340";
@@ -14408,6 +14538,28 @@
       ctx.lineTo(3, -7);
       ctx.stroke();
     } else if (ob.kind === "hopper") {
+      // Stretch tall in the air, squash flat as it springs off the ground,
+      // with a soft shadow shrinking underneath.
+      var hopH = clamp((GY - 21 - cy) / 62, 0, 1);
+      var hopVel = Math.cos((ob.hopT || 0) * 3.4 + (ob.phase || 0));
+      var squashH = hopH <= 0.02 ? 0.14 * Math.max(0, -hopVel) : 0;
+      var sxH = 1 + 0.12 * hopH - squashH;
+      var syH = 1 - 0.14 * hopH + squashH * 1.6;
+      ctx.save();
+      ctx.globalAlpha = 0.2 * (1 - hopH * 0.6);
+      ctx.fillStyle = "#2b2340";
+      ctx.beginPath();
+      ctx.ellipse(
+        cx,
+        GY + 4,
+        24 * (1 - hopH * 0.45),
+        6 * (1 - hopH * 0.45),
+        0,
+        0,
+        TAU,
+      );
+      ctx.fill();
+      ctx.restore();
       var baseY = GY - 8;
       ctx.strokeStyle = "#2b2340";
       ctx.lineWidth = 4;
@@ -14419,33 +14571,69 @@
         ctx.lineTo(cx + (c % 2 ? -12 : 12), yy);
       }
       ctx.stroke();
-      var g2 = ctx.createRadialGradient(cx - 6, cy - 8, 3, cx, cy, 26);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sxH, syH);
+      var g2 = ctx.createRadialGradient(-6, -8, 3, 0, 0, 26);
       g2.addColorStop(0, "#b8ffd9");
       g2.addColorStop(1, "#43c98e");
       ctx.fillStyle = g2;
+      ctx.strokeStyle = "#2b2340";
       ctx.lineWidth = 4.5;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, 23, 20, 0, 0, TAU);
+      ctx.ellipse(0, 0, 23, 20, 0, 0, TAU);
       ctx.fill();
       ctx.stroke();
+      // Blinking eyes.
+      var hopBlink = (anim * 0.9 + (ob.phase || 0)) % 2.6 < 0.12;
       ctx.fillStyle = "#2b2340";
-      ctx.beginPath();
-      ctx.arc(cx - 7, cy - 2, 4, 0, TAU);
-      ctx.arc(cx + 7, cy - 2, 4, 0, TAU);
-      ctx.fill();
+      if (hopBlink) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#2b2340";
+        ctx.beginPath();
+        ctx.moveTo(-11, -2);
+        ctx.lineTo(-3, -2);
+        ctx.moveTo(3, -2);
+        ctx.lineTo(11, -2);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(-7, -2, 4, 0, TAU);
+        ctx.arc(7, -2, 4, 0, TAU);
+        ctx.fill();
+      }
       ctx.strokeStyle = "#2b2340";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(cx, cy + 4, 6, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.arc(0, 4, 6, 0.1 * Math.PI, 0.9 * Math.PI);
       ctx.stroke();
+      ctx.restore();
     } else {
       var dy = cy + (ob.bob || 0);
+      // A sweeping scan cone under the drone: its tracking beam.
+      var scan = Math.sin(anim * 2.2 + (ob.phase || 0));
+      ctx.save();
+      ctx.globalAlpha = 0.14 + 0.05 * Math.sin(anim * 6 + (ob.phase || 0));
+      ctx.fillStyle = "#9fe8ff";
+      ctx.beginPath();
+      ctx.moveTo(cx, dy + 16);
+      ctx.lineTo(cx - 54 + scan * 52, dy + 128);
+      ctx.lineTo(cx + 54 + scan * 52, dy + 128);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
       var glow = ctx.createRadialGradient(cx, dy, 4, cx, dy, 40);
       glow.addColorStop(0, "rgba(159,232,255,0.45)");
       glow.addColorStop(1, "rgba(159,232,255,0)");
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(cx, dy, 40, 0, TAU);
+      ctx.fill();
+      // Blinking red tracker light on the antenna.
+      ctx.fillStyle =
+        "rgba(255,93,111," + (0.45 + 0.55 * Math.abs(Math.sin(anim * 7))) + ")";
+      ctx.beginPath();
+      ctx.arc(cx, dy - 34, 4.5, 0, TAU);
       ctx.fill();
       var pr = Math.cos(anim * 34) * 24;
       ctx.fillStyle = "#9fe8ff";
@@ -14720,9 +14908,24 @@
       ctx.stroke();
       ctx.restore();
     }
-    // Running bounce, breathing squash and air tilt.
-    var bob = hero.grounded ? Math.abs(Math.sin(anim * 10)) * 3.4 : 0;
-    var runBreath = hero.grounded ? Math.sin(anim * 20) * 0.018 : 0;
+    // Running bounce, breathing squash and air tilt. On the title screen the
+    // hero idles with a slow float instead of a run cycle.
+    var titleIdle = phase === "title";
+    var bob = titleIdle
+      ? Math.sin(anim * 2.6) * 4
+      : hero.grounded
+        ? Math.abs(Math.sin(anim * 10)) * 4.2
+        : 0;
+    var runBreath = titleIdle
+      ? Math.sin(anim * 2.6) * 0.03
+      : hero.grounded
+        ? Math.sin(anim * 20) * 0.022
+        : 0;
+    // Stretch tall while rising, flatten wide while falling.
+    var airStretch =
+      !titleIdle && !hero.grounded && finishFxTimer <= 0 && dashTimer <= 0
+        ? clamp(-hero.vy / 1500, -1, 1)
+        : 0;
     var size = R.heroSize;
     if (finishFxTimer > 0) {
       var ft = clamp(1 - finishFxTimer / finishFxTotal, 0, 1);
@@ -14738,9 +14941,11 @@
     } else {
       ctx.translate(hero.x, hero.y - bob);
       var raceWobble = raceStun > 0 ? Math.sin(anim * 26) * 0.22 : 0;
-      var tilt = hero.grounded
-        ? Math.sin(anim * 10) * 0.045 + raceWobble
-        : hero.rot;
+      var tilt = titleIdle
+        ? Math.sin(anim * 2.6 + 0.6) * 0.05
+        : hero.grounded
+          ? Math.sin(anim * 10) * 0.055 + 0.025 + raceWobble
+          : hero.rot;
       if (gravityDir < 0) ctx.rotate(Math.PI - tilt);
       else ctx.rotate(tilt);
       // Slide squash: flatter and slightly longer, feet stay planted.
@@ -14783,17 +14988,23 @@
         hero.sx *
           (1 + runBreath) *
           (1 + 0.32 * hero.slide) *
-          (1 + 0.34 * dashAmt),
+          (1 + 0.34 * dashAmt) *
+          (1 - 0.09 * airStretch),
         hero.sy *
           (1 - runBreath) *
           (1 - 0.42 * hero.slide) *
-          (1 - 0.18 * dashAmt),
+          (1 - 0.18 * dashAmt) *
+          (1 + 0.13 * airStretch),
       );
     }
     drawCustomHeroArt(ctx, size, cust, anim, {
-      run: hero.grounded && phase === "playing" && finishFxTimer <= 0,
-      air: finishFxTimer > 0 || !hero.grounded,
-      vy: finishFxTimer > 0 ? -120 : hero.vy,
+      run:
+        hero.grounded &&
+        phase === "playing" &&
+        finishFxTimer <= 0 &&
+        dashTimer <= 0,
+      air: finishFxTimer > 0 || (!hero.grounded && phase !== "title"),
+      vy: finishFxTimer > 0 ? -120 : titleIdle ? 0 : hero.vy,
     });
     if (perkOn(5) && cust.accessory === "none") {
       // Champion Crown perk.
@@ -16214,16 +16425,31 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
+      // Logo gently floats and rocks on the title screen.
+      var logoBob = Math.sin(anim * 1.9) * 4.5 * s;
+      var logoRock = Math.sin(anim * 1.3 + 0.5) * 0.018;
+      ctx.save();
+      ctx.translate(cssW / 2, titleY + logoBob);
+      ctx.rotate(logoRock);
       ctx.strokeStyle = "#2b2340";
       ctx.lineWidth = (compactTitle ? 10 : 12) * s;
       ctx.fillStyle = "#ffe08a";
       fitFont(gameTitle, (compactTitle ? 44 : 56) * s, maxW, "bold");
-      ctx.strokeText(gameTitle, cssW / 2, titleY);
-      ctx.fillText(gameTitle, cssW / 2, titleY);
+      // Soft gold back-glow that breathes with the float.
+      ctx.save();
+      ctx.globalAlpha = 0.28 + 0.12 * Math.sin(anim * 3.8);
+      ctx.fillStyle = "#fff3c4";
+      ctx.fillText(gameTitle, 0, 3 * s);
+      ctx.restore();
+      ctx.strokeText(gameTitle, 0, 0);
+      ctx.fillText(gameTitle, 0, 0);
+      ctx.restore();
 
-      // Accent underline bar, tinted by the selected level's theme.
-      var ulW = Math.min(cssW * 0.28, 190 * s);
-      var ulY = titleY + (compactTitle ? 27 : 35) * s;
+      // Accent underline bar, tinted by the selected level's theme; it
+      // stretches softly in time with the logo float.
+      var ulW =
+        Math.min(cssW * 0.28, 190 * s) * (1 + 0.06 * Math.sin(anim * 2.2));
+      var ulY = titleY + logoBob + (compactTitle ? 27 : 35) * s;
       ctx.fillStyle = accent;
       ctx.strokeStyle = "#2b2340";
       ctx.lineWidth = 3.5 * s;
@@ -16281,9 +16507,14 @@
         var unlocked = i <= cleared;
         var selected = i === pickedLevel;
         var pr = (selected ? 17 : 13) * s;
+        var py = selected
+          ? pipY - Math.abs(Math.sin(anim * 2.4)) * 3.5 * s
+          : pipY;
         if (selected) {
+          // Selected pip hops slightly and its ring breathes.
+          var ringR = pr + (6 + Math.sin(anim * 4.8) * 2.2) * s;
           ctx.beginPath();
-          ctx.arc(px, pipY, pr + 6 * s, 0, TAU);
+          ctx.arc(px, py, ringR, 0, TAU);
           ctx.fillStyle = "rgba(255,255,255,0.9)";
           ctx.fill();
           ctx.lineWidth = 4;
@@ -16291,7 +16522,7 @@
           ctx.stroke();
         }
         ctx.beginPath();
-        ctx.arc(px, pipY, pr, 0, TAU);
+        ctx.arc(px, py, pr, 0, TAU);
         if (unlocked) {
           ctx.fillStyle = css(paletteForLevel(i).accent);
           ctx.fill();
@@ -16303,7 +16534,7 @@
             "bold " +
             Math.round(16 * s) +
             "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
-          ctx.fillText(String(i + 1), px, pipY + 1);
+          ctx.fillText(String(i + 1), px, py + 1);
         } else {
           ctx.fillStyle = "rgba(43,35,64,0.10)";
           ctx.fill();
@@ -16311,7 +16542,7 @@
           ctx.strokeStyle = "rgba(43,35,64,0.55)";
           ctx.stroke();
           ctx.save();
-          ctx.translate(px, pipY);
+          ctx.translate(px, py);
           ctx.strokeStyle = "rgba(43,35,64,0.8)";
           ctx.lineWidth = 2.5;
           ctx.beginPath();
@@ -16326,10 +16557,12 @@
       // Visual side arrows, just outside the pip row and inside the card.
       for (var ar = -1; ar <= 1; ar += 2) {
         var arrowOff = Math.min(cardW / 2 - 34 * s, winHalf * pipGap + 44 * s);
-        var ax = cssW / 2 + ar * arrowOff;
+        var arrowNudge = Math.sin(anim * 3.2) * 3 * s * ar;
+        var ax = cssW / 2 + ar * arrowOff + arrowNudge;
+        var arrowY = cardY + cardH * 0.63;
         ctx.save();
         ctx.beginPath();
-        ctx.arc(ax, pipY, 19 * s, 0, TAU);
+        ctx.arc(ax, arrowY, 19 * s, 0, TAU);
         ctx.fillStyle = "#ffffff";
         ctx.fill();
         ctx.lineWidth = 3.5;
@@ -16340,19 +16573,19 @@
         ctx.lineCap = "round";
         ctx.beginPath();
         if (ar < 0) {
-          ctx.moveTo(ax + 4 * s, pipY - 7 * s);
-          ctx.lineTo(ax - 4 * s, pipY);
-          ctx.lineTo(ax + 4 * s, pipY + 7 * s);
-          ctx.moveTo(ax + 9 * s, pipY - 7 * s);
-          ctx.lineTo(ax + 1 * s, pipY);
-          ctx.lineTo(ax + 9 * s, pipY + 7 * s);
+          ctx.moveTo(ax + 4 * s, arrowY - 7 * s);
+          ctx.lineTo(ax - 4 * s, arrowY);
+          ctx.lineTo(ax + 4 * s, arrowY + 7 * s);
+          ctx.moveTo(ax + 9 * s, arrowY - 7 * s);
+          ctx.lineTo(ax + 1 * s, arrowY);
+          ctx.lineTo(ax + 9 * s, arrowY + 7 * s);
         } else {
-          ctx.moveTo(ax - 4 * s, pipY - 7 * s);
-          ctx.lineTo(ax + 4 * s, pipY);
-          ctx.lineTo(ax - 4 * s, pipY + 7 * s);
-          ctx.moveTo(ax - 9 * s, pipY - 7 * s);
-          ctx.lineTo(ax - 1 * s, pipY);
-          ctx.lineTo(ax - 9 * s, pipY + 7 * s);
+          ctx.moveTo(ax - 4 * s, arrowY - 7 * s);
+          ctx.lineTo(ax + 4 * s, arrowY);
+          ctx.lineTo(ax - 4 * s, arrowY + 7 * s);
+          ctx.moveTo(ax - 9 * s, arrowY - 7 * s);
+          ctx.lineTo(ax - 1 * s, arrowY);
+          ctx.lineTo(ax - 9 * s, arrowY + 7 * s);
         }
         ctx.stroke();
         ctx.restore();
