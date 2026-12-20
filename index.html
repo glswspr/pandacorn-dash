@@ -122,7 +122,9 @@
 (function () {
   "use strict";
 
-  /* 1. SETUP — canvas, host config, defaults */
+  /* 1. SETUP - canvas, host config, defaults */
+  var BUILD_ID = "2026-12-20a";
+  window.__build = BUILD_ID;
   var GAME = (typeof window !== "undefined" && window.GAME) || {};
 
   var DEFAULTS = {
@@ -1439,12 +1441,12 @@
       gameTitleDefault: "Pandacorn Dash",
       heroNameDefault: "Pandacorn",
       adventureLine: "{name}'s adventure",
-      levelOf: "LEVEL {n} OF {total}  \u00b7  {time}",
+      levelOf: "LEVEL {n} OF {total}  ·  {time}",
       levelPick: "LEVEL {n} OF {total}",
-      chooseLevel: "\u2190 \u2192 choose an unlocked level",
-      startHint: "Space or tap to start  \u00b7  jump, then jump again to flip",
+      chooseLevel: "← → choose an unlocked level",
+      startHint: "Space or tap to start  ·  jump, then jump again to flip",
       pauseMusicCustomize:
-        "P pause  \u00b7  M music  \u00b7  C customize  \u00b7  X dash  \u00b7  G grenade  \u00b7  S slide  \u00b7  T tutorial  \u00b7  E endless  \u00b7  B scores",
+        "P pause  ·  M music  ·  C customize  ·  X dash  ·  G grenade  ·  S slide  ·  T tutorial  ·  E endless  ·  B scores",
       perksPrefix: "Perks: ",
       unlockFirst: "Clear Level 1 to unlock: {perk}",
       levelComplete: "Level {n} Complete!",
@@ -1455,20 +1457,20 @@
       flyingWith: "Flying with {names}",
       moreFriends: "+ more",
       newPerk: "NEW PERK UNLOCKED",
-      nextLevel: "Next: Level {n} \u00b7 {name}",
+      nextLevel: "Next: Level {n} · {name}",
       finalClear: "Champion Crown earned! All {n} levels cleared.",
       pressSpaceLevel: "Press Space or tap for Level {n}: {name}",
       finalReplay: "Press Space or tap to play Level 1 again",
       pressReplay: "Press R to replay this level",
       lostHeading: "Oh no!",
       lostTime: "Time's up!",
-      levelLine: "Level {n} \u00b7 {name}",
+      levelLine: "Level {n} · {name}",
       lostRetry: "Press Space or tap to try again",
       paused: "Paused",
       resume: "Press P or Space to resume",
       combo: "COMBO",
       shieldTime: "Shield {n}s",
-      bannerLevel: "Level {n} \u00b7 {name}",
+      bannerLevel: "Level {n} · {name}",
       floatShield: "Shield! +{pts}",
       floatJoin: "{name} joined! +{pts}",
       floatStar: "Star {n}/3",
@@ -1568,10 +1570,10 @@
       optionLeadTriangle: "Bouncy triangle",
       optionLeadSquare: "Chiptune square",
       optionLeadSax: "Smooth saxophone",
-      btnSurprise: "\ud83c\udfb2 Surprise",
+      btnSurprise: "🎲 Surprise",
       btnReset: "Reset",
-      btnPlay: "\u25b6 Play",
-      fabLabel: "\ud83c\udfa8 Customize",
+      btnPlay: "▶ Play",
+      fabLabel: "🎨 Customize",
       flyNamesDefault: [
         "Parde",
         "Parviz",
@@ -1666,18 +1668,18 @@
       dashAria: "Dash",
       menuAria: "Back to menu",
       pauseMenuHint: "Esc = menu",
-      raceButton: "\ud83c\udfc1 Race",
+      raceButton: "🏁 Race",
       raceTitle: "Race",
       raceClose: "Close",
       raceSubtitle:
         "Race friends on the same course. First to the finish wins!",
       raceNameLabel: "Your racer name",
       raceNamePlaceholder: "Name",
-      raceQuick: "\u26a1 Quick",
-      raceCreate: "\uff0b Room",
+      raceQuick: "⚡ Quick",
+      raceCreate: "＋ Room",
       raceJoin: "Join",
-      raceBot: "\ud83e\udd16 Race Bot",
-      raceAddBot: "\ud83e\udd16 Bot",
+      raceBot: "🤖 Race Bot",
+      raceAddBot: "🤖 Bot",
       raceBotName: "Bot",
       raceCodePlaceholder: "Code",
       raceConnecting: "Connecting...",
@@ -1745,7 +1747,7 @@
       tutFlipTouch: "Tap again in mid-air to flip",
       tutDash: "Press X to dash",
       tutDashMouse: "Right-click to dash",
-      tutDashTouch: "Tap \u26a1 to dash",
+      tutDashTouch: "Tap ⚡ to dash",
       tutSaw: "Hold SPACE to jump over the saw",
       tutSawMouse: "Hold click to jump over the saw",
       tutSawTouch: "Hold to jump over the saw",
@@ -1753,14 +1755,14 @@
       tutNice: "Nice!",
       tutDone: "Tutorial complete!",
       tutDoneSub: "You know the moves. Level 1 is next!",
-      tutStartLevel: "\u25b6 Start Level 1",
+      tutStartLevel: "▶ Start Level 1",
       resetProgress: "Reset progress",
       resetArmed: "Tap again to reset",
       endless: "Endless",
       endlessRun: "Endless Run",
       endlessScores: "Scores",
       endlessBoardTitle: "Endless scoreboard",
-      endlessEmpty: "No endless runs yet. Tap \u221e Endless and go!",
+      endlessEmpty: "No endless runs yet. Tap ∞ Endless and go!",
       endlessOver: "Run over!",
       endlessDistance: "Distance",
       endlessTier: "Tier",
@@ -1768,7 +1770,7 @@
       endlessBest: "Best",
       endlessTierUp: "TIER {n}",
       endlessNewBest: "NEW BEST!",
-      endlessAgain: "Space or tap to run again  \u00b7  Esc for the menu",
+      endlessAgain: "Space or tap to run again  ·  Esc for the menu",
       endlessClose: "Esc or tap to close",
       endlessOffline: "Offline: showing runs saved on this device",
       endlessRank: "World rank #{n}",
@@ -1820,49 +1822,93 @@
       upGrenadeDesc: "+1 grenade charge and faster grenade refills",
       upMaxed: "Power Up",
       upMaxedDesc: "+250 bonus points and a shield",
+      groupSpecies: "Character type",
+      optionSpeciesPanda: "Panda",
+      optionSpeciesCat: "Cat",
+      optionSpeciesFox: "Fox",
+      optionSpeciesBunny: "Bunny",
+      optionSpeciesBear: "Bear",
+      optionSpeciesDragon: "Dragon",
+      optionSpeciesUnicorn: "Unicorn",
+      optionSpeciesPenguin: "Penguin",
+      optionSpeciesFrog: "Frog",
+      optionSpeciesRobot: "Robot",
+      optionSpeciesGhost: "Ghost",
+      optionSpeciesSlime: "Slime",
+      optionEarsNone: "No ears",
+      groupSaved: "My characters",
+      labelSaveChar: "Character name",
+      placeholderCharName: "Name this look",
+      btnSaveChar: "Save",
+      savedEmpty: "No saved characters yet",
+      charLoadAria: "Load character",
+      charDeleteAria: "Delete character",
+      floatOuch: "Ouch!",
+      myLevelDefault: "My Level",
+      creatorTool_spike: "Spike",
+      creatorTool_block: "Block",
+      creatorTool_tall: "Tall block",
+      creatorTool_crumble: "Crumble deck",
+      creatorTool_saw: "Saw",
+      creatorTool_pad: "Jump pad",
+      creatorTool_pit: "Pit",
+      creatorTool_gate: "Dash gate",
+      creatorTool_slideBar: "Slide bar",
+      creatorTool_bomb: "Bomb",
+      creatorTool_wall: "Wall",
+      creatorTool_roller: "Roller",
+      creatorTool_hopper: "Hopper",
+      creatorTool_drone: "Drone",
+      creatorTool_grav: "Gravity",
+      creatorTool_water: "Water",
+      creatorTool_wing: "Wings",
+      creatorTool_treat: "Treat",
+      creatorTool_feather: "Feather",
+      creatorTool_ammo: "Grenade",
+      creatorTool_erase: "Erase",
     },
     fa: {
       gameTitleDefault: "پاندکورن دَش",
       heroNameDefault: "پاندکورن",
       adventureLine: "ماجراجوییِ {name}",
-      levelOf: "مرحله {n} از {total}  \u00b7  {time}",
-      levelPick: "مرحله {n} از {total}",
-      chooseLevel: "با \u2190 \u2192 یک مرحله بازشده را انتخاب کن",
+      levelOf: "مرحلهٔ {n} از {total}  ·  {time}",
+      levelPick: "مرحلهٔ {n} از {total}",
+      chooseLevel: "با ← → مرحلهٔ باز را انتخاب کن",
       startHint:
-        "برای شروع Space یا لمس کن  \u00b7  بپر، دوباره بپر تا چرخ بزنی",
+        "برای شروع Space بزن یا لمس کن  ·  بپر، دوباره بپر تا چرخ بزنی",
       pauseMusicCustomize:
-        "P توقف  \u00b7  M موسیقی  \u00b7  C طراحی  \u00b7  X جهش  \u00b7  G نارنجک  \u00b7  S سر خوردن  \u00b7  T آموزش  \u00b7  E بی‌پایان  \u00b7  B امتیازها",
+        "P توقف  ·  M موسیقی  ·  C شخصی‌سازی  ·  X شتاب  ·  G نارنجک  ·  S سُرش  ·  T آموزش  ·  E بی‌پایان  ·  B امتیازها",
       perksPrefix: "قابلیت‌ها: ",
-      unlockFirst: "مرحله ۱ را تمام کن تا {perk} باز شود",
-      levelComplete: "مرحله {n} تمام شد!",
-      finalHeading: "{name} همه مرحله‌ها را برد!",
+      unlockFirst: "برای باز شدن {perk}، مرحلهٔ ۱ را تمام کن",
+      levelComplete: "مرحلهٔ {n} تمام شد!",
+      finalHeading: "{name} همهٔ مرحله‌ها را برد!",
       score: "امتیاز",
       stars: "ستاره‌ها",
       hearts: "جان",
       flyingWith: "در حال پرواز با {names}",
       moreFriends: "+ بیشتر",
-      newPerk: "قابلیت جدید باز شد",
-      nextLevel: "بعدی: مرحله {n} \u00b7 {name}",
-      finalClear: "تاج قهرمان را گرفتی! هر {n} مرحله تمام شد.",
-      pressSpaceLevel: "برای مرحله {n}: {name} Space یا لمس کن",
-      finalReplay: "برای بازی دوباره مرحله ۱ Space یا لمس کن",
-      pressReplay: "R را بزن تا این مرحله دوباره اجرا شود",
-      lostHeading: "وای!",
+      newPerk: "قابلیت جدیدی باز شد!",
+      nextLevel: "بعدی: مرحلهٔ {n} · {name}",
+      finalClear: "تاج قهرمان را گرفتی! همهٔ {n} مرحله را تمام کردی.",
+      pressSpaceLevel: "برای مرحلهٔ {n}: {name} Space بزن یا لمس کن",
+      finalReplay: "برای بازی دوبارهٔ مرحلهٔ ۱، Space بزن یا لمس کن",
+      pressReplay: "برای تکرار این مرحله R را بزن",
+      lostHeading: "ای وای!",
       lostTime: "زمان تمام شد!",
-      levelLine: "مرحله {n} \u00b7 {name}",
-      lostRetry: "برای تلاش دوباره Space یا لمس کن",
+      levelLine: "مرحلهٔ {n} · {name}",
+      lostRetry: "برای تلاش دوباره Space بزن یا لمس کن",
       paused: "توقف",
-      resume: "برای ادامه P یا فاصله را بزن",
+      resume: "برای ادامه P یا Space را بزن",
       combo: "کمبو",
       shieldTime: "سپر {n} ثانیه",
-      bannerLevel: "مرحله {n} \u00b7 {name}",
+      bannerLevel: "مرحلهٔ {n} · {name}",
       floatShield: "سپر! +{pts}",
-      floatJoin: "{name} به جمع اضافه شد! +{pts}",
-      floatStar: "ستاره {n}/3",
+      floatJoin: "{name} آمد! +{pts}",
+      floatStar: "ستارهٔ {n} از ۳",
       floatCombo: "کمبو ×{mult}!",
-      floatPad: "بویینگ!",
-      floatSplash: "اسپلش!",
-      floatKnock: "پرت شدی عقب!",
+      floatPad: "بوینگ!",
+      floatSplash: "شرررپ!",
+      floatKnock: "به عقب پرت شدی!",
       floatSave: "{name} نجاتت داد!",
       designTitle: "استودیوی طراحی",
       done: "تمام",
@@ -1873,65 +1919,65 @@
       groupNameTitle: "نام و عنوان",
       groupColors: "رنگ‌ها",
       groupStyle: "سبک",
-      groupTrail: "رد پا",
+      groupTrail: "دنباله",
       groupFriends: "دوستان مگسی",
       groupPalette: "پالت من",
       groupMusic: "موسیقی",
       groupLanguage: "زبان",
       labelHeroName: "نام قهرمان",
       labelGameTitle: "عنوان بازی",
-      labelFur: "خز",
-      labelBelly: "شکم و پوزه",
-      labelMarkings: "خال‌ها و پنجه‌ها",
-      labelInnerEars: "داخل گوش‌ها",
-      labelBlush: "سرخی گونه‌ها",
-      labelEyes: "چشم‌ها",
-      labelHornCrown: "شاخ و تاج",
-      labelAccessory: "اکسسوری",
+      labelFur: "رنگ خز",
+      labelBelly: "رنگ شکم و پوزه",
+      labelMarkings: "رنگ خال‌ها و پنجه‌ها",
+      labelInnerEars: "رنگ داخل گوش",
+      labelBlush: "رنگ گونه",
+      labelEyes: "رنگ چشم",
+      labelHornCrown: "رنگ شاخ و تاج",
+      labelAccessory: "تزئین",
       labelAura: "درخشش هاله",
-      labelMane: "یال",
+      labelMane: "رنگ یال",
       labelEars: "گوش‌ها",
       labelHorn: "شاخ",
       labelPattern: "طرح",
       labelManeStyle: "یال",
-      labelTrailStyle: "سبک رد پا",
-      labelTrailA: "رنگ رد پا A",
-      labelTrailB: "رنگ رد پا B",
-      labelFlyColor: "رنگ بدن مگس",
+      labelTrailStyle: "طرح دنباله",
+      labelTrailA: "رنگ اول دنباله",
+      labelTrailB: "رنگ دوم دنباله",
+      labelFlyColor: "رنگ بدن مگس‌ها",
       labelFlyNames: "نام دوستان (با ویرگول جدا کن)",
-      labelUseWorld: "رنگ‌های دنیای من",
-      labelSkyTop: "آسمان بالا",
-      labelSkyBottom: "آسمان پایین",
+      labelUseWorld: "از رنگ‌های دنیای من استفاده کن",
+      labelSkyTop: "آسمان (بالا)",
+      labelSkyBottom: "آسمان (پایین)",
       labelHills: "تپه‌ها",
       labelGround: "زمین",
-      labelAccent: "رنگ ویژه و خطرها",
+      labelAccent: "رنگ اصلی و خطرها",
       labelSun: "خورشید",
-      labelLeadSound: "صدای اصلی",
-      labelTempo: "ضرب آهنگ",
-      labelVolume: "صدا",
+      labelLeadSound: "صدای ساز اصلی",
+      labelTempo: "ضرب‌آهنگ",
+      labelVolume: "بلندی صدا",
       labelLanguage: "زبان",
       placeholderHeroName: "پاندکورن",
       placeholderTitle: "پاندکورن دَش",
       placeholderFlyNames: "پرده، پرویز، پردیس",
-      presetCandy: "آبنبات",
+      presetCandy: "آبنباتی",
       presetSunset: "غروب",
       presetOcean: "اقیانوس",
       presetForest: "جنگل",
       presetGalaxy: "کهکشان",
-      presetPastel: "پاستل",
-      optionEarsPanda: "پاندای گرد",
-      optionEarsCat: "گربه نوک‌تیز",
-      optionEarsBunny: "خرگوش درازگوش",
-      optionEarsBear: "خرس گرد",
-      optionEarsFox: "روباه نوک‌تیز",
-      optionEarsDragon: "اژدهای پره‌دار",
+      presetPastel: "پاستلی",
+      optionEarsPanda: "پاندا (گرد)",
+      optionEarsCat: "گربه (نوک‌تیز)",
+      optionEarsBunny: "خرگوش (بلند)",
+      optionEarsBear: "خرس (گرد)",
+      optionEarsFox: "روباه (نوک‌تیز)",
+      optionEarsDragon: "اژدها (تیغه‌دار)",
       optionHornUnicorn: "شاخ تک‌شاخ",
       optionHornAntenna: "آنتن درخشان",
       optionHornAntlers: "شاخ گوزنی",
       optionHornNone: "ندارد",
       optionPatternPanda: "لکه‌های پاندا",
       optionPatternStars: "ستاره‌ها",
-      optionPatternStripes: "راه راه",
+      optionPatternStripes: "راه‌راه",
       optionPatternHearts: "قلب‌ها",
       optionPatternNone: "ندارد",
       optionAccNone: "ندارد",
@@ -1940,25 +1986,25 @@
       optionAccPartyHat: "کلاه جشن",
       optionAccGlasses: "عینک",
       optionAccHeadphones: "هدفون",
-      optionAccWizardHat: "کلاه جادو",
+      optionAccWizardHat: "کلاه جادوگر",
       optionAccCrown: "تاج",
-      optionManeRainbow: "رنگین‌کمان",
-      optionManeSolid: "رنگ من",
+      optionManeRainbow: "رنگین‌کمانی",
+      optionManeSolid: "رنگ دلخواه",
       optionManeNone: "ندارد",
-      optionTrailRainbow: "رنگین‌کمان",
-      optionTrailStars: "ستاره‌ها",
-      optionTrailHearts: "قلب‌ها",
-      optionTrailBubbles: "حباب‌ها",
-      optionTrailSparks: "جرقه‌ها",
-      optionLeadAuto: "حالت مرحله",
-      optionLeadSine: "سینوس نرم",
+      optionTrailRainbow: "رنگین‌کمانی",
+      optionTrailStars: "ستاره‌ای",
+      optionTrailHearts: "قلبی",
+      optionTrailBubbles: "حبابی",
+      optionTrailSparks: "جرقه‌ای",
+      optionLeadAuto: "مطابق مرحله",
+      optionLeadSine: "موج نرم",
       optionLeadTriangle: "مثلثی شاد",
-      optionLeadSquare: "چیپ‌تیون مربعی",
+      optionLeadSquare: "چیپ‌تونی",
       optionLeadSax: "ساکسوفون نرم",
-      btnSurprise: "\ud83c\udfb2 تصادفی",
+      btnSurprise: "🎲 تصادفی",
       btnReset: "بازنشانی",
-      btnPlay: "\u25b6 بازی",
-      fabLabel: "\ud83c\udfa8 طراحی",
+      btnPlay: "▶ بازی",
+      fabLabel: "🎨 شخصی‌سازی",
       flyNamesDefault: [
         "پرده",
         "پرویز",
@@ -1973,76 +2019,76 @@
       ],
       levelNames: {
         "Pineapple Party": "جشن آناناس",
-        "Wizard Academy": "آموزشگاه جادو",
+        "Wizard Academy": "آکادمی جادو",
         "Sushi Cafe": "کافه سوشی",
         "Unicorn Kingdom": "پادشاهی تک‌شاخ",
         "Game Night": "شب بازی",
-        "Saxophone Stage": "صحنه ساکسوفون",
+        "Saxophone Stage": "صحنهٔ ساکسوفون",
       },
       sectionNames: {
         "Beach Warm-Up": "گرم‌کردن ساحل",
         "Bounce Bay": "خلیج پرش",
-        "Palm Grove": "باغ نخل",
-        "Pineapple Peak": "قله آناناس",
+        "Palm Grove": "نخلستان",
+        "Pineapple Peak": "قلهٔ آناناس",
         "First Spells": "اولین جادوها",
         "Floating Candles": "شمع‌های شناور",
         "Room of Wands": "اتاق چوب‌جادوها",
-        "Midnight Rush": "شتاب نیمه‌شب",
+        "Midnight Rush": "هجوم نیمه‌شب",
         "Opening Bells": "زنگ‌های آغاز",
         "Sliding Trays": "سینی‌های لغزان",
         "Wasabi Waves": "موج‌های واسابی",
         "Boba Rush": "شتاب بابا",
-        "Rainbow Road": "جاده رنگین‌کمان",
-        "Cloud Hops": "پریدن روی ابرها",
+        "Rainbow Road": "جادهٔ رنگین‌کمان",
+        "Cloud Hops": "جهش روی ابرها",
         "Starlight Steps": "پله‌های ستاره‌ای",
         "Thunder Saws": "اره‌های رعد",
-        "Unicorn Finale": "پایان تک‌شاخ",
+        "Unicorn Finale": "فینال تک‌شاخ",
         "Rules Recap": "مرور قوانین",
         "Jenga Tower": "برج جنگا",
-        "Missing Tiles": "خانه‌های گمشده",
+        "Missing Tiles": "کاشی‌های گم‌شده",
         "Pencil & Saw": "مداد و اره",
-        "Final Boss Rush": "شتاب آخرین باس",
-        "Sound Check": "بررسی صدا",
+        "Final Boss Rush": "نبرد نهایی باس",
+        "Sound Check": "تست صدا",
         "Melody Run": "دوی ملودی",
         Syncopation: "سینکوپ",
-        "Sax Solo": "تکنوازی ساکسوفون",
+        "Sax Solo": "تک‌نوازی ساکسوفون",
         "Grand Finale": "فینال بزرگ",
         Opening: "آغاز",
-        Rising: "پیشروی",
+        Rising: "اوج‌گیری",
         Peak: "قله",
-        Finale: "پایان",
+        Finale: "فینال",
       },
       perkNames: [
         "سپر آناناس",
         "نگهبان مگس",
         "برگشت خوش‌شانس",
-        "سُرِش تک‌شاخ",
-        "سپر دوباره",
+        "سُرش تک‌شاخ",
+        "سپر آغاز",
         "تاج قهرمان",
         "نارنجک‌انداز",
         "لباس ضد انفجار",
         "بال‌های پهن",
       ],
       perkDescs: [
-        "آناناس‌ها حالا یک سپر رنگین‌کمانی ۴ ثانیه‌ای به تو می‌دهند.",
-        "یک دوست مگس اولین ضربه را در هر مرحله برایت می‌گیرد.",
+        "از این به بعد آناناس‌ها یک سپر رنگین‌کمانی ۴ ثانیه‌ای به تو می‌دهند.",
+        "یک مگس دوست، اولین ضربه را در هر مرحله برایت می‌گیرد.",
         "هر برخورد ۳۰٪ کمتر به عقب پرتت می‌کند.",
-        "سُرِش از اول برای توست؛ این پرک شناوری را قوی‌تر می‌کند.",
-        "هر مرحله را داخل یک سپر رنگین‌کمانی ۵ ثانیه‌ای شروع کن.",
-        "یک تاج طلایی برای تمام کردن همه مرحله‌ها.",
-        "یک نارنجک سوم با خودت دار و نارنجک‌ها ۳۰٪ سریع‌تر پر می‌شوند.",
-        "انفجار بمب‌ها ۴۵٪ کمتر به عقب پرتت می‌کند.",
-        "بال‌ها ۵۰٪ بیشتر می‌مانند.",
+        "سُرش از اول در اختیار توست؛ این قابلیت شناوری را قوی‌تر می‌کند.",
+        "هر مرحله را با یک سپر رنگین‌کمانی ۵ ثانیه‌ای شروع می‌کنی.",
+        "با تمام کردن همهٔ مرحله‌ها یک تاج طلایی می‌گیری.",
+        "یک نارنجک سوم با خودت حمل می‌کنی و نارنجک‌ها ۳۰٪ سریع‌تر پر می‌شوند.",
+        "انفجار بمب ۴۵٪ کمتر به عقب پرتت می‌کند.",
+        "بال‌ها ۵۰٪ بیشتر دوام می‌آورند.",
       ],
       hintKeyStart: "Space برای شروع · دوباره Space برای چرخ",
       hintMouseStart: "کلیک یا Space برای شروع · دوباره برای چرخ",
-      hintTouchStart: "لمس کن تا شروع شود · دوباره لمس کن تا چرخ بزنی",
+      hintTouchStart: "برای شروع لمس کن · دوباره لمس کن تا چرخ بزنی",
       hintPadStart: "A برای شروع · دوباره A برای چرخ",
       hintPlayKey: "▶ Space",
       hintPlayMouse: "▶ کلیک",
       hintPlayTouch: "▶ لمس",
       hintPlayPad: "▶ A",
-      rotateHint: "برای بهترین نمایش، افقی بچرخان",
+      rotateHint: "برای بهترین دید، گوشی را افقی بگیر",
       lostRetryTouch: "برای تلاش دوباره لمس کن",
       lostRetryKey: "برای تلاش دوباره Space را بزن",
       lostRetryPad: "برای تلاش دوباره A را بزن",
@@ -2050,116 +2096,116 @@
       resumePad: "برای ادامه A را بزن",
       pauseAria: "توقف",
       musicAria: "موسیقی",
-      dashAria: "جهش سریع",
+      dashAria: "شتاب",
       menuAria: "بازگشت به منو",
       pauseMenuHint: "Esc = منو",
-      raceButton: "\ud83c\udfc1 مسابقه",
+      raceButton: "🏁 مسابقه",
       raceTitle: "مسابقه",
       raceClose: "بستن",
       raceSubtitle:
-        "با دوستانت روی یک مسیر مسابقه بده. اولی که برسد برنده است!",
-      raceNameLabel: "نام مسابقه‌ات",
+        "با دوستانت روی یک مسیر مسابقه بده. هر کس اول به خط پایان برسد، برنده است!",
+      raceNameLabel: "نام بازیکن تو",
       raceNamePlaceholder: "نام",
-      raceQuick: "\u26a1 سریع",
-      raceCreate: "\uff0b اتاق",
-      raceJoin: "ورود",
-      raceBot: "\ud83e\udd16 مسابقه با ربات",
-      raceAddBot: "\ud83e\udd16 ربات",
+      raceQuick: "⚡ مسابقهٔ سریع",
+      raceCreate: "＋ ساخت اتاق",
+      raceJoin: "پیوستن",
+      raceBot: "🤖 مسابقه با ربات",
+      raceAddBot: "🤖 افزودن ربات",
       raceBotName: "ربات",
       raceCodePlaceholder: "کد",
       raceConnecting: "در حال اتصال...",
-      raceOffline: "سرور مسابقه خاموش است",
-      raceLobbyTitle: "اتاق",
+      raceOffline: "سرور مسابقه در دسترس نیست",
+      raceLobbyTitle: "اتاق انتظار",
       raceRoomCode: "کد اتاق",
       raceShareHint:
-        "دوستانت این صفحه را باز کنند، مسابقه را بزنند و این کد را وارد کنند.",
+        "دوستانت این صفحه را باز کنند، «مسابقه» را بزنند و این کد را وارد کنند.",
       raceYou: "تو",
       raceHost: "میزبان",
-      racePlayers: "مسابقه‌دهنده‌ها",
+      racePlayers: "بازیکنان",
       raceWaitingPlayers: "منتظر پیوستن دوستان...",
       raceLevel: "مسیر",
       raceStart: "🏁 شروع",
       raceLeave: "خروج",
-      raceReadyHost: "هر وقت آماده بودی شروع کن",
+      raceReadyHost: "هر وقت آماده بودی، شروع کن",
       raceCopied: "کد کپی شد!",
       raceCopy: "کپی",
       raceCountdown: "آماده باش!",
       raceGo: "برو!",
       raceFinished: "تمام شد!",
-      raceWipeout: "آخ!",
-      raceResultsTitle: "نتیجه",
-      raceWaitingResults: "منتظر...",
+      raceWipeout: "ای وای!",
+      raceResultsTitle: "نتایج",
+      raceWaitingResults: "در انتظار...",
       raceAllDone: "مسابقه تمام شد!",
       racePlayAgain: "🔁 دوباره",
-      raceBackLobby: "اتاق",
-      raceWaitingHost: "منتظر...",
-      raceNoPlayers: "هنوز کسی نیست",
-      raceModeLevel: "مسابقهٔ مرحله",
+      raceBackLobby: "اتاق انتظار",
+      raceWaitingHost: "در انتظار...",
+      raceNoPlayers: "هنوز بازیکنی نیست",
+      raceModeLevel: "مسابقهٔ مرحله‌ای",
       raceModeEndless: "مسابقهٔ بی‌پایان",
       raceScoreLabel: "امتیاز",
-      raceWatching: "دور تمام شد! بقیه را تماشا کن...",
+      raceWatching: "دورت تمام شد! بقیه را تماشا کن...",
       raceStartEndless: "∞ شروع",
-      creator: "سازنده",
+      creator: "سازندهٔ مرحله",
       creatorTitle: "سازندهٔ مرحله",
       creatorName: "نام مرحله",
       creatorHint:
-        "یک قطعه انتخاب کن و روی مسیر کلیک کن. با چرخ ماوس یا دکمه‌ها جابه‌جا شو. با پاک‌کن قطعه را بردار.",
-      creatorEmpty: "هنوز مرحله‌ای ذخیره نشده",
+        "یک قطعه انتخاب کن و برای گذاشتنش روی مسیر کلیک کن. با چرخ ماوس یا دکمه‌های جهت جابه‌جا شو. با «پاک‌کن» قطعه‌های گذاشته‌شده را بردار.",
+      creatorEmpty: "هنوز مرحله‌ای ذخیره نکرده‌ای",
       creatorPan: "جابه‌جایی",
-      creatorClear: "پاک",
+      creatorClear: "پاک کردن همه",
       creatorSave: "ذخیره",
       creatorPlay: "بازی",
       creatorPlayBanner: "مرحلهٔ خودت",
-      creatorCleared: "مرحلهٔ خودت را رد کردی!",
-      creatorAgain: "برای ادامه ساختن Space یا لمس کن",
+      creatorCleared: "مرحلهٔ خودت را تمام کردی!",
+      creatorAgain: "برای ادامهٔ ساختن Space بزن یا لمس کن",
       creatorFinish: "پایان",
       raceTimeOut: "—",
       raceErrorNotHost: "فقط میزبان",
       raceErrorNotFound: "اتاق پیدا نشد",
-      raceErrorInProgress: "مسابقه شروع شده",
+      raceErrorInProgress: "مسابقه شروع شده است",
       raceErrorFull: "اتاق پر است",
       raceErrorConn: "اتصال قطع شد",
-      raceErrorBadCode: "کد ۴ حرفی وارد کن",
+      raceErrorBadCode: "کد ۴ حرفی را وارد کن",
       raceEnterHint: "برای شروع Enter را بزن",
       tutorial: "آموزش",
-      tutHop: "برای پرش Space را بزن",
+      tutHop: "برای پرش Space بزن",
       tutHopMouse: "برای پرش کلیک کن",
       tutHopTouch: "برای پرش لمس کن",
       tutHold: "Space را نگه دار تا بالاتر بپری",
       tutHoldMouse: "کلیک را نگه دار تا بالاتر بپری",
       tutHoldTouch: "نگه دار تا بالاتر بپری",
-      tutFlip: "در هوا دوباره Space را بزن تا چرخ بزنی",
+      tutFlip: "در هوا دوباره Space بزن تا چرخ بزنی",
       tutFlipMouse: "در هوا دوباره کلیک کن تا چرخ بزنی",
       tutFlipTouch: "در هوا دوباره لمس کن تا چرخ بزنی",
-      tutDash: "برای جهش X را بزن",
-      tutDashMouse: "برای جهش راست‌کلیک کن",
-      tutDashTouch: "برای جهش ⚡ را لمس کن",
-      tutSaw: "برای پریدن از اره Space را نگه دار",
-      tutSawMouse: "برای پریدن از اره کلیک را نگه دار",
-      tutSawTouch: "برای پریدن از اره نگه دار",
-      tutCombo: "حالا همه را با هم!",
+      tutDash: "برای شتاب X را بزن",
+      tutDashMouse: "برای شتاب راست‌کلیک کن",
+      tutDashTouch: "برای شتاب ⚡ را لمس کن",
+      tutSaw: "Space را نگه دار تا از روی اره بپری",
+      tutSawMouse: "کلیک را نگه دار تا از روی اره بپری",
+      tutSawTouch: "نگه دار تا از روی اره بپری",
+      tutCombo: "حالا همه را با هم انجام بده!",
       tutNice: "آفرین!",
       tutDone: "آموزش تمام شد!",
-      tutDoneSub: "حرکت‌ها را یاد گرفتی. حالا مرحله ۱!",
-      tutStartLevel: "▶ شروع مرحله ۱",
+      tutDoneSub: "حرکت‌ها را یاد گرفتی. نوبت مرحلهٔ ۱ است!",
+      tutStartLevel: "▶ شروع مرحلهٔ ۱",
       resetProgress: "پاک کردن پیشرفت",
       resetArmed: "برای پاک کردن دوباره بزن",
       endless: "بی‌پایان",
-      endlessRun: "دویدنِ بی‌پایان",
+      endlessRun: "دویدن بی‌پایان",
       endlessScores: "امتیازها",
       endlessBoardTitle: "جدول امتیازهای بی‌پایان",
-      endlessEmpty: "هنوز دویدنِ بی‌پایانی نداری. «بی‌پایان» را بزن!",
-      endlessOver: "دور تمام شد!",
+      endlessEmpty: "هنوز رکوردی نداری. «بی‌پایان» را بزن و شروع کن!",
+      endlessOver: "دورت تمام شد!",
       endlessDistance: "مسافت",
-      endlessTier: "طبقه",
+      endlessTier: "درجه",
       endlessTime: "زمان",
       endlessBest: "بهترین",
-      endlessTierUp: "طبقهٔ {n}",
-      endlessNewBest: "رکورد تازه!",
-      endlessAgain: "برای دویدنِ دوباره Space یا لمس کن  \u00b7  Esc برای منو",
-      endlessClose: "Esc یا لمس برای بستن",
-      endlessOffline: "آفلاین: رکوردهای ذخیره‌شده روی این دستگاه",
-      endlessRank: "رتبهٔ جهانی #{n}",
+      endlessTierUp: "درجهٔ {n}",
+      endlessNewBest: "رکورد جدید!",
+      endlessAgain: "برای دویدن دوباره Space بزن یا لمس کن  ·  Esc برای منو",
+      endlessClose: "برای بستن Esc بزن یا لمس کن",
+      endlessOffline: "آفلاین: رکوردهای ذخیره‌شده روی همین دستگاه",
+      endlessRank: "رتبهٔ جهانی: {n}",
       endlessGlobalLine: "{n} بازیکن در جدول",
       endlessBoardGlobal: "جهانی",
       endlessBoardDevice: "دستگاه",
@@ -2167,59 +2213,103 @@
       floatWall: "دیوار ترکید!",
       floatBubble: "سپر حبابی!",
       floatWings: "بال‌ها!",
-      floatFeather: "سُرِش پری!",
+      floatFeather: "سُرش پَری!",
       floatAmmo: "+نارنجک",
-      floatHeartPickup: "+قلب",
+      floatHeartPickup: "+جان",
       floatBuddyMagnet: "{name}: آهنربای خوراکی!",
       floatBuddyBomber: "{name}: نارنجک‌انداز!",
       floatBuddyBubble: "{name}: سپر حبابی!",
       floatBombArm: "بمب!",
       floatSquish: "له شد!",
       floatGem: "جواهر +{n}!",
-      floatDashCell: "جهش +۱!",
-      wingTime: "بال {n} ث",
-      bomberTime: "نارنجک‌انداز {n} ث",
-      magnetTime: "آهنربا {n} ث",
+      floatDashCell: "شتاب +۱!",
+      wingTime: "بال {n} ثانیه",
+      bomberTime: "نارنجک‌انداز {n} ثانیه",
+      magnetTime: "آهنربا {n} ثانیه",
       bubbleOn: "حباب",
-      slideAria: "سُر خوردن",
+      slideAria: "سُرش",
       grenadeAria: "پرتاب نارنجک",
-      hintWild: "X شیرجه · G نارنجک · S سر خوردن",
-      hint_slide: "مانع کوتاه! S یا ⬇ را نگه دار تا سر بخوری",
-      hint_wall: "دیوار ترک‌خورده! G (یا 💣) را بزن تا نارنجک بیندازی",
-      hint_bomb: "بمب ساعتی! با جهش از انفجار رد شو، یا از آن دور باش",
+      hintWild: "X شتاب · G نارنجک · S سُرش",
+      hint_slide: "مانع کوتاه! S یا ⬇ را نگه دار تا از زیرش سُر بخوری",
+      hint_wall: "دیوار ترک‌خورده! G (یا 💣) را بزن تا نارنجک پرتاب کنی",
+      hint_bomb: "بمب ساعتی! یا با شتاب از انفجار رد شو، یا دور بمان",
       hint_enemy: "دشمن! روی سرش بپر تا له شود، یا با نارنجک منفجرش کن",
-      hint_water: "استخر! داخل آب ضربه بزن تا بالا شوی",
+      hint_water: "استخر! داخل آب ضربه بزن تا به بالا شنا کنی",
       hint_grav: "دروازهٔ جاذبه! مدتی روی سقف می‌دوی",
-      upDash: "جهشِ بیشتر",
-      upDashDesc: "+۱ بار جهش",
+      upDash: "شتاب اضافه",
+      upDashDesc: "+۱ بار شتاب",
       upCharge: "شارژ سریع",
-      upChargeDesc: "جهش ۲۵٪ سریع‌تر پر می‌شود",
+      upChargeDesc: "شتاب ۲۵٪ سریع‌تر پر می‌شود",
       upShield: "سپر رنگین‌کمانی",
-      upShieldDesc: "همین حالا سپر، و سپرهای طولانی‌تر",
-      upBounce: "پرتاب نرم",
-      upBounceDesc: "پرتاب‌ها ۲۵٪ کوتاه‌تر می‌شوند",
-      upGlide: "پرواز پَر",
-      upGlideDesc: "هنگام سقوط پرش را نگه دار تا سر بخوری",
-      upHeart: "قلب اضافه",
-      upHeartDesc: "+۱ قلب",
+      upShieldDesc: "همین حالا سپر بگیر و سپرهایت طولانی‌تر شوند",
+      upBounce: "برگشت نرم",
+      upBounceDesc: "به عقب پرت شدن ۲۵٪ کوتاه‌تر می‌شود",
+      upGlide: "سُرش پری",
+      upGlideDesc: "هنگام سقوط، پرش را نگه دار تا سُر بخوری",
+      upHeart: "جان اضافه",
+      upHeartDesc: "+۱ جان",
       upMagnet: "آهنربای خوراکی",
-      upMagnetDesc: "خوراکی‌ها از دورتر به سمتت می‌آیند",
+      upMagnetDesc: "خوراکی‌ها از فاصلهٔ بیشتری به سمتت کشیده می‌شوند",
       upGrenade: "کیف نارنجک",
       upGrenadeDesc: "+۱ نارنجک و پر شدن سریع‌تر نارنجک‌ها",
-      upMaxed: "نیروی ویژه",
+      upMaxed: "ارتقای ویژه",
       upMaxedDesc: "+۲۵۰ امتیاز جایزه و یک سپر",
+      groupSpecies: "نوع شخصیت",
+      optionSpeciesPanda: "پاندا",
+      optionSpeciesCat: "گربه",
+      optionSpeciesFox: "روباه",
+      optionSpeciesBunny: "خرگوش",
+      optionSpeciesBear: "خرس",
+      optionSpeciesDragon: "اژدها",
+      optionSpeciesUnicorn: "تک‌شاخ",
+      optionSpeciesPenguin: "پنگوئن",
+      optionSpeciesFrog: "قورباغه",
+      optionSpeciesRobot: "ربات",
+      optionSpeciesGhost: "روح",
+      optionSpeciesSlime: "اسلایم",
+      optionEarsNone: "بدون گوش",
+      groupSaved: "شخصیت‌های من",
+      labelSaveChar: "نام شخصیت",
+      placeholderCharName: "نام این شخصیت",
+      btnSaveChar: "ذخیره",
+      savedEmpty: "هنوز شخصیتی ذخیره نکرده‌ای",
+      charLoadAria: "بارگذاری شخصیت",
+      charDeleteAria: "حذف شخصیت",
+      floatOuch: "آخ!",
+      myLevelDefault: "مرحلهٔ من",
+      creatorTool_spike: "نیزه",
+      creatorTool_block: "بلوک",
+      creatorTool_tall: "بلوک بلند",
+      creatorTool_crumble: "سکوی فروریز",
+      creatorTool_saw: "اره",
+      creatorTool_pad: "تختهٔ پرش",
+      creatorTool_pit: "چاله",
+      creatorTool_gate: "دروازهٔ شتاب",
+      creatorTool_slideBar: "مانع سُرش",
+      creatorTool_bomb: "بمب",
+      creatorTool_wall: "دیوار",
+      creatorTool_roller: "غلتان",
+      creatorTool_hopper: "جهنده",
+      creatorTool_drone: "پهپاد",
+      creatorTool_grav: "جاذبه",
+      creatorTool_water: "آب",
+      creatorTool_wing: "بال",
+      creatorTool_treat: "خوراکی",
+      creatorTool_feather: "پر",
+      creatorTool_ammo: "نارنجک",
+      creatorTool_erase: "پاک‌کن",
     },
     fi: {
       gameTitleDefault: "Pandakorn Dash",
       heroNameDefault: "Pandakorn",
       adventureLine: "Majaraye {name}",
-      levelOf: "LEVEL {n} AZ {total}  \u00b7  {time}",
+      levelOf: "LEVEL {n} AZ {total}  ·  {time}",
       levelPick: "LEVEL {n} AZ {total}",
-      chooseLevel: "\u2190 \u2192 level-e baz shode ra entekhab kon",
+      chooseLevel: "← → level-e baz shode ra entekhab kon",
       startHint:
-        "Baraye shoru Space ya tap kon  \u00b7  bepar, dobare bepar ta flip bezani",
+        "Baraye shoru Space ya tap kon  ·  bepar, dobare bepar ta flip bezani",
       pauseMusicCustomize:
-        "P tavaqof  \u00b7  M musiqi  \u00b7  C tarahi  \u00b7  X dash  \u00b7  G narenjak  \u00b7  S sor khordan  \u00b7  T âmuzesh  \u00b7  E bipayan  \u00b7  B emtiazha",
+        "P tavaqof  ·  M musiqi  ·  C tarahi  ·  X dash  ·  G narenjak  ·  S sor khordan  ·  T âmuzesh  ·  E bipayan  ·  B emtiazha",
       perksPrefix: "Perkha: ",
       unlockFirst: "Level 1 ra tamam kon ta {perk} baz shavad",
       levelComplete: "Level {n} Tamam Shod!",
@@ -2230,20 +2320,20 @@
       flyingWith: "Dar parvaz ba {names}",
       moreFriends: "+ bishtar",
       newPerk: "PERK-E JADID BAZ SHOD",
-      nextLevel: "Ba'di: Level {n} \u00b7 {name}",
+      nextLevel: "Ba'di: Level {n} · {name}",
       finalClear: "Taj-e Ghahreman gerefti! Hame-ye {n} level tamam shod.",
       pressSpaceLevel: "Baraye Level {n}: {name} Space ya tap kon",
       finalReplay: "Space ya tap kon ta Level 1 dobare bazi shavad",
       pressReplay: "R ra bezan ta in level dobare bazi shavad",
       lostHeading: "Vay!",
       lostTime: "Vaght tamoom shod!",
-      levelLine: "Level {n} \u00b7 {name}",
+      levelLine: "Level {n} · {name}",
       lostRetry: "Space ya tap kon ta dobare emtehan koni",
       paused: "Tavaqof",
       resume: "P ya Space ra bezan ta edame bedi",
       combo: "COMBO",
       shieldTime: "Separ {n}s",
-      bannerLevel: "Level {n} \u00b7 {name}",
+      bannerLevel: "Level {n} · {name}",
       floatShield: "Separ! +{pts}",
       floatJoin: "{name} hamraft shod! +{pts}",
       floatStar: "Setare-ye {n}/3",
@@ -2343,10 +2433,10 @@
       optionLeadTriangle: "Triangle-e Bazi",
       optionLeadSquare: "Chiptune Square",
       optionLeadSax: "Saxophone-e Narm",
-      btnSurprise: "\ud83c\udfb2 Surprise",
+      btnSurprise: "🎲 Surprise",
       btnReset: "Reset",
-      btnPlay: "\u25b6 Play",
-      fabLabel: "\ud83c\udfa8 Tarahi",
+      btnPlay: "▶ Play",
+      fabLabel: "🎨 Tarahi",
       flyNamesDefault: [
         "Parde",
         "Parviz",
@@ -2441,18 +2531,18 @@
       dashAria: "Dash",
       menuAria: "Bazgasht be menu",
       pauseMenuHint: "Esc = menu",
-      raceButton: "\ud83c\udfc1 Race",
+      raceButton: "🏁 Race",
       raceTitle: "Race",
       raceClose: "Bastan",
       raceSubtitle:
         "Ba doostanet ro-ye yek masir race bede. Avali ke beresad bordast!",
       raceNameLabel: "Nam-e racer-e to",
       raceNamePlaceholder: "Nam",
-      raceQuick: "\u26a1 Quick",
-      raceCreate: "\uff0b Otâq",
+      raceQuick: "⚡ Quick",
+      raceCreate: "＋ Otâq",
       raceJoin: "Vorud",
-      raceBot: "\ud83e\udd16 Race ba Bot",
-      raceAddBot: "\ud83e\udd16 Bot",
+      raceBot: "🤖 Race ba Bot",
+      raceAddBot: "🤖 Bot",
       raceBotName: "Bot",
       raceCodePlaceholder: "Code",
       raceConnecting: "Dar hale ettesal...",
@@ -2521,7 +2611,7 @@
       tutFlipTouch: "To hava dobare tap kon ta flip bezani",
       tutDash: "Baraye dash X ra bezan",
       tutDashMouse: "Baraye dash right-click kon",
-      tutDashTouch: "Baraye dash \u26a1 ra tap kon",
+      tutDashTouch: "Baraye dash ⚡ ra tap kon",
       tutSaw: "Baraye paridan az arre Space ra negah dar",
       tutSawMouse: "Baraye paridan az arre click ra negah dar",
       tutSawTouch: "Baraye paridan az arre negah dar",
@@ -2529,7 +2619,7 @@
       tutNice: "Âfarin!",
       tutDone: "Âmuzesh tamam shod!",
       tutDoneSub: "Harakat ra yad gerefti. Hala Level 1!",
-      tutStartLevel: "\u25b6 Shoru-ye Level 1",
+      tutStartLevel: "▶ Shoru-ye Level 1",
       resetProgress: "Pak kardan-e pishraft",
       resetArmed: "Baraye pak kardan dobare bezan",
       endless: "Bipayan",
@@ -2544,7 +2634,7 @@
       endlessBest: "Behtarin",
       endlessTierUp: "TIER {n}",
       endlessNewBest: "REKORD-E TAZE!",
-      endlessAgain: "Baraye dobare Space ya tap kon  \u00b7  Esc baraye menu",
+      endlessAgain: "Baraye dobare Space ya tap kon  ·  Esc baraye menu",
       endlessClose: "Esc ya tap baraye bastan",
       endlessOffline: "Offline: runhaye zakhire-shode bar in dastgah",
       endlessRank: "Rank-e jahani #{n}",
@@ -2599,6 +2689,50 @@
       upGrenadeDesc: "+1 narenjak va por shodan-e sari-tar-e narenjakha",
       upMaxed: "Niroo-ye Vizhe",
       upMaxedDesc: "+250 emtiaz-e jayeze va yek separ",
+      groupSpecies: "Jenis karakter",
+      optionSpeciesPanda: "Panda",
+      optionSpeciesCat: "Kucing",
+      optionSpeciesFox: "Rubah",
+      optionSpeciesBunny: "Kelinci",
+      optionSpeciesBear: "Beruang",
+      optionSpeciesDragon: "Naga",
+      optionSpeciesUnicorn: "Unicorn",
+      optionSpeciesPenguin: "Pinguin",
+      optionSpeciesFrog: "Katak",
+      optionSpeciesRobot: "Robot",
+      optionSpeciesGhost: "Hantu",
+      optionSpeciesSlime: "Slime",
+      optionEarsNone: "Tanpa telinga",
+      groupSaved: "Karakter saya",
+      labelSaveChar: "Nama karakter",
+      placeholderCharName: "Namai tampilan ini",
+      btnSaveChar: "Simpan",
+      savedEmpty: "Belum ada karakter tersimpan",
+      charLoadAria: "Muat karakter",
+      charDeleteAria: "Hapus karakter",
+      floatOuch: "Aduh!",
+      myLevelDefault: "Level saya",
+      creatorTool_spike: "Paku",
+      creatorTool_block: "Balok",
+      creatorTool_tall: "Balok tinggi",
+      creatorTool_crumble: "Papan runtuh",
+      creatorTool_saw: "Gergaji",
+      creatorTool_pad: "Papan lompat",
+      creatorTool_pit: "Jurang",
+      creatorTool_gate: "Gerbang dash",
+      creatorTool_slideBar: "Palang luncur",
+      creatorTool_bomb: "Bom",
+      creatorTool_wall: "Dinding",
+      creatorTool_roller: "Penggelinding",
+      creatorTool_hopper: "Pelompat",
+      creatorTool_drone: "Drone",
+      creatorTool_grav: "Gravitasi",
+      creatorTool_water: "Air",
+      creatorTool_wing: "Sayap",
+      creatorTool_treat: "Camilan",
+      creatorTool_feather: "Bulu",
+      creatorTool_ammo: "Granat",
+      creatorTool_erase: "Hapus",
     },
   };
   // Modes panel strings (main-menu play modes hub).
@@ -2738,7 +2872,21 @@
     },
   };
   var CUSTOM_LISTS = {
-    earStyle: ["panda", "cat", "bunny", "bear", "fox", "dragon"],
+    species: [
+      "panda",
+      "cat",
+      "fox",
+      "bunny",
+      "bear",
+      "dragon",
+      "unicorn",
+      "penguin",
+      "frog",
+      "robot",
+      "ghost",
+      "slime",
+    ],
+    earStyle: ["panda", "cat", "bunny", "bear", "fox", "dragon", "none"],
     hornStyle: ["unicorn", "antenna", "antlers", "none"],
     pattern: ["panda", "stars", "stripes", "hearts", "none"],
     accessory: [
@@ -2781,6 +2929,7 @@
     lang: "en",
     heroName: "Pandacorn",
     title: "Pandacorn Dash",
+    species: "panda",
     fur: "#fffaf2",
     fur2: "#ffe9df",
     patch: "#2b2340",
@@ -2812,6 +2961,226 @@
     musicLead: "auto",
     musicTempo: 1,
     musicVol: 0.8,
+  };
+  // Character types: each one picks a body shape, matching features and a
+  // starter palette. Every part stays editable afterwards.
+  var SPECIES_PRESETS = {
+    panda: {
+      earStyle: "panda",
+      hornStyle: "unicorn",
+      pattern: "panda",
+      maneStyle: "rainbow",
+      cols: {
+        fur: "#fffaf2",
+        fur2: "#ffe9df",
+        patch: "#2b2340",
+        earColor: "#ff9ec2",
+        cheek: "#ffb3c7",
+        eyeColor: "#2b2340",
+        hornColor: "#ffd35c",
+        accessoryColor: "#ff9ec2",
+        maneColor: "#ff9ec2",
+        aura: "#ffd66b",
+      },
+    },
+    cat: {
+      earStyle: "cat",
+      hornStyle: "none",
+      pattern: "stripes",
+      maneStyle: "none",
+      cols: {
+        fur: "#ffd9a8",
+        fur2: "#fff3e0",
+        patch: "#c97b3d",
+        earColor: "#ffb3c7",
+        cheek: "#ff9db5",
+        eyeColor: "#2f6b4a",
+        hornColor: "#ffd35c",
+        accessoryColor: "#ff9ec2",
+        maneColor: "#ffd66b",
+        aura: "#ffe08a",
+      },
+    },
+    fox: {
+      earStyle: "fox",
+      hornStyle: "none",
+      pattern: "none",
+      maneStyle: "none",
+      cols: {
+        fur: "#ff9c4a",
+        fur2: "#fff4e6",
+        patch: "#7a3f1d",
+        earColor: "#ffd0a8",
+        cheek: "#ffb38a",
+        eyeColor: "#2b2340",
+        hornColor: "#ffd35c",
+        accessoryColor: "#9fe8ff",
+        maneColor: "#ffb347",
+        aura: "#ffc46b",
+      },
+    },
+    bunny: {
+      earStyle: "bunny",
+      hornStyle: "none",
+      pattern: "hearts",
+      maneStyle: "none",
+      cols: {
+        fur: "#fff1f5",
+        fur2: "#ffffff",
+        patch: "#ff8fb8",
+        earColor: "#ffb3d1",
+        cheek: "#ffa8c8",
+        eyeColor: "#5b2a4a",
+        hornColor: "#ffd35c",
+        accessoryColor: "#ff9ec2",
+        maneColor: "#ffc2dd",
+        aura: "#ffc9e0",
+      },
+    },
+    bear: {
+      earStyle: "bear",
+      hornStyle: "none",
+      pattern: "none",
+      maneStyle: "none",
+      cols: {
+        fur: "#b97a4e",
+        fur2: "#f2d3b3",
+        patch: "#6b4226",
+        earColor: "#e7b58d",
+        cheek: "#e79a8a",
+        eyeColor: "#2b2340",
+        hornColor: "#ffd35c",
+        accessoryColor: "#9fe8ff",
+        maneColor: "#d9a577",
+        aura: "#ffd08a",
+      },
+    },
+    dragon: {
+      earStyle: "dragon",
+      hornStyle: "none",
+      pattern: "stars",
+      maneStyle: "solid",
+      cols: {
+        fur: "#6fd6c0",
+        fur2: "#d8fff2",
+        patch: "#1f7a6b",
+        earColor: "#ffb347",
+        cheek: "#ff9db5",
+        eyeColor: "#2b2340",
+        hornColor: "#ffb347",
+        accessoryColor: "#ff8c5a",
+        maneColor: "#2f9d8a",
+        aura: "#8fffe0",
+      },
+    },
+    unicorn: {
+      earStyle: "cat",
+      hornStyle: "unicorn",
+      pattern: "stars",
+      maneStyle: "rainbow",
+      cols: {
+        fur: "#fff6fb",
+        fur2: "#ffffff",
+        patch: "#ff9ec2",
+        earColor: "#c9b6ff",
+        cheek: "#ffb3d1",
+        eyeColor: "#4a3f8a",
+        hornColor: "#ffd35c",
+        accessoryColor: "#c9b6ff",
+        maneColor: "#ff9ec2",
+        aura: "#ffd6f0",
+      },
+    },
+    penguin: {
+      earStyle: "none",
+      hornStyle: "none",
+      pattern: "none",
+      maneStyle: "none",
+      cols: {
+        fur: "#2f3a56",
+        fur2: "#ffffff",
+        patch: "#ffb347",
+        earColor: "#ffb347",
+        cheek: "#ffb3c7",
+        eyeColor: "#2b2340",
+        hornColor: "#ffb347",
+        accessoryColor: "#ff9ec2",
+        maneColor: "#9fe8ff",
+        aura: "#9fe8ff",
+      },
+    },
+    frog: {
+      earStyle: "none",
+      hornStyle: "none",
+      pattern: "none",
+      maneStyle: "none",
+      cols: {
+        fur: "#7ed957",
+        fur2: "#d9f7b8",
+        patch: "#3f8f3a",
+        earColor: "#7ed957",
+        cheek: "#ffb3c7",
+        eyeColor: "#2b2340",
+        hornColor: "#ffd35c",
+        accessoryColor: "#ff9ec2",
+        maneColor: "#9fe8ff",
+        aura: "#c8ff9a",
+      },
+    },
+    robot: {
+      earStyle: "none",
+      hornStyle: "none",
+      pattern: "stars",
+      maneStyle: "none",
+      cols: {
+        fur: "#bfd4e6",
+        fur2: "#eef6ff",
+        patch: "#5b6b8a",
+        earColor: "#ffb347",
+        cheek: "#9fe8ff",
+        eyeColor: "#38e8ff",
+        hornColor: "#ffd35c",
+        accessoryColor: "#ff9ec2",
+        maneColor: "#9fe8ff",
+        aura: "#9fe8ff",
+      },
+    },
+    ghost: {
+      earStyle: "none",
+      hornStyle: "none",
+      pattern: "stars",
+      maneStyle: "none",
+      cols: {
+        fur: "#f4f0ff",
+        fur2: "#ffffff",
+        patch: "#b39ddb",
+        earColor: "#c9b6ff",
+        cheek: "#ffc2dd",
+        eyeColor: "#4a3f7a",
+        hornColor: "#ffd35c",
+        accessoryColor: "#c9b6ff",
+        maneColor: "#c9b6ff",
+        aura: "#d9c8ff",
+      },
+    },
+    slime: {
+      earStyle: "none",
+      hornStyle: "none",
+      pattern: "none",
+      maneStyle: "none",
+      cols: {
+        fur: "#8ef0c8",
+        fur2: "#d8fff0",
+        patch: "#2fa88a",
+        earColor: "#8ef0c8",
+        cheek: "#ffb3c7",
+        eyeColor: "#2b2340",
+        hornColor: "#ffd35c",
+        accessoryColor: "#ff9ec2",
+        maneColor: "#9fe8ff",
+        aura: "#b8ffe0",
+      },
+    },
   };
   var cust = cloneCustom(DEFAULT_CUSTOM);
   var designOpen = false;
@@ -2876,6 +3245,182 @@
     } catch (e) {
       /* ignore */
     }
+  }
+  /* 2c. SAVED CHARACTERS — named looks the player can save, reload and
+   *     delete from the Design Studio. Look fields only; language, world
+   *     palette and music stay with the player, not the character. */
+  var SAVED_CHARS_KEY = "PD_SAVED_CHARS_V1";
+  var SAVED_CHARS_MAX = 8;
+  var CHAR_LOOK_FIELDS = [
+    "heroName",
+    "species",
+    "fur",
+    "fur2",
+    "patch",
+    "earColor",
+    "cheek",
+    "eyeColor",
+    "hornColor",
+    "accessoryColor",
+    "aura",
+    "maneColor",
+    "earStyle",
+    "hornStyle",
+    "pattern",
+    "accessory",
+    "maneStyle",
+    "trailStyle",
+    "trailColor",
+    "trailColor2",
+  ];
+  var savedChars = [];
+  function snapshotCharacter(src) {
+    var out = {};
+    for (var i = 0; i < CHAR_LOOK_FIELDS.length; i++) {
+      var k = CHAR_LOOK_FIELDS[i];
+      out[k] = sanitizeCustomValue(
+        k,
+        src && src[k] !== undefined ? src[k] : cust[k],
+      );
+    }
+    return out;
+  }
+  function loadSavedChars() {
+    savedChars = [];
+    try {
+      var raw = window.localStorage.getItem(SAVED_CHARS_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (!Array.isArray(data)) return;
+      for (
+        var i = 0;
+        i < data.length && savedChars.length < SAVED_CHARS_MAX;
+        i++
+      ) {
+        var rec = data[i] || {};
+        var nm = cleanBoardName(rec.name).slice(0, 18);
+        if (!nm || !rec.look || typeof rec.look !== "object") continue;
+        savedChars.push({ name: nm, look: snapshotCharacter(rec.look) });
+      }
+    } catch (e) {
+      /* storage may be blocked; keep an empty shelf */
+    }
+  }
+  function persistSavedChars() {
+    try {
+      window.localStorage.setItem(SAVED_CHARS_KEY, JSON.stringify(savedChars));
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  function saveCharacterAs(rawName) {
+    var nm = String(rawName === undefined ? "" : rawName)
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 18);
+    if (!nm) nm = heroDisplayName().slice(0, 18) || "Pandacorn";
+    var look = snapshotCharacter(cust);
+    var found = -1;
+    for (var i = 0; i < savedChars.length; i++) {
+      if (savedChars[i].name.toLowerCase() === nm.toLowerCase()) {
+        found = i;
+        break;
+      }
+    }
+    if (found >= 0) {
+      savedChars[found] = { name: nm, look: look };
+    } else {
+      savedChars.push({ name: nm, look: look });
+      if (savedChars.length > SAVED_CHARS_MAX) savedChars.shift();
+    }
+    persistSavedChars();
+    renderSavedChars();
+    if (audio) sfx.sushi();
+    return {
+      ok: true,
+      index: found >= 0 ? found : savedChars.length - 1,
+      count: savedChars.length,
+    };
+  }
+  function loadCharacterAt(i) {
+    var rec = savedChars[i];
+    if (!rec) return false;
+    for (var k in rec.look) {
+      if (Object.prototype.hasOwnProperty.call(rec.look, k)) {
+        cust[k] = sanitizeCustomValue(k, rec.look[k]);
+      }
+    }
+    applyCustomChange();
+    syncDesignInputs();
+    refreshOptionThumbs();
+    renderSavedChars();
+    updateDocumentTitle();
+    if (audio) sfx.star();
+    return true;
+  }
+  function deleteCharacterAt(i) {
+    if (!savedChars[i]) return false;
+    savedChars.splice(i, 1);
+    persistSavedChars();
+    renderSavedChars();
+    return true;
+  }
+  function savedCharsHtml() {
+    if (!savedChars.length) {
+      return (
+        '<div class="pd-char-empty">' + escapeAttr(T("savedEmpty")) + "</div>"
+      );
+    }
+    var out = '<div class="pd-char-grid">';
+    for (var i = 0; i < savedChars.length; i++) {
+      var rec = savedChars[i];
+      out +=
+        '<div class="pd-char-card">' +
+        '<button type="button" class="pd-char-load" data-char-load="' +
+        i +
+        '" title="' +
+        escapeAttr(T("charLoadAria") + ": " + rec.name) +
+        '"><img class="pd-char-art" src="' +
+        heroThumbURL(rec.look, "full") +
+        '" alt="" width="96" height="96"><span class="pd-char-name">' +
+        escapeAttr(rec.name) +
+        "</span></button>" +
+        '<button type="button" class="pd-char-del" data-char-del="' +
+        i +
+        '" aria-label="' +
+        escapeAttr(T("charDeleteAria") + ": " + rec.name) +
+        '">\u2715</button></div>';
+    }
+    return out + "</div>";
+  }
+  function renderSavedChars() {
+    if (!designUI || !designUI.panel) return;
+    try {
+      var box = designUI.panel.querySelector("[data-saved-chars]");
+      if (box) box.innerHTML = savedCharsHtml();
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  function saveCharacterFromInput() {
+    if (!designUI || !designUI.panel) return;
+    var input = designUI.panel.querySelector("#pd-char-name");
+    var res = saveCharacterAs(input ? input.value : "");
+    if (input) input.value = "";
+    return res;
+  }
+  function applySpecies(key) {
+    var p = SPECIES_PRESETS[key];
+    if (!p) return;
+    cust.species = key;
+    cust.earStyle = p.earStyle;
+    cust.hornStyle = p.hornStyle;
+    cust.pattern = p.pattern;
+    cust.maneStyle = p.maneStyle;
+    for (var ck in p.cols) cust[ck] = p.cols[ck];
+    applyCustomChange();
+    syncDesignInputs();
+    refreshOptionThumbs();
   }
   function hexToRgb(c) {
     if (Array.isArray(c)) return c;
@@ -3186,6 +3731,12 @@
       "#ffd66b",
       "#8fe3d0",
     ];
+    cust.species = pickOne(CUSTOM_LISTS.species);
+    var spPreset = SPECIES_PRESETS[cust.species] || SPECIES_PRESETS.panda;
+    cust.earStyle = spPreset.earStyle;
+    cust.hornStyle = spPreset.hornStyle;
+    cust.pattern = spPreset.pattern;
+    cust.maneStyle = spPreset.maneStyle;
     cust.fur = pickOne(furs);
     cust.fur2 = pickOne(furs, cust.fur);
     cust.patch = pickOne(marks);
@@ -3209,11 +3760,7 @@
     cust.accessoryColor = pickOne(accents);
     cust.aura = pickOne(accents);
     cust.maneColor = pickOne(fonds);
-    cust.earStyle = pickOne(CUSTOM_LISTS.earStyle);
-    cust.hornStyle = pickOne(CUSTOM_LISTS.hornStyle);
-    cust.pattern = pickOne(CUSTOM_LISTS.pattern);
     cust.accessory = pickOne(CUSTOM_LISTS.accessory);
-    cust.maneStyle = pickOne(CUSTOM_LISTS.maneStyle);
     cust.trailStyle = pickOne(CUSTOM_LISTS.trailStyle);
     cust.trailColor = pickOne(accents);
     cust.trailColor2 = pickOne(accents, cust.trailColor);
@@ -3363,23 +3910,29 @@
     c.height = 128;
     return c;
   }
-  function heroThumbURL(overrides) {
+  function heroThumbURL(overrides, mode) {
     var o = cloneCustom(cust);
     for (var k in overrides) o[k] = overrides[k];
     // Draw with margin on a larger canvas, then crop to a head close-up so
     // the difference between options (ears, horn, accessory, mane, pattern)
-    // reads at a glance.
+    // reads at a glance. "full" keeps the whole body for character types and
+    // saved characters.
     var src = document.createElement("canvas");
     src.width = 360;
     src.height = 360;
     var g = src.getContext("2d");
     g.translate(180, 180);
-    drawCustomHeroArt(g, 320, o, 0, { run: false, air: false, vy: 0 });
+    drawCustomHeroArt(g, mode === "full" ? 300 : 320, o, 0, {
+      run: false,
+      air: false,
+      vy: 0,
+    });
     var out = newThumbCanvas();
     var c = out.getContext("2d");
     c.fillStyle = "#fff7ea";
     c.fillRect(0, 0, 128, 128);
-    c.drawImage(src, 45, 10, 270, 270, 0, 0, 128, 128);
+    if (mode === "full") c.drawImage(src, 34, 6, 292, 292, 0, 0, 128, 128);
+    else c.drawImage(src, 45, 10, 270, 270, 0, 0, 128, 128);
     return out.toDataURL("image/png");
   }
   function trailThumbURL(style) {
@@ -3529,7 +4082,18 @@
       var src;
       if (key === "trailStyle") src = trailThumbURL(val);
       else if (key === "musicLead") src = waveThumbURL(val);
-      else {
+      else if (key === "species") {
+        var pv = SPECIES_PRESETS[val] || SPECIES_PRESETS.panda;
+        var so = {
+          species: val,
+          earStyle: pv.earStyle,
+          hornStyle: pv.hornStyle,
+          pattern: pv.pattern,
+          maneStyle: pv.maneStyle,
+        };
+        for (var ck in pv.cols) so[ck] = pv.cols[ck];
+        src = heroThumbURL(so, "full");
+      } else {
         var o = {};
         o[key] = val;
         src = heroThumbURL(o);
@@ -3582,6 +4146,20 @@
     // (head close-up thumbnails) and colours.
     var heroTab =
       '<section class="pd-tabpanel is-on" data-panel="hero">' +
+      thumbRow(T("groupSpecies"), "species", [
+        ["panda", T("optionSpeciesPanda")],
+        ["cat", T("optionSpeciesCat")],
+        ["fox", T("optionSpeciesFox")],
+        ["bunny", T("optionSpeciesBunny")],
+        ["bear", T("optionSpeciesBear")],
+        ["dragon", T("optionSpeciesDragon")],
+        ["unicorn", T("optionSpeciesUnicorn")],
+        ["penguin", T("optionSpeciesPenguin")],
+        ["frog", T("optionSpeciesFrog")],
+        ["robot", T("optionSpeciesRobot")],
+        ["ghost", T("optionSpeciesGhost")],
+        ["slime", T("optionSpeciesSlime")],
+      ]) +
       '<div class="pd-group"><h3>' +
       T("groupNameTitle") +
       "</h3>" +
@@ -3597,6 +4175,17 @@
       T("groupLanguage") +
       '</h3><div class="pd-langrow">' +
       languageButtonsHtml() +
+      "</div></div>" +
+      '<div class="pd-group"><h3>' +
+      T("groupSaved") +
+      '</h3><div class="pd-saverow"><input type="text" id="pd-char-name" class="pd-charinput" maxlength="18" placeholder="' +
+      escapeAttr(T("placeholderCharName")) +
+      '" aria-label="' +
+      escapeAttr(T("labelSaveChar")) +
+      '"><button type="button" class="pd-chip pd-savechar" data-char-action="save">' +
+      escapeAttr(T("btnSaveChar")) +
+      '</button></div><div class="pd-charsaved" data-saved-chars>' +
+      savedCharsHtml() +
       "</div></div>" +
       thumbRow(T("labelAccessory"), "accessory", [
         ["none", T("optionAccNone")],
@@ -3615,6 +4204,7 @@
         ["bear", T("optionEarsBear")],
         ["fox", T("optionEarsFox")],
         ["dragon", T("optionEarsDragon")],
+        ["none", T("optionEarsNone")],
       ]) +
       thumbRow(T("labelHorn"), "hornStyle", [
         ["unicorn", T("optionHornUnicorn")],
@@ -3803,6 +4393,11 @@
         var value = t.getAttribute("data-value");
         if (!key || !Object.prototype.hasOwnProperty.call(DEFAULT_CUSTOM, key))
           return;
+        if (key === "species") {
+          applySpecies(value);
+          renderSavedChars();
+          return;
+        }
         cust[key] = sanitizeCustomValue(key, value);
         saveCustom();
         updateDesignInputStates();
@@ -3828,18 +4423,45 @@
     }
     panel.addEventListener("input", onControl);
     panel.addEventListener("change", onControl);
-    // Quick colour swatches: one tap sets the colour and refreshes previews.
-    panel.addEventListener("click", function (e) {
+    panel.addEventListener("keydown", function (e) {
       var t = e.target;
+      if (t && t.id === "pd-char-name" && e.key === "Enter") {
+        e.preventDefault();
+        saveCharacterFromInput();
+      }
+    });
+    // Saved-character actions, colour swatches and option picks all delegate
+    // through the panel so rebuilt cards keep working.
+    panel.addEventListener("click", function (e) {
+      var target = e.target;
       while (
-        t &&
-        t !== panel &&
-        (!t.getAttribute || !t.getAttribute("data-swatch"))
+        target &&
+        target !== panel &&
+        (!target.getAttribute ||
+          (!target.getAttribute("data-char-load") &&
+            !target.getAttribute("data-char-del") &&
+            !target.getAttribute("data-char-action") &&
+            !target.getAttribute("data-swatch")))
       )
-        t = t.parentNode;
-      if (!t || t === panel) return;
-      var key = t.getAttribute("data-swatch-key");
-      var val = t.getAttribute("data-swatch");
+        target = target.parentNode;
+      if (!target || target === panel) return;
+      var charAction = target.getAttribute("data-char-action");
+      if (charAction === "save") {
+        saveCharacterFromInput();
+        return;
+      }
+      var charLoad = target.getAttribute("data-char-load");
+      if (charLoad !== null && charLoad !== undefined && charLoad !== "") {
+        loadCharacterAt(Number(charLoad));
+        return;
+      }
+      var charDel = target.getAttribute("data-char-del");
+      if (charDel !== null && charDel !== undefined && charDel !== "") {
+        deleteCharacterAt(Number(charDel));
+        return;
+      }
+      var key = target.getAttribute("data-swatch-key");
+      var val = target.getAttribute("data-swatch");
       if (!key || !Object.prototype.hasOwnProperty.call(DEFAULT_CUSTOM, key))
         return;
       cust[key] = sanitizeCustomValue(key, val);
@@ -3920,14 +4542,29 @@
       /* ignore */
     }
   }
-  function setLanguage(lang) {
-    if (!TX[lang]) lang = "en";
-    cust.lang = lang;
-    saveCustom();
+  // One place every visible label is refreshed when the language changes, so
+  // no DOM button (Play, creator tools, race panel, scores) is left behind.
+  function refreshAllTextUI() {
     rebuildDesignPanel();
     applyLanguageChrome();
     designChromeState = "";
     syncDesignChrome();
+    if (titleUI && titleUI.scores) {
+      titleUI.scores.title = T("endlessScores") + " (B)";
+    }
+    if (racePanelOpen) {
+      renderRacePanel();
+      raceUpdateChrome();
+    }
+    if (editorOpen) renderEditorPanel();
+    syncTouchControls();
+    refreshTitleChrome(true);
+  }
+  function setLanguage(lang) {
+    if (!TX[lang]) lang = "en";
+    cust.lang = lang;
+    saveCustom();
+    refreshAllTextUI();
   }
   function cycleLanguage() {
     var idx = LANG_ORDER.indexOf(curLang());
@@ -4009,6 +4646,19 @@
         ".pd-btn{flex:1;border:3px solid #2b2340;border-radius:13px;padding:10px 6px;font:800 14px system-ui,'Segoe UI',Tahoma,sans-serif;background:#e9f6ff;color:#2b2340;cursor:pointer;box-shadow:0 3px 0 #2b2340}",
         ".pd-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b2340}",
         ".pd-btn.pd-primary{background:linear-gradient(135deg,#9ee8c4,#8fd9ff);flex:1.25}",
+        ".pd-saverow{display:flex;gap:6px;align-items:center;margin-bottom:7px}",
+        ".pd-charinput{flex:1;min-width:0;font:700 13px system-ui,'Segoe UI',Tahoma,sans-serif;color:#2b2340;border:2.5px solid #2b2340;border-radius:10px;background:#fff;padding:7px 9px;box-sizing:border-box}",
+        ".pd-savechar{flex:none;background:linear-gradient(135deg,#9ee8c4,#8fd9ff);padding:8px 12px}",
+        ".pd-char-empty{font-size:12px;font-weight:800;color:#8a7f92;padding:4px 0 2px;text-align:center}",
+        ".pd-char-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}",
+        ".pd-char-card{position:relative;min-width:0}",
+        ".pd-char-load{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:4px 3px 4px;border:3px solid #2b2340;border-radius:13px;background:#fff;cursor:pointer;box-shadow:0 3px 0 #2b2340;transition:transform .12s ease,box-shadow .12s ease}",
+        ".pd-char-load:hover{transform:translateY(-2px);box-shadow:0 5px 0 #2b2340}",
+        ".pd-char-load:active{transform:translateY(1px);box-shadow:0 1px 0 #2b2340}",
+        ".pd-char-art{width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:8px;background:#fff7ea;display:block}",
+        ".pd-char-name{font:800 10.5px/1.15 system-ui,'Segoe UI',Tahoma,sans-serif;color:#2b2340;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        ".pd-char-del{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:2.5px solid #2b2340;background:#ffd6dc;color:#8e1f3c;font:900 11px/1 system-ui,sans-serif;cursor:pointer;padding:0;box-shadow:0 2px 0 #2b2340}",
+        ".pd-char-del:active{transform:translateY(1px);box-shadow:none}",
         "@media (max-width:760px){.pd-panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:58vh;border-radius:22px;animation-name:pdPanelMobileIn}.pd-fab{right:12px;bottom:14px;font-size:16px;padding:10px 16px}.pd-brand{font-size:19px}.pd-tab{font-size:12px;padding:8px 2px}}",
       ].join("\n");
       (document.head || document.documentElement).appendChild(style);
@@ -4142,7 +4792,8 @@
         var t = thumbs[i];
         var key = t.getAttribute("data-key");
         var val = t.getAttribute("data-value");
-        if (key === "trailStyle" || key === "musicLead") continue;
+        if (key === "trailStyle" || key === "musicLead" || key === "species")
+          continue;
         var img = t.querySelector(".pd-thumb-art");
         if (!img) continue;
         var o = {};
@@ -4243,6 +4894,645 @@
     g.fill();
     g.restore();
   }
+  /* Species-specific bodies that do not use the round panda head: ghost,
+   * slime, robot, penguin and frog. Same 256-unit stage as the standard hero. */
+  function drawSpecialSpeciesArt(g, sp, o, t, motion, st) {
+    var ink = "#2b2340";
+    var fur = o.fur,
+      fur2 = o.fur2,
+      patch = o.patch;
+    var eyeCol = o.eyeColor,
+      cheek = o.cheek,
+      hornCol = o.hornColor,
+      accCol = o.accessoryColor,
+      pat = o.pattern;
+    var blink = st.blink,
+      air = st.airBorne,
+      runMoving = st.runMoving,
+      pain = st.pain;
+    g.lineJoin = "round";
+    g.lineCap = "round";
+    function crissCross(g2, ex, ey, col) {
+      g2.strokeStyle = col || ink;
+      g2.lineWidth = 8;
+      g2.lineCap = "round";
+      g2.beginPath();
+      g2.moveTo(ex - 10, ey - 10);
+      g2.lineTo(ex + 10, ey + 10);
+      g2.moveTo(ex + 10, ey - 10);
+      g2.lineTo(ex - 10, ey + 10);
+      g2.stroke();
+    }
+    if (sp === "ghost") {
+      var floatY = Math.sin(t * 2.4) * 4;
+      g.save();
+      g.translate(0, floatY * 0.5);
+      g.lineJoin = "round";
+      // Little floating hands.
+      for (var ga = -1; ga <= 1; ga += 2) {
+        g.beginPath();
+        g.ellipse(
+          128 + ga * 98,
+          154,
+          17,
+          23,
+          ga * (0.5 + Math.sin(t * 4) * 0.08),
+          0,
+          TAU,
+        );
+        g.fillStyle = colorCss(fur, 0.94);
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 8;
+        g.stroke();
+      }
+      // Wavy sheet body.
+      g.beginPath();
+      g.moveTo(128, 36);
+      g.bezierCurveTo(188, 36, 210, 88, 210, 144);
+      g.quadraticCurveTo(210, 190, 198, 204);
+      g.quadraticCurveTo(186 + Math.sin(t * 3) * 4, 222, 170, 204);
+      g.quadraticCurveTo(154, 188, 143, 208);
+      g.quadraticCurveTo(128, 228, 113, 208);
+      g.quadraticCurveTo(101, 190, 86, 204);
+      g.quadraticCurveTo(70 + Math.sin(t * 3 + 1) * 4, 222, 58, 204);
+      g.quadraticCurveTo(46, 190, 46, 144);
+      g.bezierCurveTo(46, 88, 68, 36, 128, 36);
+      g.closePath();
+      var gg = g.createLinearGradient(0, 40, 0, 220);
+      gg.addColorStop(0, colorCss(fur, 0.97));
+      gg.addColorStop(1, colorCss(fur2, 0.92));
+      g.fillStyle = gg;
+      g.fill();
+      g.strokeStyle = ink;
+      g.lineWidth = 8;
+      g.stroke();
+      g.fillStyle = "rgba(255,255,255,0.6)";
+      g.beginPath();
+      g.ellipse(86, 90, 20, 11, -0.5, 0, TAU);
+      g.fill();
+      if (pat === "stars") {
+        drawHeroStarShape(g, 78, 112, 9, patch, -0.2);
+        drawHeroStarShape(g, 180, 104, 8, patch, 0.3);
+        drawHeroStarShape(g, 128, 72, 7, patch, 0.1);
+      } else if (pat === "hearts") {
+        heroHeartPath(g, 78, 112, 8);
+        g.fillStyle = patch;
+        g.fill();
+        heroHeartPath(g, 180, 106, 7);
+        g.fill();
+      } else if (pat === "stripes") {
+        g.strokeStyle = colorCss(patch, 0.45);
+        g.lineWidth = 7;
+        g.beginPath();
+        g.moveTo(66, 180);
+        g.quadraticCurveTo(128, 198, 190, 180);
+        g.stroke();
+      }
+      g.fillStyle = colorCss(cheek, 0.75);
+      g.beginPath();
+      g.arc(74, 168, 12, 0, TAU);
+      g.arc(182, 168, 12, 0, TAU);
+      g.fill();
+      for (var ge = -1; ge <= 1; ge += 2) {
+        var gx = 128 + ge * 34,
+          gy = 140;
+        if (pain) crissCross(g, gx, gy, ink);
+        else if (blink) {
+          g.strokeStyle = ink;
+          g.lineWidth = 6;
+          g.beginPath();
+          g.moveTo(gx - 12, gy);
+          g.lineTo(gx + 12, gy);
+          g.stroke();
+        } else {
+          g.beginPath();
+          g.ellipse(gx, gy, 13, 17, 0, 0, TAU);
+          g.fillStyle = "#ffffff";
+          g.fill();
+          g.beginPath();
+          g.ellipse(gx + ge * 2, gy + 2, 7.5, 10, 0, 0, TAU);
+          g.fillStyle = eyeCol;
+          g.fill();
+          g.beginPath();
+          g.arc(gx + ge * 2 - 2.5, gy - 2, 2.8, 0, TAU);
+          g.fillStyle = "#ffffff";
+          g.fill();
+        }
+      }
+      if (pain || air) {
+        g.beginPath();
+        g.ellipse(128, 174, 9, 11, 0, 0, TAU);
+        g.fillStyle = "#6d2947";
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 4.5;
+        g.stroke();
+      } else {
+        g.strokeStyle = ink;
+        g.lineWidth = 5;
+        g.beginPath();
+        g.arc(128, 166, 12, 0.12 * Math.PI, 0.88 * Math.PI);
+        g.stroke();
+      }
+      g.restore();
+      return;
+    }
+    if (sp === "slime") {
+      var sq = 1 + Math.sin(t * 3.2) * 0.03 + (air ? 0.06 : 0);
+      g.save();
+      g.translate(128, 214);
+      g.scale(1 / sq, sq);
+      g.translate(-128, -214);
+      g.fillStyle = "rgba(43,35,64,0.14)";
+      g.beginPath();
+      g.ellipse(128, 224, 86, 12, 0, 0, TAU);
+      g.fill();
+      g.beginPath();
+      g.moveTo(44, 204);
+      g.bezierCurveTo(28, 156, 52, 74, 128, 66);
+      g.bezierCurveTo(204, 74, 228, 156, 212, 204);
+      g.quadraticCurveTo(198, 222, 180, 208);
+      g.quadraticCurveTo(162, 224, 146, 210);
+      g.quadraticCurveTo(128, 226, 110, 210);
+      g.quadraticCurveTo(94, 224, 76, 208);
+      g.quadraticCurveTo(58, 222, 44, 204);
+      g.closePath();
+      var sg = g.createRadialGradient(96, 110, 12, 128, 160, 104);
+      sg.addColorStop(0, colorCss(fur2, 0.96));
+      sg.addColorStop(0.5, colorCss(fur, 0.94));
+      sg.addColorStop(1, colorCss(patch, 0.55));
+      g.fillStyle = sg;
+      g.fill();
+      g.strokeStyle = ink;
+      g.lineWidth = 8;
+      g.stroke();
+      g.fillStyle = "rgba(255,255,255,0.6)";
+      g.beginPath();
+      g.ellipse(88, 104, 18, 10, -0.6, 0, TAU);
+      g.fill();
+      g.beginPath();
+      g.arc(72, 124, 4.5, 0, TAU);
+      g.fill();
+      g.strokeStyle = "rgba(255,255,255,0.75)";
+      g.lineWidth = 3.5;
+      for (var sb = 0; sb < 3; sb++) {
+        var bx = 168 + Math.sin(t * 2 + sb) * 6;
+        var by = 88 + ((t * 14 + sb * 22) % 34);
+        g.globalAlpha = 0.6;
+        g.beginPath();
+        g.arc(bx, by, 5 + sb * 1.5, 0, TAU);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      if (pat === "stars") {
+        drawHeroStarShape(g, 86, 132, 8, patch, -0.2);
+        drawHeroStarShape(g, 172, 122, 7, patch, 0.3);
+      } else if (pat === "hearts") {
+        heroHeartPath(g, 86, 132, 7);
+        g.fillStyle = patch;
+        g.fill();
+        heroHeartPath(g, 172, 124, 6);
+        g.fill();
+      } else if (pat === "stripes") {
+        g.strokeStyle = colorCss(patch, 0.35);
+        g.lineWidth = 7;
+        g.beginPath();
+        g.moveTo(56, 180);
+        g.quadraticCurveTo(128, 200, 200, 180);
+        g.stroke();
+      }
+      g.fillStyle = colorCss(cheek, 0.8);
+      g.beginPath();
+      g.arc(74, 176, 12, 0, TAU);
+      g.arc(182, 176, 12, 0, TAU);
+      g.fill();
+      for (var se = -1; se <= 1; se += 2) {
+        var sx = 128 + se * 36,
+          sy = 148;
+        if (pain) crissCross(g, sx, sy, ink);
+        else if (blink) {
+          g.strokeStyle = ink;
+          g.lineWidth = 6;
+          g.beginPath();
+          g.moveTo(sx - 12, sy);
+          g.lineTo(sx + 12, sy);
+          g.stroke();
+        } else {
+          g.beginPath();
+          g.ellipse(sx, sy, 14, 18, 0, 0, TAU);
+          g.fillStyle = "#ffffff";
+          g.fill();
+          g.strokeStyle = "rgba(43,35,64,0.35)";
+          g.lineWidth = 2.5;
+          g.stroke();
+          g.beginPath();
+          g.ellipse(sx + se * 2, sy + 3, 8, 10.5, 0, 0, TAU);
+          g.fillStyle = eyeCol;
+          g.fill();
+          g.beginPath();
+          g.arc(sx + se * 2 - 2.5, sy - 1, 3, 0, TAU);
+          g.fillStyle = "#ffffff";
+          g.fill();
+        }
+      }
+      g.strokeStyle = ink;
+      g.lineWidth = 5;
+      if (pain || air) {
+        g.beginPath();
+        g.ellipse(128, 180, 10, 9, 0, 0, TAU);
+        g.fillStyle = "#6d2947";
+        g.fill();
+        g.stroke();
+      } else {
+        g.beginPath();
+        g.arc(128, 172, 16, 0.12 * Math.PI, 0.88 * Math.PI);
+        g.stroke();
+      }
+      g.restore();
+      return;
+    }
+    if (sp === "robot") {
+      g.save();
+      g.translate(Math.sin(t * 2.6) * 1.5, 0);
+      // Antenna.
+      g.strokeStyle = ink;
+      g.lineWidth = 12;
+      g.beginPath();
+      g.moveTo(128, 66);
+      g.quadraticCurveTo(128, 44, 142, 30);
+      g.stroke();
+      g.strokeStyle = hornCol;
+      g.lineWidth = 6;
+      g.beginPath();
+      g.moveTo(128, 66);
+      g.quadraticCurveTo(128, 44, 142, 30);
+      g.stroke();
+      g.beginPath();
+      g.arc(144, 28, 12, 0, TAU);
+      g.fillStyle = accCol;
+      g.fill();
+      g.strokeStyle = ink;
+      g.lineWidth = 6;
+      g.stroke();
+      drawHeroStarShape(g, 144, 28, 5, "rgba(255,255,255,0.85)", t);
+      // Side speakers.
+      for (var rs = -1; rs <= 1; rs += 2) {
+        g.beginPath();
+        if (g.roundRect) g.roundRect(128 + rs * 86 - 14, 112, 28, 58, 10);
+        else g.rect(128 + rs * 86 - 14, 112, 28, 58);
+        g.fillStyle = o.earColor;
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 7;
+        g.stroke();
+      }
+      // Head box.
+      g.beginPath();
+      if (g.roundRect) g.roundRect(44, 62, 168, 164, 34);
+      else g.rect(44, 62, 168, 164);
+      var rg = g.createLinearGradient(0, 62, 0, 226);
+      rg.addColorStop(0, colorCss(fur2));
+      rg.addColorStop(0.55, colorCss(fur));
+      rg.addColorStop(1, colorCss(patch, 0.55));
+      g.fillStyle = rg;
+      g.fill();
+      g.strokeStyle = ink;
+      g.lineWidth = 8;
+      g.stroke();
+      g.fillStyle = accCol;
+      for (var rb = -1; rb <= 1; rb += 2) {
+        g.beginPath();
+        g.arc(128 + rb * 72, 202, 5.5, 0, TAU);
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 3;
+        g.stroke();
+      }
+      // Visor.
+      g.beginPath();
+      if (g.roundRect) g.roundRect(62, 102, 132, 62, 22);
+      else g.rect(62, 102, 132, 62);
+      g.fillStyle = "#2b2340";
+      g.fill();
+      var eyeGlow = 0.75 + 0.25 * Math.sin(t * 7);
+      for (var le = -1; le <= 1; le += 2) {
+        var lx = 128 + le * 32,
+          ly = 133;
+        if (pain) {
+          g.strokeStyle = "#ff5d6f";
+          g.lineWidth = 8;
+          g.beginPath();
+          g.moveTo(lx - 10, ly - 10);
+          g.lineTo(lx + 10, ly + 10);
+          g.moveTo(lx + 10, ly - 10);
+          g.lineTo(lx - 10, ly + 10);
+          g.stroke();
+        } else if (blink) {
+          g.fillStyle = eyeCol;
+          g.fillRect(lx - 12, ly - 2, 24, 5);
+        } else {
+          g.fillStyle = eyeCol;
+          g.globalAlpha = eyeGlow;
+          if (g.roundRect) {
+            g.beginPath();
+            g.roundRect(lx - 12, ly - 14, 24, 28, 10);
+            g.fill();
+          } else g.fillRect(lx - 12, ly - 14, 24, 28);
+          g.globalAlpha = 1;
+          g.fillStyle = "#ffffff";
+          g.beginPath();
+          g.arc(lx - 4, ly - 5, 3.5, 0, TAU);
+          g.fill();
+        }
+      }
+      // Speaker mouth.
+      if (pain || air) {
+        g.beginPath();
+        g.ellipse(128, 186, 10, 9, 0, 0, TAU);
+        g.fillStyle = "#ff5d6f";
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 4;
+        g.stroke();
+      } else {
+        g.strokeStyle = eyeCol;
+        g.lineWidth = 6;
+        g.beginPath();
+        g.moveTo(106, 188);
+        g.quadraticCurveTo(128, 198, 150, 188);
+        g.stroke();
+      }
+      g.fillStyle = colorCss(patch, 0.65);
+      g.beginPath();
+      g.arc(62, 80, 4.5, 0, TAU);
+      g.arc(194, 80, 4.5, 0, TAU);
+      g.fill();
+      if (pat === "stars") drawHeroStarShape(g, 128, 84, 7, accCol, t * 0.4);
+      else if (pat === "hearts") {
+        heroHeartPath(g, 128, 86, 6);
+        g.fillStyle = accCol;
+        g.fill();
+      }
+      g.restore();
+      return;
+    }
+    if (sp === "penguin") {
+      var waddle = runMoving
+        ? Math.sin(t * 17) * 0.085
+        : Math.sin(t * 2.6) * 0.03;
+      var hopY = air ? 6 : Math.abs(Math.sin(t * 17)) * 2;
+      g.save();
+      g.translate(128, 214);
+      g.rotate(waddle);
+      g.translate(-128, -214 - hopY);
+      // Orange feet step in time.
+      for (var pf = -1; pf <= 1; pf += 2) {
+        var stepP = runMoving
+          ? Math.sin(t * 17 + (pf > 0 ? Math.PI : 0)) * 8
+          : 0;
+        g.save();
+        g.translate(128 + pf * 34, 224 - Math.max(0, stepP) * 0.4);
+        g.rotate(pf * 0.15 + stepP * 0.02);
+        g.beginPath();
+        g.ellipse(pf * 10, 0, 28, 12, 0, 0, TAU);
+        g.fillStyle = colorCss(hornCol);
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 6;
+        g.stroke();
+        g.restore();
+      }
+      // Flippers.
+      for (var fl = -1; fl <= 1; fl += 2) {
+        g.save();
+        g.translate(128 + fl * 74, 150);
+        g.rotate(fl * (0.32 + Math.sin(t * 8 + fl) * 0.12 + (air ? 0.55 : 0)));
+        g.beginPath();
+        g.ellipse(fl * 16, 0, 20, 46, 0, 0, TAU);
+        g.fillStyle = colorCss(fur);
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 8;
+        g.stroke();
+        g.restore();
+      }
+      // Body.
+      g.beginPath();
+      g.ellipse(128, 140, 82, 92, 0, 0, TAU);
+      g.fillStyle = colorCss(fur);
+      g.fill();
+      g.strokeStyle = ink;
+      g.lineWidth = 8;
+      g.stroke();
+      // White belly and face mask.
+      g.beginPath();
+      g.ellipse(128, 164, 54, 64, 0, 0, TAU);
+      g.fillStyle = colorCss(fur2);
+      g.fill();
+      g.beginPath();
+      g.ellipse(100, 126, 34, 38, -0.15, 0, TAU);
+      g.ellipse(156, 126, 34, 38, 0.15, 0, TAU);
+      g.fill();
+      if (pat === "stars") {
+        drawHeroStarShape(g, 128, 190, 8, patch, t * 0.3);
+        drawHeroStarShape(g, 108, 172, 5, patch, -0.3);
+        drawHeroStarShape(g, 148, 172, 5, patch, 0.3);
+      } else if (pat === "hearts") {
+        heroHeartPath(g, 128, 192, 8);
+        g.fillStyle = patch;
+        g.fill();
+      }
+      g.fillStyle = colorCss(cheek, 0.8);
+      g.beginPath();
+      g.arc(78, 152, 12, 0, TAU);
+      g.arc(178, 152, 12, 0, TAU);
+      g.fill();
+      for (var pe = -1; pe <= 1; pe += 2) {
+        var pex = 128 + pe * 27,
+          pey = 120;
+        if (pain) crissCross(g, pex, pey, ink);
+        else if (blink) {
+          g.strokeStyle = ink;
+          g.lineWidth = 6;
+          g.beginPath();
+          g.moveTo(pex - 11, pey);
+          g.lineTo(pex + 11, pey);
+          g.stroke();
+        } else {
+          g.beginPath();
+          g.ellipse(pex, pey, 11.5, 13.5, 0, 0, TAU);
+          g.fillStyle = "#ffffff";
+          g.fill();
+          g.strokeStyle = "rgba(43,35,64,0.4)";
+          g.lineWidth = 2.5;
+          g.stroke();
+          g.beginPath();
+          g.arc(pex + pe * 1, pey + 2.5, 7, 0, TAU);
+          g.fillStyle = eyeCol;
+          g.fill();
+          g.beginPath();
+          g.arc(pex + pe * 1 - 2.4, pey - 0.5, 2.6, 0, TAU);
+          g.fillStyle = "#ffffff";
+          g.fill();
+        }
+      }
+      // Beak.
+      g.beginPath();
+      g.moveTo(112, 142);
+      g.quadraticCurveTo(128, 134, 144, 142);
+      g.quadraticCurveTo(138, 152, 128, 156);
+      g.quadraticCurveTo(118, 152, 112, 142);
+      g.closePath();
+      g.fillStyle = colorCss(hornCol);
+      g.fill();
+      g.strokeStyle = ink;
+      g.lineWidth = 5;
+      g.stroke();
+      if (pain || air) {
+        g.beginPath();
+        g.ellipse(128, 162, 8, 9, 0, 0, TAU);
+        g.fillStyle = "#6d2947";
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 4;
+        g.stroke();
+      }
+      g.restore();
+      return;
+    }
+    if (sp === "frog") {
+      var squat = 1 + Math.sin(t * 2.8) * 0.025 + (air ? -0.05 : 0);
+      g.save();
+      g.translate(128, 220);
+      g.scale(1 / squat, squat);
+      g.translate(-128, -220);
+      // Back feet with toes.
+      for (var ff = -1; ff <= 1; ff += 2) {
+        var stepF = runMoving
+          ? Math.max(0, Math.sin(t * 17 + (ff > 0 ? Math.PI : 0))) * 10
+          : 0;
+        g.save();
+        g.translate(128 + ff * 56, 222 - stepF);
+        g.beginPath();
+        g.ellipse(0, 0, 32, 13, ff * 0.12, 0, TAU);
+        g.fillStyle = colorCss(patch, 0.9);
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 6;
+        g.stroke();
+        for (var toe = -1; toe <= 1; toe++) {
+          g.beginPath();
+          g.arc(ff * 24, toe * 9, 5, 0, TAU);
+          g.fillStyle = colorCss(patch);
+          g.fill();
+        }
+        g.restore();
+      }
+      // Wide body.
+      g.beginPath();
+      g.ellipse(128, 154, 96, 76, 0, 0, TAU);
+      g.fillStyle = colorCss(fur);
+      g.fill();
+      g.strokeStyle = ink;
+      g.lineWidth = 8;
+      g.stroke();
+      g.beginPath();
+      g.ellipse(128, 190, 58, 32, 0, 0, TAU);
+      g.fillStyle = colorCss(fur2, 0.92);
+      g.fill();
+      if (pat === "stars") {
+        drawHeroStarShape(g, 128, 92, 9, patch, t * 0.3);
+        drawHeroStarShape(g, 92, 102, 6, patch, -0.3);
+        drawHeroStarShape(g, 164, 102, 6, patch, 0.3);
+      } else if (pat === "stripes") {
+        g.strokeStyle = colorCss(patch, 0.5);
+        g.lineWidth = 8;
+        g.beginPath();
+        g.moveTo(70, 100);
+        g.quadraticCurveTo(128, 84, 186, 100);
+        g.moveTo(60, 122);
+        g.quadraticCurveTo(128, 106, 196, 122);
+        g.stroke();
+      } else if (pat === "hearts") {
+        heroHeartPath(g, 128, 96, 9);
+        g.fillStyle = patch;
+        g.fill();
+      }
+      // Eye bumps.
+      for (var fe = -1; fe <= 1; fe += 2) {
+        var fx = 128 + fe * 48,
+          fy = 80;
+        g.beginPath();
+        g.arc(fx, fy, 32, 0, TAU);
+        g.fillStyle = colorCss(fur);
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 8;
+        g.stroke();
+        if (pain) crissCross(g, fx, fy, ink);
+        else if (blink) {
+          g.strokeStyle = ink;
+          g.lineWidth = 6;
+          g.beginPath();
+          g.moveTo(fx - 13, fy);
+          g.lineTo(fx + 13, fy);
+          g.stroke();
+        } else {
+          g.beginPath();
+          g.arc(fx, fy, 21, 0, TAU);
+          g.fillStyle = "#ffffff";
+          g.fill();
+          g.strokeStyle = "rgba(43,35,64,0.3)";
+          g.lineWidth = 3;
+          g.stroke();
+          g.beginPath();
+          g.arc(fx + fe * 2, fy + 2, 12, 0, TAU);
+          g.fillStyle = eyeCol;
+          g.fill();
+          g.beginPath();
+          g.arc(fx + fe * 2 - 4, fy - 3, 4.5, 0, TAU);
+          g.fillStyle = "#ffffff";
+          g.fill();
+        }
+      }
+      g.fillStyle = colorCss(cheek, 0.8);
+      g.beginPath();
+      g.arc(66, 168, 13, 0, TAU);
+      g.arc(190, 168, 13, 0, TAU);
+      g.fill();
+      g.fillStyle = ink;
+      g.beginPath();
+      g.arc(118, 128, 3.5, 0, TAU);
+      g.arc(138, 128, 3.5, 0, TAU);
+      g.fill();
+      g.strokeStyle = ink;
+      g.lineWidth = 6;
+      if (pain || air) {
+        g.beginPath();
+        g.ellipse(128, 160, 20, 15, 0, 0, TAU);
+        g.fillStyle = "#6d2947";
+        g.fill();
+        g.stroke();
+        g.fillStyle = "#ff8fa8";
+        g.beginPath();
+        g.ellipse(128, 165, 11, 6, 0, 0, TAU);
+        g.fill();
+      } else {
+        g.beginPath();
+        g.moveTo(76, 152);
+        g.quadraticCurveTo(128, 176, 180, 152);
+        g.stroke();
+        g.strokeStyle = "rgba(43,35,64,0.35)";
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(104, 156, 12, 0.1 * Math.PI, 0.9 * Math.PI);
+        g.stroke();
+      }
+      g.restore();
+      return;
+    }
+  }
   function drawCustomHeroArt(g, size, o, t, motion) {
     var ink = "#2b2340";
     var runMoving = !!(motion && motion.run);
@@ -4308,419 +5598,586 @@
       drawHeroStarShape(g, 210, 104, 10, "rgba(255,255,255,0.85)", -t * 0.5);
     }
 
-    // Ears.
-    var earType = o.earStyle;
-    if (earType === "panda" || earType === "bear") {
-      for (var es = -1; es <= 1; es += 2) {
-        var ex = 128 + es * (56 + earWiggle * 0.35);
-        var ey = 72 - Math.abs(earWiggle) * 0.55;
-        g.beginPath();
-        g.arc(ex, ey, 31, 0, TAU);
-        g.fillStyle = earType === "panda" ? patch : fur;
-        g.fill();
-        g.strokeStyle = ink;
-        g.lineWidth = 8;
-        g.stroke();
-        g.beginPath();
-        g.arc(ex, ey, 13, 0, TAU);
-        g.fillStyle = earCol;
-        g.fill();
-        g.strokeStyle = "rgba(43,35,64,0.28)";
-        g.lineWidth = 3;
-        g.stroke();
-      }
-    } else if (earType === "cat" || earType === "fox" || earType === "dragon") {
-      var earH = earType === "fox" ? 36 : earType === "dragon" ? 30 : 44;
-      for (var ec = -1; ec <= 1; ec += 2) {
-        g.save();
-        g.translate(128, 0);
-        g.scale(ec, 1);
-        g.rotate(0.035 * earWiggle + (airBorne ? 0.05 : 0));
-        g.beginPath();
-        g.moveTo(-78, 122);
-        g.lineTo(-66, earH + 14);
-        g.lineTo(-18, 82);
-        g.closePath();
-        g.fillStyle = fur;
-        g.fill();
-        g.strokeStyle = ink;
-        g.lineWidth = 8;
-        g.stroke();
-        g.beginPath();
-        g.moveTo(-68, 106);
-        g.lineTo(-61, earH + 32);
-        g.lineTo(-36, 88);
-        g.closePath();
-        g.fillStyle = earCol;
-        g.fill();
-        if (earType === "dragon") {
+    var species =
+      CUSTOM_LISTS.species.indexOf(o.species) >= 0 ? o.species : "panda";
+    var specialSpecies =
+      species === "ghost" ||
+      species === "slime" ||
+      species === "robot" ||
+      species === "penguin" ||
+      species === "frog";
+    var painAmt = motion && motion.pain ? clamp(motion.pain, 0, 1) : 0;
+    if (specialSpecies) {
+      drawSpecialSpeciesArt(g, species, o, t, motion, {
+        blink: blink,
+        airBorne: airBorne,
+        runMoving: runMoving,
+        pain: painAmt > 0,
+      });
+    } else {
+      // Ears.
+      var earType = o.earStyle;
+      if (earType === "none") {
+        /* no ears */
+      } else if (earType === "panda" || earType === "bear") {
+        for (var es = -1; es <= 1; es += 2) {
+          var ex = 128 + es * (56 + earWiggle * 0.35);
+          var ey = 72 - Math.abs(earWiggle) * 0.55;
           g.beginPath();
-          g.moveTo(-64, earH + 12);
-          g.lineTo(-54, earH - 6);
-          g.lineTo(-48, earH + 18);
-          g.closePath();
-          g.fillStyle = accCol;
+          g.arc(ex, ey, 31, 0, TAU);
+          g.fillStyle = earType === "panda" ? patch : fur;
           g.fill();
           g.strokeStyle = ink;
-          g.lineWidth = 5;
+          g.lineWidth = 8;
+          g.stroke();
+          g.beginPath();
+          g.arc(ex, ey, 13, 0, TAU);
+          g.fillStyle = earCol;
+          g.fill();
+          g.strokeStyle = "rgba(43,35,64,0.28)";
+          g.lineWidth = 3;
           g.stroke();
         }
-        g.restore();
+      } else if (
+        earType === "cat" ||
+        earType === "fox" ||
+        earType === "dragon"
+      ) {
+        var earH = earType === "fox" ? 36 : earType === "dragon" ? 30 : 44;
+        for (var ec = -1; ec <= 1; ec += 2) {
+          g.save();
+          g.translate(128, 0);
+          g.scale(ec, 1);
+          g.rotate(0.035 * earWiggle + (airBorne ? 0.05 : 0));
+          g.beginPath();
+          g.moveTo(-78, 122);
+          g.lineTo(-66, earH + 14);
+          g.lineTo(-18, 82);
+          g.closePath();
+          g.fillStyle = fur;
+          g.fill();
+          g.strokeStyle = ink;
+          g.lineWidth = 8;
+          g.stroke();
+          g.beginPath();
+          g.moveTo(-68, 106);
+          g.lineTo(-61, earH + 32);
+          g.lineTo(-36, 88);
+          g.closePath();
+          g.fillStyle = earCol;
+          g.fill();
+          if (earType === "dragon") {
+            g.beginPath();
+            g.moveTo(-64, earH + 12);
+            g.lineTo(-54, earH - 6);
+            g.lineTo(-48, earH + 18);
+            g.closePath();
+            g.fillStyle = accCol;
+            g.fill();
+            g.strokeStyle = ink;
+            g.lineWidth = 5;
+            g.stroke();
+          }
+          g.restore();
+        }
+      } else if (earType === "bunny") {
+        for (var eb = -1; eb <= 1; eb += 2) {
+          g.save();
+          g.translate(128 + eb * 42, 42);
+          g.rotate(
+            eb * (0.16 + 0.035 * earWiggle) + (airBorne ? -eb * 0.1 : 0),
+          );
+          g.beginPath();
+          g.ellipse(0, 0, 23, 58, 0, 0, TAU);
+          g.fillStyle = fur;
+          g.fill();
+          g.strokeStyle = ink;
+          g.lineWidth = 8;
+          g.stroke();
+          g.beginPath();
+          g.ellipse(0, 7, 11, 38, 0, 0, TAU);
+          g.fillStyle = earCol;
+          g.fill();
+          g.restore();
+        }
       }
-    } else if (earType === "bunny") {
-      for (var eb = -1; eb <= 1; eb += 2) {
-        g.save();
-        g.translate(128 + eb * 42, 42);
-        g.rotate(eb * (0.16 + 0.035 * earWiggle) + (airBorne ? -eb * 0.1 : 0));
+
+      // Horn styles.
+      if (o.hornStyle === "unicorn") {
         g.beginPath();
-        g.ellipse(0, 0, 23, 58, 0, 0, TAU);
-        g.fillStyle = fur;
+        g.moveTo(110, 88);
+        g.lineTo(128, 12);
+        g.lineTo(146, 88);
+        g.closePath();
+        g.fillStyle = hornCol;
         g.fill();
         g.strokeStyle = ink;
         g.lineWidth = 8;
         g.stroke();
+        g.strokeStyle = colorCss(
+          mixColor(hexToRgb(hornCol), [43, 35, 64], 0.4),
+          0.9,
+        );
+        g.lineWidth = 5;
         g.beginPath();
-        g.ellipse(0, 7, 11, 38, 0, 0, TAU);
-        g.fillStyle = earCol;
+        g.moveTo(118, 64);
+        g.lineTo(138, 64);
+        g.moveTo(123, 44);
+        g.lineTo(133, 44);
+        g.stroke();
+        g.fillStyle = "rgba(255,255,255,0.55)";
+        g.beginPath();
+        g.moveTo(126, 26);
+        g.lineTo(131, 32);
+        g.lineTo(123, 38);
+        g.closePath();
         g.fill();
-        g.restore();
+      } else if (o.hornStyle === "antenna") {
+        g.strokeStyle = ink;
+        g.lineWidth = 11;
+        g.beginPath();
+        g.moveTo(128, 58);
+        g.quadraticCurveTo(124, 30, 136, 18);
+        g.stroke();
+        g.strokeStyle = hornCol;
+        g.lineWidth = 5;
+        g.beginPath();
+        g.moveTo(128, 58);
+        g.quadraticCurveTo(124, 30, 136, 18);
+        g.stroke();
+        g.beginPath();
+        g.arc(138, 16, 11, 0, TAU);
+        g.fillStyle = accCol;
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 5;
+        g.stroke();
+        drawHeroStarShape(g, 138, 16, 5, "rgba(255,255,255,0.8)", t);
+      } else if (o.hornStyle === "antlers") {
+        for (var side = -1; side <= 1; side += 2) {
+          g.save();
+          g.translate(128, 0);
+          g.scale(side, 1);
+          g.strokeStyle = ink;
+          g.lineWidth = 15;
+          g.beginPath();
+          g.moveTo(-28, 68);
+          g.quadraticCurveTo(-50, 44, -54, 14);
+          g.moveTo(-44, 44);
+          g.lineTo(-72, 28);
+          g.moveTo(-50, 28);
+          g.lineTo(-42, 4);
+          g.stroke();
+          g.strokeStyle = hornCol;
+          g.lineWidth = 8;
+          g.beginPath();
+          g.moveTo(-28, 68);
+          g.quadraticCurveTo(-50, 44, -54, 14);
+          g.moveTo(-44, 44);
+          g.lineTo(-72, 28);
+          g.moveTo(-50, 28);
+          g.lineTo(-42, 4);
+          g.stroke();
+          g.restore();
+        }
       }
-    }
 
-    // Horn styles.
-    if (o.hornStyle === "unicorn") {
+      // Dragon back ridges poke above the head outline.
+      if (species === "dragon") {
+        var ridges = [
+          [72, 64, 22],
+          [128, 54, 30],
+          [184, 64, 22],
+        ];
+        for (var ri = 0; ri < ridges.length; ri++) {
+          var rd = ridges[ri];
+          g.beginPath();
+          g.moveTo(rd[0] - 17, rd[1] + 22);
+          g.lineTo(rd[0], rd[1] - rd[2]);
+          g.lineTo(rd[0] + 17, rd[1] + 22);
+          g.closePath();
+          g.fillStyle = hornCol;
+          g.fill();
+          g.strokeStyle = ink;
+          g.lineWidth = 6;
+          g.lineJoin = "round";
+          g.stroke();
+        }
+      }
+      // Head with soft gradient and paper-cut outline.
+      var hg = g.createRadialGradient(96, 94, 18, 128, 138, 98);
+      hg.addColorStop(0, css(furLight));
+      hg.addColorStop(0.6, css(furRgb));
+      hg.addColorStop(1, css(furShade));
       g.beginPath();
-      g.moveTo(110, 88);
-      g.lineTo(128, 12);
-      g.lineTo(146, 88);
-      g.closePath();
-      g.fillStyle = hornCol;
+      g.arc(128, 138, 88, 0, TAU);
+      g.fillStyle = hg;
       g.fill();
       g.strokeStyle = ink;
       g.lineWidth = 8;
       g.stroke();
-      g.strokeStyle = colorCss(
-        mixColor(hexToRgb(hornCol), [43, 35, 64], 0.4),
-        0.9,
-      );
-      g.lineWidth = 5;
-      g.beginPath();
-      g.moveTo(118, 64);
-      g.lineTo(138, 64);
-      g.moveTo(123, 44);
-      g.lineTo(133, 44);
-      g.stroke();
-      g.fillStyle = "rgba(255,255,255,0.55)";
-      g.beginPath();
-      g.moveTo(126, 26);
-      g.lineTo(131, 32);
-      g.lineTo(123, 38);
-      g.closePath();
-      g.fill();
-    } else if (o.hornStyle === "antenna") {
-      g.strokeStyle = ink;
-      g.lineWidth = 11;
-      g.beginPath();
-      g.moveTo(128, 58);
-      g.quadraticCurveTo(124, 30, 136, 18);
-      g.stroke();
-      g.strokeStyle = hornCol;
-      g.lineWidth = 5;
-      g.beginPath();
-      g.moveTo(128, 58);
-      g.quadraticCurveTo(124, 30, 136, 18);
-      g.stroke();
-      g.beginPath();
-      g.arc(138, 16, 11, 0, TAU);
-      g.fillStyle = accCol;
-      g.fill();
-      g.strokeStyle = ink;
-      g.lineWidth = 5;
-      g.stroke();
-      drawHeroStarShape(g, 138, 16, 5, "rgba(255,255,255,0.8)", t);
-    } else if (o.hornStyle === "antlers") {
-      for (var side = -1; side <= 1; side += 2) {
-        g.save();
-        g.translate(128, 0);
-        g.scale(side, 1);
-        g.strokeStyle = ink;
-        g.lineWidth = 15;
-        g.beginPath();
-        g.moveTo(-28, 68);
-        g.quadraticCurveTo(-50, 44, -54, 14);
-        g.moveTo(-44, 44);
-        g.lineTo(-72, 28);
-        g.moveTo(-50, 28);
-        g.lineTo(-42, 4);
-        g.stroke();
-        g.strokeStyle = hornCol;
-        g.lineWidth = 8;
-        g.beginPath();
-        g.moveTo(-28, 68);
-        g.quadraticCurveTo(-50, 44, -54, 14);
-        g.moveTo(-44, 44);
-        g.lineTo(-72, 28);
-        g.moveTo(-50, 28);
-        g.lineTo(-42, 4);
-        g.stroke();
-        g.restore();
+      // Fox cheek fluff tufts.
+      if (species === "fox") {
+        for (var fc = -1; fc <= 1; fc += 2) {
+          g.save();
+          g.translate(128, 0);
+          g.scale(fc, 1);
+          g.beginPath();
+          g.moveTo(-82, 150);
+          g.lineTo(-106, 142);
+          g.lineTo(-92, 164);
+          g.lineTo(-108, 172);
+          g.lineTo(-86, 180);
+          g.closePath();
+          g.fillStyle = css(mixColor(furRgb, [255, 255, 255], 0.5));
+          g.fill();
+          g.strokeStyle = ink;
+          g.lineWidth = 7;
+          g.lineJoin = "round";
+          g.stroke();
+          g.restore();
+        }
       }
-    }
 
-    // Head with soft gradient and paper-cut outline.
-    var hg = g.createRadialGradient(96, 94, 18, 128, 138, 98);
-    hg.addColorStop(0, css(furLight));
-    hg.addColorStop(0.6, css(furRgb));
-    hg.addColorStop(1, css(furShade));
-    g.beginPath();
-    g.arc(128, 138, 88, 0, TAU);
-    g.fillStyle = hg;
-    g.fill();
-    g.strokeStyle = ink;
-    g.lineWidth = 8;
-    g.stroke();
-
-    // Markings.
-    if (o.pattern === "panda") {
-      g.save();
-      g.translate(100, 133);
-      g.rotate(-0.3);
-      g.beginPath();
-      g.ellipse(0, 0, 23.5, 29.5, 0, 0, TAU);
-      g.fillStyle = patch;
-      g.fill();
-      g.restore();
-      g.save();
-      g.translate(156, 133);
-      g.rotate(0.3);
-      g.beginPath();
-      g.ellipse(0, 0, 23.5, 29.5, 0, 0, TAU);
-      g.fillStyle = patch;
-      g.fill();
-      g.restore();
-    } else if (o.pattern === "stripes") {
-      g.strokeStyle = colorCss(patch, 0.9);
-      g.lineWidth = 9;
-      g.beginPath();
-      g.moveTo(98, 80);
-      g.quadraticCurveTo(128, 93, 158, 80);
-      g.moveTo(93, 98);
-      g.quadraticCurveTo(128, 113, 163, 98);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(44, 140);
-      g.quadraticCurveTo(54, 148, 58, 160);
-      g.moveTo(212, 140);
-      g.quadraticCurveTo(202, 148, 198, 160);
-      g.stroke();
-    } else if (o.pattern === "stars") {
-      drawHeroStarShape(g, 100, 96, 13, patch, -0.2);
-      drawHeroStarShape(g, 154, 88, 10, patch, 0.3);
-      drawHeroStarShape(g, 128, 112, 8, patch, 0.1);
-      drawHeroStarShape(g, 62, 144, 9, patch, 0.2);
-      drawHeroStarShape(g, 194, 144, 9, patch, -0.2);
-    } else if (o.pattern === "hearts") {
-      heroHeartPath(g, 100, 96, 12);
-      g.fillStyle = patch;
-      g.fill();
-      heroHeartPath(g, 156, 92, 9);
-      g.fill();
-      heroHeartPath(g, 128, 106, 7);
-      g.fill();
-      heroHeartPath(g, 62, 146, 8);
-      g.fill();
-      heroHeartPath(g, 194, 146, 8);
-      g.fill();
-    }
-
-    // Muzzle.
-    g.beginPath();
-    g.ellipse(128, 160, 38, 25, 0, 0, TAU);
-    g.fillStyle = colorCss(o.fur2, 0.88);
-    g.fill();
-    g.strokeStyle = "rgba(43,35,64,0.2)";
-    g.lineWidth = 4;
-    g.stroke();
-
-    // Cheeks and freckles.
-    g.fillStyle = colorCss(cheek, 0.86);
-    g.beginPath();
-    g.arc(74, 167, 13.5, 0, TAU);
-    g.arc(182, 167, 13.5, 0, TAU);
-    g.fill();
-    g.fillStyle = "rgba(255,255,255,0.6)";
-    g.beginPath();
-    g.arc(69, 162.5, 3.8, 0, TAU);
-    g.arc(177, 162.5, 3.8, 0, TAU);
-    g.fill();
-    if (o.pattern === "none" || o.pattern === "stripes") {
-      g.fillStyle = colorCss(patch, 0.55);
-      var freckles = [
-        [84, 172],
-        [94, 176],
-        [162, 176],
-        [172, 172],
-      ];
-      for (var fr = 0; fr < freckles.length; fr++) {
+      // Markings.
+      if (o.pattern === "panda") {
+        g.save();
+        g.translate(100, 133);
+        g.rotate(-0.3);
         g.beginPath();
-        g.arc(freckles[fr][0], freckles[fr][1], 2.2, 0, TAU);
+        g.ellipse(0, 0, 23.5, 29.5, 0, 0, TAU);
+        g.fillStyle = patch;
+        g.fill();
+        g.restore();
+        g.save();
+        g.translate(156, 133);
+        g.rotate(0.3);
+        g.beginPath();
+        g.ellipse(0, 0, 23.5, 29.5, 0, 0, TAU);
+        g.fillStyle = patch;
+        g.fill();
+        g.restore();
+      } else if (o.pattern === "stripes") {
+        g.strokeStyle = colorCss(patch, 0.9);
+        g.lineWidth = 9;
+        g.beginPath();
+        g.moveTo(98, 80);
+        g.quadraticCurveTo(128, 93, 158, 80);
+        g.moveTo(93, 98);
+        g.quadraticCurveTo(128, 113, 163, 98);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(44, 140);
+        g.quadraticCurveTo(54, 148, 58, 160);
+        g.moveTo(212, 140);
+        g.quadraticCurveTo(202, 148, 198, 160);
+        g.stroke();
+      } else if (o.pattern === "stars") {
+        drawHeroStarShape(g, 100, 96, 13, patch, -0.2);
+        drawHeroStarShape(g, 154, 88, 10, patch, 0.3);
+        drawHeroStarShape(g, 128, 112, 8, patch, 0.1);
+        drawHeroStarShape(g, 62, 144, 9, patch, 0.2);
+        drawHeroStarShape(g, 194, 144, 9, patch, -0.2);
+      } else if (o.pattern === "hearts") {
+        heroHeartPath(g, 100, 96, 12);
+        g.fillStyle = patch;
+        g.fill();
+        heroHeartPath(g, 156, 92, 9);
+        g.fill();
+        heroHeartPath(g, 128, 106, 7);
+        g.fill();
+        heroHeartPath(g, 62, 146, 8);
+        g.fill();
+        heroHeartPath(g, 194, 146, 8);
         g.fill();
       }
-    }
 
-    // Eyes.
-    if (o.pattern === "panda") {
-      for (var pe = -1; pe <= 1; pe += 2) {
-        var pxx = 128 + pe * 30;
-        if (blink) {
-          g.strokeStyle = "#ffffff";
-          g.lineWidth = 5;
+      // Muzzle.
+      g.beginPath();
+      g.ellipse(
+        128,
+        species === "bear" ? 162 : 160,
+        species === "bear"
+          ? 46
+          : species === "dragon" || species === "fox"
+            ? 42
+            : 38,
+        species === "bear"
+          ? 29
+          : species === "dragon" || species === "fox"
+            ? 27
+            : 25,
+        0,
+        0,
+        TAU,
+      );
+      g.fillStyle = colorCss(o.fur2, 0.88);
+      g.fill();
+      g.strokeStyle = "rgba(43,35,64,0.2)";
+      g.lineWidth = 4;
+      g.stroke();
+
+      // Cheeks and freckles.
+      g.fillStyle = colorCss(cheek, 0.86);
+      g.beginPath();
+      g.arc(74, 167, 13.5, 0, TAU);
+      g.arc(182, 167, 13.5, 0, TAU);
+      g.fill();
+      g.fillStyle = "rgba(255,255,255,0.6)";
+      g.beginPath();
+      g.arc(69, 162.5, 3.8, 0, TAU);
+      g.arc(177, 162.5, 3.8, 0, TAU);
+      g.fill();
+      if (o.pattern === "none" || o.pattern === "stripes") {
+        g.fillStyle = colorCss(patch, 0.55);
+        var freckles = [
+          [84, 172],
+          [94, 176],
+          [162, 176],
+          [172, 172],
+        ];
+        for (var fr = 0; fr < freckles.length; fr++) {
           g.beginPath();
-          g.arc(pxx - pe * 2, 122, 10, 0.15 * Math.PI, 0.85 * Math.PI);
-          g.stroke();
-        } else {
-          // Big glossy kawaii eyes: large white, big iris, two highlights.
-          g.beginPath();
-          g.ellipse(pxx - pe * 2, 126, 11.5, 13, 0, 0, TAU);
-          g.fillStyle = "#ffffff";
-          g.fill();
-          g.strokeStyle = "rgba(43,35,64,0.35)";
-          g.lineWidth = 2.5;
-          g.stroke();
-          g.beginPath();
-          g.arc(pxx + pe * 1, 128.5, 7.2, 0, TAU);
-          g.fillStyle = eyeCol;
-          g.fill();
-          g.beginPath();
-          g.arc(pxx + pe * 1 - 2.4, 125.5, 2.6, 0, TAU);
-          g.fillStyle = "#ffffff";
-          g.fill();
-          g.beginPath();
-          g.arc(pxx + pe * 1 + 2.2, 131.5, 1.3, 0, TAU);
+          g.arc(freckles[fr][0], freckles[fr][1], 2.2, 0, TAU);
           g.fill();
         }
       }
-    } else {
-      for (var e = -1; e <= 1; e += 2) {
-        var exx = 128 + e * 27;
-        if (blink) {
-          g.strokeStyle = ink;
-          g.lineWidth = 5;
+
+      // Cat whiskers and dragon nostril dots.
+      if (species === "cat") {
+        g.strokeStyle = "rgba(43,35,64,0.6)";
+        g.lineWidth = 3.5;
+        g.lineCap = "round";
+        for (var wk = -1; wk <= 1; wk++) {
           g.beginPath();
-          g.arc(exx, 128, 13, 0.15 * Math.PI, 0.85 * Math.PI);
+          g.moveTo(62, 160 + wk * 7);
+          g.lineTo(28, 150 + wk * 11);
+          g.moveTo(194, 160 + wk * 7);
+          g.lineTo(228, 150 + wk * 11);
           g.stroke();
-        } else {
-          g.beginPath();
-          g.ellipse(exx, 133, 14, 17, 0, 0, TAU);
-          g.fillStyle = "#ffffff";
-          g.fill();
-          g.strokeStyle = ink;
-          g.lineWidth = 5;
-          g.stroke();
-          g.beginPath();
-          g.ellipse(exx + e * 2, 136, 7.5, 9, 0, 0, TAU);
-          g.fillStyle = eyeCol;
-          g.fill();
-          g.beginPath();
-          g.arc(exx + e * 2 - 2.5, 132, 2.6, 0, TAU);
-          g.arc(exx + e * 2 + 2.5, 139.5, 1.3, 0, TAU);
-          g.fillStyle = "#ffffff";
-          g.fill();
         }
-      }
-    }
-    // Eyelashes.
-    if (!blink) {
-      g.strokeStyle = ink;
-      g.lineWidth = 3.5;
-      g.beginPath();
-      g.moveTo(88, 117);
-      g.lineTo(80, 109);
-      g.moveTo(168, 117);
-      g.lineTo(176, 109);
-      g.stroke();
-    }
-
-    // Nose, mouth and expression.
-    g.beginPath();
-    g.ellipse(128, 147, 7.5, 5.6, 0, 0, TAU);
-    g.fillStyle = ink;
-    g.fill();
-    g.fillStyle = "rgba(255,255,255,0.45)";
-    g.beginPath();
-    g.ellipse(125.5, 145.4, 2.6, 1.6, -0.3, 0, TAU);
-    g.fill();
-    if (airBorne) {
-      // Surprised, joyful open mouth in the air.
-      var openH = fallSpeed < -120 ? 9 : 12;
-      g.beginPath();
-      g.ellipse(128, 167, 9.5, openH, 0, 0, TAU);
-      g.fillStyle = "#6d2947";
-      g.fill();
-      g.strokeStyle = ink;
-      g.lineWidth = 4.5;
-      g.stroke();
-      g.fillStyle = "#ff8fa8";
-      g.beginPath();
-      g.ellipse(128, 171, 5.5, Math.max(3, openH * 0.45), 0, 0, TAU);
-      g.fill();
-    } else {
-      // Cat-smile "w" mouth: a little stem and two soft arcs.
-      g.strokeStyle = ink;
-      g.lineWidth = 4.5;
-      g.beginPath();
-      g.moveTo(128, 152.5);
-      g.lineTo(128, 158);
-      g.stroke();
-      g.beginPath();
-      g.arc(120.5, 158, 7.5, 0.08 * Math.PI, 0.92 * Math.PI);
-      g.stroke();
-      g.beginPath();
-      g.arc(135.5, 158, 7.5, 0.08 * Math.PI, 0.92 * Math.PI);
-      g.stroke();
-    }
-
-    // Paws with a springy running step.
-    for (var pw = -1; pw <= 1; pw += 2) {
-      var pawPhase = t * 17 + (pw > 0 ? Math.PI : 0);
-      var pawLift = runMoving
-        ? Math.max(0, Math.sin(pawPhase)) * 12
-        : airBorne
-          ? 4 + Math.sin(t * 10 + pw) * 2
-          : Math.sin(t * 2.6 + pw) * 1.6;
-      var pawSwing = runMoving ? Math.cos(pawPhase) * 7 : 0;
-      var pawX = 128 + pw * 32 + pawSwing;
-      var pawY = 228 - pawLift;
-      // Motion dash behind a lifted paw.
-      if (runMoving && pawLift > 4) {
-        g.strokeStyle = "rgba(255,255,255,0.75)";
-        g.lineWidth = 4;
+      } else if (species === "dragon") {
+        g.fillStyle = ink;
         g.beginPath();
-        g.moveTo(pawX - pw * 26, pawY - 6);
-        g.lineTo(pawX - pw * 40, pawY - 8);
-        g.moveTo(pawX - pw * 22, pawY + 2);
-        g.lineTo(pawX - pw * 32, pawY + 1);
+        g.arc(116, 144, 3, 0, TAU);
+        g.arc(140, 144, 3, 0, TAU);
+        g.fill();
+      }
+      // Eyes.
+      if (painAmt > 0) {
+        g.strokeStyle = ink;
+        g.lineWidth = 8;
+        g.lineCap = "round";
+        for (var ep = -1; ep <= 1; ep += 2) {
+          var epx = 128 + ep * 29;
+          g.beginPath();
+          g.moveTo(epx - ep * 11, 119);
+          g.lineTo(epx + ep * 8, 133);
+          g.lineTo(epx - ep * 11, 147);
+          g.stroke();
+        }
+      } else if (o.pattern === "panda") {
+        for (var pe = -1; pe <= 1; pe += 2) {
+          var pxx = 128 + pe * 30;
+          if (blink) {
+            g.strokeStyle = "#ffffff";
+            g.lineWidth = 5;
+            g.beginPath();
+            g.arc(pxx - pe * 2, 122, 10, 0.15 * Math.PI, 0.85 * Math.PI);
+            g.stroke();
+          } else {
+            // Big glossy kawaii eyes: large white, big iris, two highlights.
+            g.beginPath();
+            g.ellipse(pxx - pe * 2, 126, 11.5, 13, 0, 0, TAU);
+            g.fillStyle = "#ffffff";
+            g.fill();
+            g.strokeStyle = "rgba(43,35,64,0.35)";
+            g.lineWidth = 2.5;
+            g.stroke();
+            g.beginPath();
+            g.arc(pxx + pe * 1, 128.5, 7.2, 0, TAU);
+            g.fillStyle = eyeCol;
+            g.fill();
+            g.beginPath();
+            g.arc(pxx + pe * 1 - 2.4, 125.5, 2.6, 0, TAU);
+            g.fillStyle = "#ffffff";
+            g.fill();
+            g.beginPath();
+            g.arc(pxx + pe * 1 + 2.2, 131.5, 1.3, 0, TAU);
+            g.fill();
+          }
+        }
+      } else {
+        for (var e = -1; e <= 1; e += 2) {
+          var exx = 128 + e * 27;
+          if (blink) {
+            g.strokeStyle = ink;
+            g.lineWidth = 5;
+            g.beginPath();
+            g.arc(exx, 128, 13, 0.15 * Math.PI, 0.85 * Math.PI);
+            g.stroke();
+          } else {
+            g.beginPath();
+            g.ellipse(exx, 133, 14, 17, 0, 0, TAU);
+            g.fillStyle = "#ffffff";
+            g.fill();
+            g.strokeStyle = ink;
+            g.lineWidth = 5;
+            g.stroke();
+            g.beginPath();
+            g.ellipse(exx + e * 2, 136, 7.5, 9, 0, 0, TAU);
+            g.fillStyle = eyeCol;
+            g.fill();
+            g.beginPath();
+            g.arc(exx + e * 2 - 2.5, 132, 2.6, 0, TAU);
+            g.arc(exx + e * 2 + 2.5, 139.5, 1.3, 0, TAU);
+            g.fillStyle = "#ffffff";
+            g.fill();
+          }
+        }
+      }
+      // Eyelashes.
+      if (!blink && painAmt <= 0) {
+        g.strokeStyle = ink;
+        g.lineWidth = 3.5;
+        g.beginPath();
+        g.moveTo(88, 117);
+        g.lineTo(80, 109);
+        g.moveTo(168, 117);
+        g.lineTo(176, 109);
         g.stroke();
       }
+
+      // Nose, mouth and expression.
+      var noseRx =
+        species === "bear"
+          ? 10
+          : species === "fox" || species === "dragon"
+            ? 8.5
+            : 7.5;
+      var noseRy = species === "bear" ? 7.5 : 5.6;
       g.beginPath();
-      g.ellipse(pawX, pawY, 22, 15, pawSwing * 0.03, 0, TAU);
-      g.fillStyle = patch;
+      g.ellipse(128, 147, noseRx, noseRy, 0, 0, TAU);
+      g.fillStyle = ink;
       g.fill();
-      g.strokeStyle = ink;
-      g.lineWidth = 6;
-      g.stroke();
-      g.fillStyle = "rgba(255,255,255,0.35)";
+      g.fillStyle = "rgba(255,255,255,0.45)";
       g.beginPath();
-      g.ellipse(pawX - pw * 5, pawY - 5, 8, 3.5, pw * 0.15, 0, TAU);
+      g.ellipse(125.5, 145.4, 2.6, 1.6, -0.3, 0, TAU);
       g.fill();
-      g.strokeStyle = "rgba(43,35,64,0.4)";
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(pawX - 5, pawY + 4);
-      g.lineTo(pawX - 5, pawY + 10);
-      g.moveTo(pawX + 5, pawY + 4);
-      g.lineTo(pawX + 5, pawY + 10);
-      g.stroke();
+      if (painAmt > 0 || airBorne) {
+        // Open mouth: a joyful gasp in the air, a crying "ow" while hurt.
+        var openH = painAmt > 0 ? 12 : fallSpeed < -120 ? 9 : 12;
+        g.beginPath();
+        g.ellipse(128, 167, 9.5, openH, 0, 0, TAU);
+        g.fillStyle = "#6d2947";
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 4.5;
+        g.stroke();
+        g.fillStyle = "#ff8fa8";
+        g.beginPath();
+        g.ellipse(128, 171, 5.5, Math.max(3, openH * 0.45), 0, 0, TAU);
+        g.fill();
+      } else {
+        // Cat-smile "w" mouth: a little stem and two soft arcs.
+        g.strokeStyle = ink;
+        g.lineWidth = 4.5;
+        g.beginPath();
+        g.moveTo(128, 152.5);
+        g.lineTo(128, 158);
+        g.stroke();
+        g.beginPath();
+        g.arc(120.5, 158, 7.5, 0.08 * Math.PI, 0.92 * Math.PI);
+        g.stroke();
+        g.beginPath();
+        g.arc(135.5, 158, 7.5, 0.08 * Math.PI, 0.92 * Math.PI);
+        g.stroke();
+      }
+      if (species === "bunny" && painAmt <= 0 && !airBorne) {
+        g.fillStyle = "#ffffff";
+        g.strokeStyle = ink;
+        g.lineWidth = 3;
+        for (var tt = -1; tt <= 1; tt += 2) {
+          g.beginPath();
+          if (g.roundRect) g.roundRect(128 + tt * 4.6 - 4, 161, 8, 12, 2.5);
+          else g.rect(128 + tt * 4.6 - 4, 161, 8, 12);
+          g.fill();
+          g.stroke();
+        }
+      } else if (species === "dragon" && (painAmt > 0 || airBorne)) {
+        g.fillStyle = "#ffffff";
+        g.strokeStyle = ink;
+        g.lineWidth = 3;
+        for (var fg2 = -1; fg2 <= 1; fg2 += 2) {
+          g.beginPath();
+          g.moveTo(128 + fg2 * 13, 160);
+          g.lineTo(128 + fg2 * 8, 172);
+          g.lineTo(128 + fg2 * 18, 164);
+          g.closePath();
+          g.fill();
+          g.stroke();
+        }
+      }
+      if (painAmt > 0) {
+        // Pain tears fly off the top corners of the head.
+        g.fillStyle = "#8fd9ff";
+        g.strokeStyle = ink;
+        g.lineWidth = 4;
+        for (var tr = -1; tr <= 1; tr += 2) {
+          var tx = 128 + tr * (80 + painAmt * 8);
+          var ty = 78 - (1 - painAmt) * 18;
+          g.beginPath();
+          g.moveTo(tx, ty - 12);
+          g.quadraticCurveTo(tx + tr * 10, ty + 4, tx, ty + 8);
+          g.quadraticCurveTo(tx - tr * 10, ty + 4, tx, ty - 12);
+          g.closePath();
+          g.fill();
+          g.stroke();
+        }
+      }
+
+      // Paws with a springy running step.
+      for (var pw = -1; pw <= 1; pw += 2) {
+        var pawPhase = t * 17 + (pw > 0 ? Math.PI : 0);
+        var pawLift = runMoving
+          ? Math.max(0, Math.sin(pawPhase)) * 12
+          : airBorne
+            ? 4 + Math.sin(t * 10 + pw) * 2
+            : Math.sin(t * 2.6 + pw) * 1.6;
+        var pawSwing = runMoving ? Math.cos(pawPhase) * 7 : 0;
+        var pawX = 128 + pw * 32 + pawSwing;
+        var pawY = 228 - pawLift;
+        // Motion dash behind a lifted paw.
+        if (runMoving && pawLift > 4) {
+          g.strokeStyle = "rgba(255,255,255,0.75)";
+          g.lineWidth = 4;
+          g.beginPath();
+          g.moveTo(pawX - pw * 26, pawY - 6);
+          g.lineTo(pawX - pw * 40, pawY - 8);
+          g.moveTo(pawX - pw * 22, pawY + 2);
+          g.lineTo(pawX - pw * 32, pawY + 1);
+          g.stroke();
+        }
+        g.beginPath();
+        g.ellipse(pawX, pawY, 22, 15, pawSwing * 0.03, 0, TAU);
+        g.fillStyle = patch;
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 6;
+        g.stroke();
+        g.fillStyle = "rgba(255,255,255,0.35)";
+        g.beginPath();
+        g.ellipse(pawX - pw * 5, pawY - 5, 8, 3.5, pw * 0.15, 0, TAU);
+        g.fill();
+        g.strokeStyle = "rgba(43,35,64,0.4)";
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(pawX - 5, pawY + 4);
+        g.lineTo(pawX - 5, pawY + 10);
+        g.moveTo(pawX + 5, pawY + 4);
+        g.lineTo(pawX + 5, pawY + 10);
+        g.stroke();
+      }
     }
 
     // Accessories drawn last so they shine in front.
@@ -5539,6 +6996,12 @@
   var shake = 0; // screen shake amount (seconds remaining)
   var flash = 0; // soft collect/hurt screen flash
   var flashCol = "#ffd66b";
+  var hurtFx = 0; // hit feedback timer: red edge pulse, burst, pain face
+  var HURT_FX_MAX = 0.62;
+  var hitFxSeq = 0;
+  var lastHitKind = "";
+  var painSfxCount = 0;
+  var hudTimerUrgent = false;
   var hudShake = 0;
   var zoomPulse = 0;
   var slowmo = 0;
@@ -5735,6 +7198,29 @@
       audio = null;
     }
   }
+  function noiseBurst(dur, vol, freq, q, delay) {
+    if (!audio || muted) return;
+    try {
+      var t0 = audio.currentTime + (delay || 0);
+      var src = audio.createBufferSource();
+      src.buffer = getNoise();
+      var filter = audio.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(freq || 800, t0);
+      filter.Q.value = q || 0.9;
+      var gain = audio.createGain();
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.08, t0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audio.destination);
+      src.start(t0);
+      src.stop(t0 + dur + 0.03);
+    } catch (e) {
+      /* never throw */
+    }
+  }
   function tone(freq, dur, type, vol, slide, delay) {
     if (!audio || muted) return;
     try {
@@ -5794,8 +7280,18 @@
       tone(523, 0.1, "sawtooth", 0.035, 0, 0.09);
       tone(659, 0.18, "sawtooth", 0.03, 784, 0.17);
     },
+    pain: function () {
+      // Comic "ow-ow!" yelp: a rising chirp that drops into a groan, a gritty
+      // noise puff and a low thump so a hit is unmistakable by ear.
+      painSfxCount++;
+      tone(760, 0.09, "sawtooth", 0.065, 520);
+      tone(540, 0.16, "triangle", 0.08, 300, 0.07);
+      tone(360, 0.26, "sawtooth", 0.055, 150, 0.17);
+      noiseBurst(0.16, 0.085, 900, 0.7);
+      tone(120, 0.16, "square", 0.045, 62, 0.01);
+    },
     hurt: function () {
-      tone(190, 0.22, "sawtooth", 0.09, 75);
+      sfx.pain();
     },
     win: function () {
       tone(660, 0.12, "sine", 0.07);
@@ -6753,6 +8249,8 @@
     lastFallVy = 0;
     shake = 0;
     flash = 0;
+    hurtFx = 0;
+    hudTimerUrgent = false;
     flashCol = "#ffd66b";
     eventFlash = 0;
     hudShake = 0;
@@ -9458,6 +10956,23 @@
     sfx.fly();
   }
 
+  // Shared hit feedback: a yelp, a hard camera kick, a burst of comic spikes
+  // and stars around the hero, a red edge pulse and the hero's pain face.
+  function playHitFeedback(color, kind) {
+    var col = color || "#ff5d6f";
+    hurtFx = HURT_FX_MAX;
+    hitFxSeq++;
+    lastHitKind = kind || "hit";
+    shake = Math.max(shake, 0.42);
+    hudShake = Math.max(hudShake, 0.3);
+    flashCol = col;
+    flash = Math.max(flash, 0.3);
+    zoomPulse = Math.max(zoomPulse, 0.028 + juiceFactor() * 0.004);
+    cameraRoll = (Math.random() < 0.5 ? -1 : 1) * 0.055;
+    sfx.pain();
+    addFloater(hero.x, hero.y - 152, T("floatOuch"), "#ffd0d8");
+  }
+
   // A hit in solo play (levels and tutorial) never kills: the hero is thrown
   // back a lot along the course and then keeps running from there.
   function startKnockback(pushPx, color) {
@@ -9470,12 +10985,6 @@
     combo = 0;
     comboTimer = 0;
     dashTimer = 0;
-    shake = Math.max(shake, 0.28);
-    flashCol = color || "#ff5d6f";
-    flash = Math.max(flash, 0.34);
-    hudShake = Math.max(hudShake, 0.24);
-    zoomPulse = Math.max(zoomPulse, 0.02 + juiceFactor() * 0.003);
-    cameraRoll = (Math.random() < 0.5 ? -1 : 1) * 0.03;
     hero.sx = 1.28;
     hero.sy = 0.74;
     hero.vy = -430;
@@ -9484,7 +10993,7 @@
     hero.jumpsUsed = 2;
     hero.flip = 0;
     hero.rot = 0;
-    sfx.hurt();
+    playHitFeedback(color || "#ff5d6f", "knockback");
     addParticles(hero.x, hero.y, color || "#ff8a6e", 26);
     addParticles(hero.x, hero.y, "#ffd0d8", 12, {
       shape: "star",
@@ -9492,8 +11001,6 @@
       rMax: 8,
       speed: 260,
     });
-    addRing(hero.x, hero.y, color || "#ff8a6e", 12, 160, 0.5, 9);
-    addRing(hero.x, hero.y, "#ffffff", 6, 90, 0.32, 4);
     addParticles(hero.x, hero.y, color || "#ff8a6e", 10, { speed: 320 });
     addFloater(hero.x, hero.y - 96, T("floatKnock"), "#ffb0b0");
   }
@@ -9527,6 +11034,7 @@
       heartJiggle = 0.6;
       if (hearts <= 0) {
         hearts = 0;
+        playHitFeedback("#ff5d6f", "ko");
         endlessGameOver();
         return;
       }
@@ -9545,15 +11053,9 @@
     comboTimer = 0;
     invuln = 1.5;
     raceStun = Math.max(raceStun, 0.34);
-    shake = 0.26;
-    flashCol = "#ff5d6f";
-    flash = 0.32;
-    hudShake = 0.22;
-    zoomPulse = Math.max(zoomPulse, 0.018 + juiceFactor() * 0.003);
-    cameraRoll = (Math.random() < 0.5 ? -1 : 1) * 0.025;
     hero.sx = 1.25;
     hero.sy = 0.76;
-    sfx.hurt();
+    playHitFeedback("#ff5d6f", "race");
     addParticles(hero.x, hero.y, "#ff8a6e", 24);
     addParticles(hero.x, hero.y, "#ffd0d8", 12, {
       shape: "star",
@@ -9637,6 +11139,7 @@
         heartJiggle = 0.6;
         if (hearts <= 0) {
           hearts = 0;
+          playHitFeedback("#8fd9ff", "ko");
           endlessGameOver();
           return;
         }
@@ -9660,15 +11163,9 @@
         comboTimer = 0;
         invuln = 1.5;
         raceStun = Math.max(raceStun, 0.34);
-        shake = Math.max(shake, 0.26);
-        flashCol = "#8fd9ff";
-        flash = Math.max(flash, 0.3);
-        hudShake = Math.max(hudShake, 0.22);
-        zoomPulse = Math.max(zoomPulse, 0.018 + juiceFactor() * 0.003);
-        cameraRoll = 0.022;
         hero.sx = 1.25;
         hero.sy = 0.76;
-        sfx.hurt();
+        playHitFeedback("#8fd9ff", "splash");
         addFloater(hero.x, hero.y - 42, T("floatSplash"), "#bfe6ff");
         addRing(hero.x, GY + 10, "#8fd9ff", 16, 180, 0.55, 10);
         addParticles(hero.x, GY + 20, "#8fd9ff", 30, { speed: 340, grav: 300 });
@@ -10123,6 +11620,7 @@
     if (shotMode) return; // frozen frame for visual QA
     if (restartGuard > 0) restartGuard -= dt;
     if (flash > 0) flash = Math.max(0, flash - dt);
+    if (hurtFx > 0) hurtFx = Math.max(0, hurtFx - dt);
     if (eventFlash > 0) eventFlash = Math.max(0, eventFlash - dt * 2.5);
     if (hudShake > 0) hudShake = Math.max(0, hudShake - dt);
     if (bannerTimer > 0) {
@@ -10157,6 +11655,7 @@
     for (var i = 0; i < pickups.length; i++) pickups[i].age += dt;
 
     if (phase !== "playing") {
+      hudTimerUrgent = false;
       // Gentle idle scroll behind the overlays, except on the solo win screen:
       // that frame is held still so the gate the hero went through stays put.
       if (!heroInPortal()) dist += 26 * dt;
@@ -10171,6 +11670,8 @@
     if (raceStun > 0) raceStun = Math.max(0, raceStun - dt);
     elapsed += dt;
     if (!raceActive && !endlessActive) time = Math.max(0, time - dt);
+    hudTimerUrgent =
+      !endlessActive && !tutorialActive && time > 0 && time <= 10;
     if (tutorialActive) updateTutorial(dt);
 
     // Endless tiers: every new tier grants an upgrade and, with it, new speed.
@@ -11255,6 +12756,7 @@
     }
     drawGuardian();
     if (raceActive || endlessRace) drawOpponents();
+    if (hurtFx > 0) drawHurtFx();
     if (!heroInPortal()) {
       drawHeroShadow();
       drawHero();
@@ -11332,6 +12834,27 @@
           ctx.stroke();
         }
         ctx.restore();
+      }
+    }
+    // Hit feedback: red edge pulse closing in, plus a white blink on impact.
+    if (hurtFx > 0) {
+      var hk = clamp(hurtFx / HURT_FX_MAX, 0, 1);
+      var hv = ctx.createRadialGradient(
+        cw / 2,
+        ch / 2,
+        Math.min(cw, ch) * 0.26,
+        cw / 2,
+        ch / 2,
+        Math.max(cw, ch) * 0.74,
+      );
+      hv.addColorStop(0, "rgba(255,40,70,0)");
+      hv.addColorStop(0.66, "rgba(255,40,70," + (0.15 * hk).toFixed(3) + ")");
+      hv.addColorStop(1, "rgba(170,0,28," + (0.52 * hk).toFixed(3) + ")");
+      ctx.fillStyle = hv;
+      ctx.fillRect(0, 0, cw, ch);
+      if (hk > 0.8) {
+        ctx.fillStyle = "rgba(255,80,96," + ((hk - 0.8) * 1.1).toFixed(3) + ")";
+        ctx.fillRect(0, 0, cw, ch);
       }
     }
     // Portrait: the play field is letterboxed, so nudge toward landscape.
@@ -15622,6 +17145,59 @@
     }
   }
 
+  // Comic impact burst around the hero on a hit: jagged spikes, a shock ring
+  // and rotating stars, all fading out over HURT_FX_MAX.
+  function drawHurtFx() {
+    var e = 1 - clamp(hurtFx / HURT_FX_MAX, 0, 1);
+    var fade = clamp(1 - e, 0, 1) * clamp(1 - e, 0, 1);
+    var cx = hero.x;
+    var cy = hero.y;
+    ctx.save();
+    ctx.translate(cx, cy);
+    var spikes = 9;
+    for (var i = 0; i < spikes; i++) {
+      var a = (i / spikes) * TAU + 0.35;
+      var r0 = 44 + e * 74;
+      var r1 =
+        r0 +
+        (i % 2 ? 24 : 44) *
+          (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, e * 1.3 + 0.12)));
+      var w = 0.12;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a - w) * r0, Math.sin(a - w) * r0);
+      ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      ctx.lineTo(Math.cos(a + w) * r0, Math.sin(a + w) * r0);
+      ctx.closePath();
+      ctx.fillStyle =
+        i % 2
+          ? "rgba(255,209,102," + fade + ")"
+          : "rgba(255,93,111," + fade + ")";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(43,35,64," + 0.75 * fade + ")";
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+    for (var s = 0; s < 4; s++) {
+      var sa = e * 3.2 + s * (TAU / 4);
+      var sr = 84 + e * 32;
+      drawHeroStarShape(
+        ctx,
+        Math.cos(sa) * sr,
+        Math.sin(sa) * sr * 0.8,
+        11 * (1 - e * 0.5),
+        "rgba(255,241,168," + fade + ")",
+        sa * 1.6,
+      );
+    }
+    ctx.strokeStyle = "rgba(255,255,255," + 0.85 * fade + ")";
+    ctx.lineWidth = 7 * (1 - e * 0.5);
+    ctx.beginPath();
+    ctx.arc(0, 0, 40 + e * 130, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawHeroShadow() {
     if (finishFxTimer > 0) return;
     var surface = GY;
@@ -15776,11 +17352,15 @@
     } else {
       ctx.translate(hero.x, hero.y - bob);
       var raceWobble = raceStun > 0 ? Math.sin(anim * 26) * 0.22 : 0;
+      var painWobble =
+        hurtFx > 0
+          ? Math.sin(anim * 44) * 0.14 * clamp(hurtFx / HURT_FX_MAX, 0, 1)
+          : 0;
       var tilt = titleIdle
         ? Math.sin(anim * 2.6 + 0.6) * 0.05
         : hero.grounded
-          ? Math.sin(anim * 10) * 0.055 + 0.025 + raceWobble
-          : hero.rot;
+          ? Math.sin(anim * 10) * 0.055 + 0.025 + raceWobble + painWobble
+          : hero.rot + painWobble;
       if (gravityDir < 0) ctx.rotate(Math.PI - tilt);
       else ctx.rotate(tilt);
       // Slide squash: flatter and slightly longer, feet stay planted.
@@ -15840,6 +17420,7 @@
         dashTimer <= 0,
       air: finishFxTimer > 0 || (!hero.grounded && phase !== "title"),
       vy: finishFxTimer > 0 ? -120 : titleIdle ? 0 : hero.vy,
+      pain: hurtFx > 0 ? clamp(hurtFx / 0.36, 0, 1) : 0,
     });
     if (perkOn(5) && cust.accessory === "none") {
       // Champion Crown perk.
@@ -16335,12 +17916,38 @@
       }
     }
 
-    // Timer (right): counts down in levels, up in endless.
+    // Timer (right): counts down in levels, up in endless. The last ten
+    // seconds turn red and pulse, with a fast blink under three seconds.
     ctx.textAlign = "right";
     var tx = cssW - pad;
     var timeText = N(endlessActive ? fmtClock(elapsed) : fmtTime(time));
-    ctx.strokeText(timeText, tx, hy + 1);
-    ctx.fillText(timeText, tx, hy);
+    hudTimerUrgent =
+      !endlessActive && phase === "playing" && time > 0 && time <= 10;
+    if (hudTimerUrgent) {
+      var urgentFast = time <= 3;
+      var urgentPulse = 0.5 + 0.5 * Math.sin(anim * (urgentFast ? 18 : 11));
+      ctx.save();
+      ctx.translate(tx, hy);
+      var ts = 1 + 0.055 * urgentPulse;
+      ctx.scale(ts, ts);
+      ctx.strokeStyle = "rgba(70,8,20,0.92)";
+      ctx.lineWidth = 6;
+      ctx.strokeText(timeText, 0, 1);
+      ctx.fillStyle = urgentFast
+        ? Math.floor(anim * 8) % 2
+          ? "#ffc2ca"
+          : "#ff2440"
+        : "#ff3b52";
+      ctx.fillText(timeText, 0, 0);
+      ctx.restore();
+      ctx.textAlign = "right";
+    } else {
+      ctx.strokeStyle = "rgba(43,35,64,0.8)";
+      ctx.lineWidth = 5;
+      ctx.strokeText(timeText, tx, hy + 1);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(timeText, tx, hy);
+    }
 
     // Endless: tier pill under the timer, then the shield pill below it.
     var pillY = hy + fontSize * 1.15;
@@ -17467,7 +19074,7 @@
 
       // One prominent play button under the card.
       var playY = cardY + cardH + (compactTitle ? 24 : 42) * s;
-      var pillText = freshTut ? "\u25b6 " + T("tutorial") : titleStartHint();
+      var pillText = freshTut ? "\u25b6 " + T("tutorial") : T("btnPlay");
       var pillFont = Math.round((compactTitle ? 22 : 26) * s);
       ctx.font =
         "bold " +
@@ -17501,6 +19108,23 @@
       ctx.textBaseline = "middle";
       ctx.fillText(pillText, 0, 1.5 * s);
       ctx.restore();
+      if (!freshTut) {
+        // Small input hint under the Play button.
+        var hintText = titleStartHint();
+        var hintFont = Math.round(15 * s);
+        ctx.font =
+          "bold " +
+          hintFont +
+          "px Fredoka, Vazirmatn, 'Segoe UI', Tahoma, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = 4;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(255,250,242,0.92)";
+        ctx.strokeText(hintText, cssW / 2, playY + btnH / 2 + 19 * s);
+        ctx.fillStyle = "#2b2340";
+        ctx.fillText(hintText, cssW / 2, playY + btnH / 2 + 19 * s);
+      }
 
       ctx.restore();
       ctx.textAlign = "left";
@@ -19245,7 +20869,8 @@
         ".pd-modetile:active{transform:translateY(1px);box-shadow:0 1px 0 #2b2340}",
         ".pd-modeico{font-size:32px;line-height:1;font-weight:400}",
         ".pd-modename{text-align:center}",
-        ".pd-modesfoot{display:flex;justify-content:center;margin-top:12px}",
+        ".pd-modesfoot{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}",
+        ".pd-modesbuild{font:700 11px/1 Fredoka,Vazirmatn,system-ui,sans-serif;color:rgba(43,35,64,.55);letter-spacing:.3px}",
         ".pd-resetbtn{padding:7px 12px;border-radius:999px;border:2.5px solid rgba(43,35,64,.75);background:rgba(255,250,242,.9);color:#2b2340;font:800 12px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 2px 0 rgba(43,35,64,.55);touch-action:manipulation}",
         ".pd-resetbtn.is-armed{background:#ffd6dc;border-color:#a3223f;color:#8e1f3c}",
         ".pd-resetbtn[hidden]{display:none!important}",
@@ -19316,6 +20941,11 @@
         "</div>" +
         '<div class="pd-modesfoot"></div>';
       modesCard.querySelector(".pd-modesfoot").appendChild(reset);
+      // Build stamp: lets anyone confirm which deployed build they are on.
+      var buildTag = document.createElement("div");
+      buildTag.className = "pd-modesbuild";
+      buildTag.textContent = "Build " + BUILD_ID;
+      modesCard.querySelector(".pd-modesfoot").appendChild(buildTag);
       modesRoot.appendChild(modesCard);
       var modesTitle = modesCard.querySelector("[data-modes-title]");
       var modesClose = modesCard.querySelector("[data-modes-close]");
@@ -19710,10 +21340,16 @@
       grounded: hero.grounded,
       jumpsUsed: hero.jumpsUsed,
       world: { w: round(world.w), h: round(world.h) },
+      build: BUILD_ID,
       fps: round(fps),
       lowFx: lowFx,
       renderQ: round(renderQ * 100) / 100,
       flash: round(flash * 100) / 100,
+      hurtFx: round(hurtFx * 100) / 100,
+      timerUrgent: hudTimerUrgent,
+      painSfx: painSfxCount,
+      hitFx: hitFxSeq,
+      lastHitKind: lastHitKind,
       music: { playing: music.playing, muted: muted, step: music.step },
       finishFx: { active: finishFxTimer > 0, timer: round(finishFxTimer) },
       gate: {
@@ -19794,6 +21430,35 @@
   };
   window.__setCustom = function (patch) {
     setCustomPatch(patch);
+  };
+  window.__savedCharacters = {
+    list: function () {
+      var out = [];
+      for (var i = 0; i < savedChars.length; i++) {
+        out.push({
+          name: savedChars[i].name,
+          look: snapshotCharacter(savedChars[i].look),
+        });
+      }
+      return out;
+    },
+    save: function (name) {
+      return saveCharacterAs(name);
+    },
+    load: function (i) {
+      return loadCharacterAt(i);
+    },
+    remove: function (i) {
+      return deleteCharacterAt(i);
+    },
+    species: function (key) {
+      applySpecies(key);
+      return cloneCustom(cust);
+    },
+    reload: function () {
+      loadSavedChars();
+      return savedChars.length;
+    },
   };
   window.__setLanguage = function (lang) {
     setLanguage(lang);
@@ -19877,6 +21542,13 @@
   // Test hook: force a solo knockback (used by tools/test-gate-jump.js).
   window.__knockback = function (px) {
     if (phase === "playing") startKnockback(px || KNOCKBACK_PX, "#ff5d6f");
+  };
+  // Test hook: set the level clock directly (used by tools/test-feel.js).
+  window.__setTime = function (t) {
+    time = Math.max(0, Number(t) || 0);
+    hudTimerUrgent =
+      !endlessActive && !tutorialActive && time > 0 && time <= 10;
+    return time;
   };
   // Test hooks: a quiet arena where a test places exact layouts.
   window.__quiet = function () {
@@ -20762,24 +22434,29 @@
       '<input id="pd-ed-name" class="pd-ed-name" maxlength="20" aria-label="' +
       escapeAttr(T("creatorName")) +
       '" value="' +
-      escapeAttr(editor.name || "") +
+      escapeAttr(
+        editor.name === "My Level"
+          ? T("myLevelDefault")
+          : editor.name || T("myLevelDefault"),
+      ) +
       '">';
     html += '<div class="pd-ed-tools">';
     for (var i = 0; i < CREATOR_TOOLS.length; i++) {
       var tl = CREATOR_TOOLS[i];
+      var tlLabel = T("creatorTool_" + tl.id);
       html +=
         '<button type="button" class="pd-ed-tool' +
         (editor.tool === tl.id ? " is-on" : "") +
         '" data-tool="' +
         tl.id +
         '" title="' +
-        escapeAttr(tl.label) +
+        escapeAttr(tlLabel) +
         '" aria-pressed="' +
         (editor.tool === tl.id ? "true" : "false") +
         '"><span class="ic">' +
         tl.icon +
         "</span>" +
-        escapeAttr(tl.label) +
+        escapeAttr(tlLabel) +
         "</button>";
     }
     html += "</div>";
@@ -20794,7 +22471,11 @@
         var cl = customLevels[s] || {};
         html +=
           '<div class="pd-ed-srow"><span class="pd-ed-sname">' +
-          escapeAttr(String(cl.name || "My Level")) +
+          escapeAttr(
+            cl.name === "My Level" || !cl.name
+              ? T("myLevelDefault")
+              : String(cl.name),
+          ) +
           " \u00b7 " +
           N((cl.pieces || []).length) +
           '</span><button type="button" class="pd-ed-btn pd-ed-sbtn" data-loadplay="' +
@@ -21590,8 +23271,15 @@
   }
 
   // Boot
+  try {
+    if (typeof console !== "undefined" && console.info)
+      console.info("Pandacorn Dash build " + BUILD_ID);
+  } catch (e) {
+    /* ignore */
+  }
   loadProgress();
   loadCustom();
+  loadSavedChars();
   // Warm the embedded display fonts so canvas text uses them right away.
   try {
     if (document.fonts && document.fonts.load) {
