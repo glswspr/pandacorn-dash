@@ -123,7 +123,7 @@
   "use strict";
 
   /* 1. SETUP - canvas, host config, defaults */
-  var BUILD_ID = "2026-12-20b";
+  var BUILD_ID = "2026-12-20e";
   window.__build = BUILD_ID;
   var GAME = (typeof window !== "undefined" && window.GAME) || {};
 
@@ -16986,7 +16986,7 @@
       ctx.beginPath();
       ctx.arc(cx, dy - 34, 4.5, 0, TAU);
       ctx.fill();
-      var pr = Math.cos(anim * 34) * 24;
+      var pr = Math.abs(Math.cos(anim * 34)) * 24;
       ctx.fillStyle = "#9fe8ff";
       roundRectPath(cx - pr, dy - 30, pr * 2 || 6, 6, 3);
       ctx.fill();
@@ -18376,7 +18376,17 @@
   }
 
   function roundRectPath(x, y, w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
+    // Negative width/height or radius made arcTo throw IndexSizeError in the
+    // browser (the frame stopped after painting the sky). Normalise instead.
+    if (w < 0) {
+      x += w;
+      w = -w;
+    }
+    if (h < 0) {
+      y += h;
+      h = -h;
+    }
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.lineTo(x + w - r, y);
@@ -19892,8 +19902,11 @@
       var g = raceGhosts[id];
       if (!g || g.finished) continue;
       var lane = (((g.slot || 0) % 3) - 1) * 16;
+      // Rivals leave the screen naturally when they fall far behind or pull
+      // far ahead. Never pin them to a screen edge: clipping them at the edge
+      // made a fallen-back rival ride along at the edge as if pushed forward.
       var sx = hero.x + raceOpponentOffsetPx(g.progress, myP) + lane;
-      sx = clamp(sx, 58, world.w - 72);
+      if (sx < -R.heroSize * 0.8 || sx > world.w + R.heroSize * 0.8) continue;
       var look = {};
       for (var ck in cust) look[ck] = cust[ck];
       for (var lk in g.look) look[lk] = g.look[lk];
@@ -19924,7 +19937,7 @@
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
       var tw = ctx.measureText(label).width + 20;
-      var lx = clamp(sx, 30 + tw / 2, world.w - 30 - tw / 2);
+      var lx = sx;
       var ly = clamp(g.y - R.heroSize * 0.68 - 14, 42, GY + 24);
       ctx.fillStyle = "rgba(43,35,64,0.78)";
       roundRectPath(lx - tw / 2, ly - 11, tw, 22, 11);
@@ -20615,6 +20628,8 @@
       style.textContent = [
         ".pd-panel,.pd-racepanel{box-sizing:border-box}",
         ".pd-touchctl{position:fixed;right:14px;bottom:14px;z-index:46;display:none;gap:8px;align-items:center}",
+        ".pd-abilityctl{position:fixed;left:14px;bottom:14px;z-index:46;display:none;gap:10px;align-items:center}",
+        ".dev-phone .pd-abilityctl{left:10px;bottom:10px;gap:8px}",
         ".pd-touchbtn{width:48px;height:48px;border-radius:50%;border:3px solid #2b2340;background:rgba(255,250,242,.94);color:#2b2340;font:800 20px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;box-shadow:0 3px 0 #2b2340;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;padding:0}",
         ".pd-touchbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b2340}",
         ".pd-dashbtn{position:relative;background:#fffaf2;opacity:1;width:68px;height:68px;font-size:32px}",
@@ -20627,11 +20642,11 @@
         ".pd-slidebtn.is-on{background:#9fe8ff}",
         ".pd-dashbtn.is-hint{animation:pdDashHint .7s ease-in-out infinite alternate}",
         "@keyframes pdDashHint{from{box-shadow:0 3px 0 #2b2340}to{box-shadow:0 3px 0 #2b2340,0 0 0 7px rgba(56,198,244,.5);transform:scale(1.14)}}",
-        ".pd-bigdash{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:47;display:none;width:124px;height:124px;border-radius:50%;border:6px solid #2b2340;background:radial-gradient(circle at 34% 28%,#ffffff 0%,#c9f1ff 42%,#7ad9f7 100%);color:#2b2340;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:manipulation;box-shadow:0 8px 0 #2b2340,0 0 0 10px rgba(159,232,255,.5);animation:pdBigDash .62s ease-in-out infinite alternate}",
+        ".pd-bigdash{position:fixed;left:22px;top:50%;transform:translateY(-50%);z-index:47;display:none;width:124px;height:124px;border-radius:50%;border:6px solid #2b2340;background:radial-gradient(circle at 34% 28%,#ffffff 0%,#c9f1ff 42%,#7ad9f7 100%);color:#2b2340;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:manipulation;box-shadow:0 8px 0 #2b2340,0 0 0 10px rgba(159,232,255,.5);animation:pdBigDash .62s ease-in-out infinite alternate}",
         ".pd-bigdash svg{width:62%;height:62%;display:block;pointer-events:none}",
         ".pd-bigdash:active{box-shadow:0 4px 0 #2b2340,0 0 0 10px rgba(159,232,255,.5)}",
         "@keyframes pdBigDash{from{box-shadow:0 8px 0 #2b2340,0 0 0 6px rgba(159,232,255,.45);transform:translateY(-50%) scale(1)}to{box-shadow:0 8px 0 #2b2340,0 0 0 18px rgba(159,232,255,.3),0 0 0 32px rgba(159,232,255,.12);transform:translateY(-50%) scale(1.07)}}",
-        ".dev-phone .pd-bigdash{right:12px;width:104px;height:104px;border-width:5px}",
+        ".dev-phone .pd-bigdash{left:12px;width:104px;height:104px;border-width:5px}",
         "@media (prefers-reduced-motion:reduce){.pd-bigdash{animation:none}}",
         ".dev-phone .pd-fab{right:12px;bottom:12px;font-size:15px;padding:10px 15px}",
         ".dev-phone .pd-racebtn{right:12px;bottom:62px;font-size:15px;padding:10px 15px}",
@@ -20684,12 +20699,18 @@
       grenBtn.type = "button";
       grenBtn.className = "pd-touchbtn pd-grenbtn";
       grenBtn.textContent = "\ud83d\udca3";
+      // Ability buttons (slide, grenade, dash) sit on the LEFT under the left
+      // thumb; utility buttons (pause, music, home) stay on the right.
+      var abilityRoot = document.createElement("div");
+      abilityRoot.className = "pd-abilityctl";
+      abilityRoot.style.display = "none";
+      abilityRoot.appendChild(slideBtn);
+      abilityRoot.appendChild(grenBtn);
+      abilityRoot.appendChild(dashBtn);
       root.appendChild(pauseBtn);
-      root.appendChild(slideBtn);
-      root.appendChild(grenBtn);
-      root.appendChild(dashBtn);
       root.appendChild(musicBtn);
       root.appendChild(homeBtn);
+      document.body.appendChild(abilityRoot);
       document.body.appendChild(root);
       // Big obvious dash button shown on the right during the tutorial's
       // dash beat (works by tap or click for any input type).
@@ -20747,6 +20768,7 @@
       });
       deviceUI = {
         root: root,
+        abilityRoot: abilityRoot,
         pause: pauseBtn,
         music: musicBtn,
         dash: dashBtn,
@@ -20772,6 +20794,8 @@
     var disp = show ? "flex" : "none";
     if (deviceUI.root.style.display !== disp)
       deviceUI.root.style.display = disp;
+    if (deviceUI.abilityRoot && deviceUI.abilityRoot.style.display !== disp)
+      deviceUI.abilityRoot.style.display = disp;
     // Races cannot be paused, so the pause button is hidden there while the
     // movement buttons (slide, grenade, dash) stay available.
     var pauseDisp = raceActive ? "none" : "flex";
@@ -22639,27 +22663,84 @@
     musicStart();
     emitPhase();
   }
-  function buildEditorPreview() {
-    var baseX = CREATOR_START;
+  // Editor previews are built once per piece list and cached. Rebuilding them
+  // every frame re-rolled pickup ages and enemy phases, so every treat and
+  // enemy jittered at 60 Hz in the creator.
+  function editorPreviewSig() {
+    var out = [];
+    for (var i = 0; i < editor.pieces.length; i++)
+      out.push(editor.pieces[i].col + ":" + editor.pieces[i].type);
+    return out.join("|");
+  }
+  function editorBuildPreview(pieces) {
     var savedObs = obstacles;
     var savedPick = pickups;
     obstacles = [];
     pickups = [];
-    for (var i = 0; i < editor.pieces.length; i++) {
-      var p = editor.pieces[i];
+    for (var i = 0; i < pieces.length; i++) {
+      var p = pieces[i];
       var lay = creatorPieceLayout(p.type);
-      materializeLayout(lay, baseX + p.col * CREATOR_CELL, "creator-" + p.type);
+      materializeLayout(
+        lay,
+        CREATOR_START + p.col * CREATOR_CELL,
+        "creator-" + p.type,
+      );
     }
-    return {
-      obstacles: obstacles,
-      pickups: pickups,
-      savedObs: savedObs,
-      savedPick: savedPick,
-    };
+    var built = { obstacles: obstacles, pickups: pickups };
+    obstacles = savedObs;
+    pickups = savedPick;
+    // Stable phases: preview enemies keep one pose instead of re-rolling it.
+    for (var e = 0; e < built.obstacles.length; e++) {
+      var ob = built.obstacles[e];
+      if (ob.type === "enemy") ob.phase = 0.6 + ((ob.x * 0.013) % 2.4);
+      if (ob.type === "saw") ob.slidePhase = 0;
+      if (ob.type === "pickup") ob.age = 0;
+    }
+    for (var k = 0; k < built.pickups.length; k++)
+      built.pickups[k].age = k * 0.7;
+    return built;
   }
-  function editorRestorePreview(prev) {
-    obstacles = prev.savedObs;
-    pickups = prev.savedPick;
+  function editorPreview() {
+    var sig = editorPreviewSig();
+    if (!editor._preview || editor._preview.sig !== sig) {
+      var built = editorBuildPreview(editor.pieces);
+      built.sig = sig;
+      editor._preview = built;
+    }
+    return editor._preview;
+  }
+  // Draw materialized preview obstacles in the same layer order the game uses.
+  function drawEditorPreviewObstacles(obs, pk) {
+    var i;
+    for (i = 0; i < obs.length; i++)
+      if (obs[i].type === "water") drawWaterZone(obs[i], false);
+    for (i = 0; i < obs.length; i++)
+      if (obs[i].type === "rail") drawRail(obs[i]);
+    for (i = 0; i < obs.length; i++) if (obs[i].type === "pit") drawPit(obs[i]);
+    for (i = 0; i < obs.length; i++)
+      if (obs[i].type === "block") drawBlock(obs[i]);
+    for (i = 0; i < obs.length; i++)
+      if (obs[i].type === "spike") drawSpike(obs[i]);
+    for (i = 0; i < obs.length; i++)
+      if (obs[i].type === "bar") drawSlideBar(obs[i]);
+    for (i = 0; i < obs.length; i++) if (obs[i].type === "pad") drawPad(obs[i]);
+    for (i = 0; i < obs.length; i++) if (obs[i].type === "saw") drawSaw(obs[i]);
+    for (i = 0; i < obs.length; i++)
+      if (obs[i].type === "pit" && obs[i].gate) drawDashGateMarks(obs[i]);
+    for (i = 0; i < obs.length; i++)
+      if (obs[i].type === "wall") drawWall(obs[i]);
+    for (i = 0; i < obs.length; i++)
+      if (obs[i].type === "grav") drawGravPortal(obs[i]);
+    for (i = 0; i < obs.length; i++)
+      if (obs[i].type === "bomb") drawBomb(obs[i]);
+    for (i = 0; i < obs.length; i++)
+      if (obs[i].type === "enemy") drawEnemy(obs[i]);
+    for (i = 0; i < pk.length; i++) {
+      // Smooth, shared animation clock for pickups: no per-frame re-rolls.
+      pk[i].age = anim + pk[i].age;
+      drawPickup(pk[i]);
+      pk[i].age = pk[i].age - anim;
+    }
   }
   function drawEditorScene() {
     var cssW = canvas.width / dpr;
@@ -22764,36 +22845,11 @@
     drawHero();
     hero.x = savedHeroX;
     hero.y = savedHeroY;
-    // Pieces preview.
-    var prev = buildEditorPreview();
-    var obs = prev.obstacles;
-    var i;
-    for (i = 0; i < obs.length; i++)
-      if (obs[i].type === "water") drawWaterZone(obs[i], false);
-    for (i = 0; i < obs.length; i++)
-      if (obs[i].type === "rail") drawRail(obs[i]);
-    for (i = 0; i < obs.length; i++) if (obs[i].type === "pit") drawPit(obs[i]);
-    for (i = 0; i < obs.length; i++)
-      if (obs[i].type === "block") drawBlock(obs[i]);
-    for (i = 0; i < obs.length; i++)
-      if (obs[i].type === "spike") drawSpike(obs[i]);
-    for (i = 0; i < obs.length; i++)
-      if (obs[i].type === "bar") drawSlideBar(obs[i]);
-    for (i = 0; i < obs.length; i++) if (obs[i].type === "pad") drawPad(obs[i]);
-    for (i = 0; i < obs.length; i++) if (obs[i].type === "saw") drawSaw(obs[i]);
-    for (i = 0; i < obs.length; i++)
-      if (obs[i].type === "pit" && obs[i].gate) drawDashGateMarks(obs[i]);
-    for (i = 0; i < obs.length; i++)
-      if (obs[i].type === "wall") drawWall(obs[i]);
-    for (i = 0; i < obs.length; i++)
-      if (obs[i].type === "grav") drawGravPortal(obs[i]);
-    for (i = 0; i < obs.length; i++)
-      if (obs[i].type === "bomb") drawBomb(obs[i]);
-    for (i = 0; i < obs.length; i++)
-      if (obs[i].type === "enemy") drawEnemy(obs[i]);
-    for (i = 0; i < prev.pickups.length; i++) drawPickup(prev.pickups[i]);
-    editorRestorePreview(prev);
-    // Placement cursor: ghost of the selected piece span.
+    // Pieces preview (cached per piece list; see editorPreview()).
+    var prev = editorPreview();
+    drawEditorPreviewObstacles(prev.obstacles, prev.pickups);
+    // Placement cursor: span highlight plus a translucent ghost of the real
+    // piece the click will place.
     if (editor._hoverCol != null && editor.tool !== "erase") {
       var span = creatorToolDef(editor.tool).span;
       var ok =
@@ -22806,6 +22862,15 @@
       roundRectPath(hx + 3, 214, span * CREATOR_CELL - 6, GY - 218, 14);
       ctx.fill();
       ctx.stroke();
+      if (ok) {
+        var ghost = editorBuildPreview([
+          { col: editor._hoverCol, type: editor.tool },
+        ]);
+        ctx.save();
+        ctx.globalAlpha = 0.58;
+        drawEditorPreviewObstacles(ghost.obstacles, ghost.pickups);
+        ctx.restore();
+      }
     } else if (editor._hoverCol != null && editor.tool === "erase") {
       var ex = CREATOR_START + editor._hoverCol * CREATOR_CELL;
       ctx.strokeStyle = "#ff5d6f";
