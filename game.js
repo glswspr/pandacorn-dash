@@ -4,7 +4,7 @@
   "use strict";
 
   /* 1. SETUP - canvas, host config, defaults */
-  var BUILD_ID = "2026-12-20f";
+  var BUILD_ID = "2026-12-20g";
   window.__build = BUILD_ID;
   var GAME = (typeof window !== "undefined" && window.GAME) || {};
 
@@ -2617,8 +2617,14 @@
     },
   };
   // Modes panel strings (main-menu play modes hub).
+  TX.en.fullscreen = "Fullscreen";
+  TX.en.exitFullscreen = "Exit fullscreen";
   TX.en.modes = "Modes";
+  TX.fa.fullscreen = "تمام‌صفحه";
+  TX.fa.exitFullscreen = "خروج از تمام‌صفحه";
   TX.fa.modes = "حالت\u200cها";
+  TX.fi.fullscreen = "Fullscreen";
+  TX.fi.exitFullscreen = "Khoruj az fullscreen";
   TX.fi.modes = "Halat-ha";
   function curLang() {
     return cust && cust.lang && TX[cust.lang] ? cust.lang : "en";
@@ -7914,6 +7920,10 @@
       muted = !muted;
       return;
     }
+    if (lower === "f") {
+      toggleGameFullscreen();
+      return;
+    }
     if (lower === "c" && phase === "title") {
       openDesign();
       return;
@@ -8075,6 +8085,7 @@
 
   function startLevel(idx, opts) {
     ensureAudio();
+    requestGameFullscreen();
     if (designOpen) closeDesign();
     customActive = false;
     tutorialActive = false;
@@ -20568,6 +20579,10 @@
       dashBtn.type = "button";
       dashBtn.className = "pd-touchbtn pd-dashbtn";
       dashBtn.textContent = "\u26a1";
+      var fullscreenBtn = document.createElement("button");
+      fullscreenBtn.type = "button";
+      fullscreenBtn.className = "pd-touchbtn pd-fsbtn";
+      fullscreenBtn.textContent = "\u26f6";
       var homeBtn = document.createElement("button");
       homeBtn.type = "button";
       homeBtn.className = "pd-touchbtn pd-homebtn";
@@ -20590,6 +20605,7 @@
       abilityRoot.appendChild(dashBtn);
       root.appendChild(pauseBtn);
       root.appendChild(musicBtn);
+      root.appendChild(fullscreenBtn);
       root.appendChild(homeBtn);
       document.body.appendChild(abilityRoot);
       document.body.appendChild(root);
@@ -20622,6 +20638,9 @@
       homeBtn.addEventListener("click", function () {
         goToTitle();
       });
+      fullscreenBtn.addEventListener("click", function () {
+        toggleGameFullscreen();
+      });
       slideBtn.addEventListener("pointerdown", function (e) {
         e.preventDefault();
         try {
@@ -20652,6 +20671,7 @@
         abilityRoot: abilityRoot,
         pause: pauseBtn,
         music: musicBtn,
+        fullscreen: fullscreenBtn,
         dash: dashBtn,
         home: homeBtn,
         bigDash: bigDash,
@@ -20661,6 +20681,73 @@
       syncTouchControls();
     } catch (e) {
       deviceUI = null;
+    }
+  }
+  function isGameFullscreen() {
+    try {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    } catch (e) {
+      return false;
+    }
+  }
+  function requestGameFullscreen() {
+    try {
+      if (isGameFullscreen()) return;
+      var el = document.documentElement || document.body;
+      if (!el) return;
+      var fn = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!fn) return;
+      var p = fn.call(el);
+      if (p && p.catch) p.catch(function () {});
+      // On touch devices lock landscape while fullscreen when supported.
+      try {
+        if (
+          inputState.touch &&
+          typeof screen !== "undefined" &&
+          screen.orientation &&
+          screen.orientation.lock
+        ) {
+          var q = screen.orientation.lock("landscape");
+          if (q && q.catch) q.catch(function () {});
+        }
+      } catch (e) {
+        /* ignore */
+      }
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  function exitGameFullscreen() {
+    try {
+      var ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if (ex && isGameFullscreen()) {
+        var p = ex.call(document);
+        if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  function toggleGameFullscreen() {
+    if (isGameFullscreen()) exitGameFullscreen();
+    else requestGameFullscreen();
+    refreshFullscreenUI();
+  }
+  function refreshFullscreenUI() {
+    var fsOn = isGameFullscreen();
+    if (titleUI && titleUI.modesFs) {
+      var txt = (fsOn ? "\u2922 " : "\u26f6 ") + T(fsOn ? "exitFullscreen" : "fullscreen");
+      if (titleUI.modesFs.textContent !== txt) titleUI.modesFs.textContent = txt;
+      titleUI.modesFs.setAttribute("aria-label", T(fsOn ? "exitFullscreen" : "fullscreen"));
+    }
+    if (deviceUI && deviceUI.fullscreen) {
+      var ico = fsOn ? "\u2922" : "\u26f6";
+      if (deviceUI.fullscreen.textContent !== ico)
+        deviceUI.fullscreen.textContent = ico;
+      deviceUI.fullscreen.setAttribute(
+        "aria-label",
+        T(fsOn ? "exitFullscreen" : "fullscreen"),
+      );
     }
   }
   function syncTouchControls() {
@@ -20701,6 +20788,10 @@
       if (deviceUI.pause.textContent !== pt) deviceUI.pause.textContent = pt;
       var mt = muted ? "\ud83d\udd07" : "\ud83d\udd0a";
       if (deviceUI.music.textContent !== mt) deviceUI.music.textContent = mt;
+      var fsOnNow = isGameFullscreen();
+      var fsIco = fsOnNow ? "\u2922" : "\u26f6";
+      if (deviceUI.fullscreen && deviceUI.fullscreen.textContent !== fsIco)
+        deviceUI.fullscreen.textContent = fsIco;
       // Dash button: its ring fills as the next charge recharges, and the
       // button stays visible (dimmed) while it is charging.
       var dashReady = dashCharges > 0 && dashTimer <= 0;
@@ -20864,6 +20955,13 @@
         '<div class="pd-modesfoot"></div>';
       modesCard.querySelector(".pd-modesfoot").appendChild(reset);
       // Build stamp: lets anyone confirm which deployed build they are on.
+      var modesFs = document.createElement("button");
+      modesFs.type = "button";
+      modesFs.className = "pd-resetbtn pd-modesfs";
+      modesFs.addEventListener("click", function () {
+        toggleGameFullscreen();
+      });
+      modesCard.querySelector(".pd-modesfoot").appendChild(modesFs);
       var buildTag = document.createElement("div");
       buildTag.className = "pd-modesbuild";
       buildTag.textContent = "Build " + BUILD_ID;
@@ -20909,6 +21007,7 @@
         scores: scoresBtn,
         creator: creatorBtn,
         reset: reset,
+        modesFs: modesFs,
       };
       refreshTitleChrome(true);
     } catch (e) {
@@ -20972,6 +21071,7 @@
     if (force || titleUI.tut.textContent !== tutText)
       titleUI.tut.textContent = tutText;
     var hasProgress = cleared > 0 || tutorialDone || endlessTop.length > 0;
+    refreshFullscreenUI();
     var armed = resetArmedUntil > Date.now();
     if (
       armed === false &&
@@ -23231,6 +23331,30 @@
       trackLen = dist + gateRemaining;
       phase = "playing";
     }
+  }
+
+  // Fullscreen changes: resize the canvas and refresh the toggle icons.
+  try {
+    document.addEventListener("fullscreenchange", function () {
+      try {
+        resize();
+      } catch (e) {
+        /* ignore */
+      }
+      refreshFullscreenUI();
+      syncTouchControls();
+    });
+    document.addEventListener("webkitfullscreenchange", function () {
+      try {
+        resize();
+      } catch (e) {
+        /* ignore */
+      }
+      refreshFullscreenUI();
+      syncTouchControls();
+    });
+  } catch (e) {
+    /* ignore */
   }
 
   // Boot
