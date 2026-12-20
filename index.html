@@ -123,7 +123,7 @@
   "use strict";
 
   /* 1. SETUP - canvas, host config, defaults */
-  var BUILD_ID = "2026-12-20a";
+  var BUILD_ID = "2026-12-20b";
   window.__build = BUILD_ID;
   var GAME = (typeof window !== "undefined" && window.GAME) || {};
 
@@ -19868,6 +19868,19 @@
     for (var k = 0; k < order.length; k++) order[k].rank = k + 1;
     return order;
   }
+  // Screen-space offset of a rival from the local hero.
+  // In level races this is the REAL course distance between them
+  // ((oppProgress - myProgress) * raceTrack): a dash moves the hero 600-900px
+  // past rivals, and rivals stay anchored to the scrolling course instead of
+  // appearing to dash along. Endless races compare score-time progress, so
+  // they keep the compressed tanh mapping.
+  function raceOpponentOffsetPx(oppProgress, myProgress) {
+    var delta = (oppProgress || 0) - (myProgress || 0);
+    if (endlessRace) return Math.tanh(delta * 7) * 330;
+    var track = raceTrack > 0 ? raceTrack : 1;
+    return clamp(delta * track, -1800, 1800);
+  }
+  window.__raceOpponentOffsetPx = raceOpponentOffsetPx;
   function drawOpponents() {
     if (!(raceActive || endlessRace) || !raceNet.open) return;
     var myP = raceLocalFinished
@@ -19878,9 +19891,8 @@
     for (var id in raceGhosts) {
       var g = raceGhosts[id];
       if (!g || g.finished) continue;
-      var delta = (g.progress || 0) - myP;
       var lane = (((g.slot || 0) % 3) - 1) * 16;
-      var sx = hero.x + Math.tanh(delta * 7) * 330 + lane;
+      var sx = hero.x + raceOpponentOffsetPx(g.progress, myP) + lane;
       sx = clamp(sx, 58, world.w - 72);
       var look = {};
       for (var ck in cust) look[ck] = cust[ck];
