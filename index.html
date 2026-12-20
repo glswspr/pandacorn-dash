@@ -123,7 +123,7 @@
   "use strict";
 
   /* 1. SETUP - canvas, host config, defaults */
-  var BUILD_ID = "2026-12-20e";
+  var BUILD_ID = "2026-12-20f";
   window.__build = BUILD_ID;
   var GAME = (typeof window !== "undefined" && window.GAME) || {};
 
@@ -20628,8 +20628,8 @@
       style.textContent = [
         ".pd-panel,.pd-racepanel{box-sizing:border-box}",
         ".pd-touchctl{position:fixed;right:14px;bottom:14px;z-index:46;display:none;gap:8px;align-items:center}",
-        ".pd-abilityctl{position:fixed;left:14px;bottom:14px;z-index:46;display:none;gap:10px;align-items:center}",
-        ".dev-phone .pd-abilityctl{left:10px;bottom:10px;gap:8px}",
+        ".pd-abilityctl{position:fixed;left:12px;top:50%;bottom:auto;transform:translateY(-50%);z-index:46;display:none;flex-direction:column;gap:10px;align-items:center}",
+        ".dev-phone .pd-abilityctl{left:8px;top:50%;bottom:auto;gap:8px}",
         ".pd-touchbtn{width:48px;height:48px;border-radius:50%;border:3px solid #2b2340;background:rgba(255,250,242,.94);color:#2b2340;font:800 20px/1 Fredoka,Vazirmatn,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;box-shadow:0 3px 0 #2b2340;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;padding:0}",
         ".pd-touchbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b2340}",
         ".pd-dashbtn{position:relative;background:#fffaf2;opacity:1;width:68px;height:68px;font-size:32px}",
@@ -20791,11 +20791,25 @@
       !racePanelOpen &&
       finishFxTimer <= 0 &&
       !(raceNet.pending && !raceNet.startFired);
+    // Tutorial dash beat: a big obvious dash button replaces the ability
+    // column so the two never stack on top of each other.
+    var bigShow =
+      tutorialActive &&
+      phase === "playing" &&
+      !paused &&
+      tutorialStep === 3 &&
+      finishFxTimer <= 0 &&
+      !designOpen &&
+      !racePanelOpen;
     var disp = show ? "flex" : "none";
     if (deviceUI.root.style.display !== disp)
       deviceUI.root.style.display = disp;
-    if (deviceUI.abilityRoot && deviceUI.abilityRoot.style.display !== disp)
-      deviceUI.abilityRoot.style.display = disp;
+    var abilityDisp = show && !bigShow ? "flex" : "none";
+    if (
+      deviceUI.abilityRoot &&
+      deviceUI.abilityRoot.style.display !== abilityDisp
+    )
+      deviceUI.abilityRoot.style.display = abilityDisp;
     // Races cannot be paused, so the pause button is hidden there while the
     // movement buttons (slide, grenade, dash) stay available.
     var pauseDisp = raceActive ? "none" : "flex";
@@ -20837,16 +20851,7 @@
       )
         deviceUI.slide.classList.toggle("is-on", slideInput);
     }
-    // Tutorial dash beat: a big obvious dash button on the right, for every
-    // input type (tap it, click it, or use the usual dash key).
-    var bigShow =
-      tutorialActive &&
-      phase === "playing" &&
-      !paused &&
-      tutorialStep === 3 &&
-      finishFxTimer <= 0 &&
-      !designOpen &&
-      !racePanelOpen;
+    // Big dash button: for every input type (tap it, click it, or the key).
     var bigDisp = bigShow ? "flex" : "none";
     if (deviceUI.bigDash.style.display !== bigDisp)
       deviceUI.bigDash.style.display = bigDisp;
